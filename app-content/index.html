@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;margin:0}
+button{display:block;width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:#059669;color:#fff;font-size:16px}
+#status{padding:10px;background:#1e293b;border-radius:8px;margin-top:12px;min-height:20px}
+img{max-width:100%;border-radius:8px;margin-top:8px}
+</style>
+</head>
+<body>
+<h2>Ø§Ø®ØªØ¨Ø§Ø± ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª</h2>
+<div id="status">Ø¬Ø§ÙØ²</div>
+<button onclick="document.getElementById('imgInput').click()">Ø±ÙØ¹ ØµÙØ±Ø©</button>
+<input type="file" id="imgInput" accept="image/*" style="display:none">
+<div id="preview"></div>
+<button onclick="testNotify()">Ø¥Ø´Ø¹Ø§Ø± ØªØ¬Ø±ÙØ¨Ù</button>
+<button onclick="testShare()">ÙØ´Ø§Ø±ÙØ© ÙØµ</button>
+<button onclick="testToast()">Ø±Ø³Ø§ÙØ© ÙØµÙØ±Ø©</button>
+<button onclick="testDownload()">ØªÙØ²ÙÙ ÙÙÙ ØªØ¬Ø±ÙØ¨Ù</button>
+<script>
+function testNotify(){ if(window.Android&&Android.notify){Android.notify('ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª','Ø§ÙØ¥Ø´Ø¹Ø§Ø± Ø´ØºØ§Ù');}else{alert('Android bridge ØºÙØ± ÙÙØ¬ÙØ¯');} }
+function testShare(){ if(window.Android&&Android.share){Android.share('ÙØµ ØªØ¬Ø±ÙØ¨Ù ÙÙ ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª');}else{alert('Android bridge ØºÙØ± ÙÙØ¬ÙØ¯');} }
+function testToast(){ if(window.Android&&Android.toast){Android.toast('ØªØ³Øª');}else{alert('Android bridge ØºÙØ± ÙÙØ¬ÙØ¯');} }
+function testDownload(){ var b=new Blob(['ÙÙÙ ØªØ¬Ø±ÙØ¨Ù ÙÙ ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª'],{type:'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='factory-test.txt'; a.click(); }
+var inp=document.getElementById('imgInput');
+inp.addEventListener('change',function(){
+  var f=inp.files[0]; if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    document.getElementById('preview').innerHTML='<img src="'+r.result+'">';
+    try{localStorage.setItem('factoryImage',r.result);document.getElementById('status').textContent='Ø§ÙØµÙØ±Ø© Ø§ØªØ­ÙØ¸Øª ('+Math.round(r.result.length/1024)+' Ù.Ø¨)';}
+    catch(e){document.getElementById('status').textContent='ÙØ´Ù Ø§ÙØ­ÙØ¸: '+e.message;}
+  };
+  r.readAsDataURL(f);
+});
+window.addEventListener('load',function(){
+  var s=localStorage.getItem('factoryImage');
+  if(s){document.getElementById('preview').innerHTML='<img src="'+s+'">';document.getElementById('status').textContent='Ø§ÙØµÙØ±Ø© ÙØ­ÙÙØ¸Ø© ÙÙ ÙØ¨Ù';}
+});
+</script>
+</body>
+</html>
