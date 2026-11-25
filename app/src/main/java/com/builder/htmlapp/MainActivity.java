@@ -28,6 +28,9 @@ public class MainActivity extends Activity {
     private boolean pageLoaded;
     private static final int FILE_REQUEST = 1001;
     private static final int PERMISSION_REQUEST = 1002;
+    private static final int WEB_PERMISSION_REQUEST = 1003;
+    private static final int GEO_PERMISSION_REQUEST = 1004;
+    private android.webkit.PermissionRequest pendingPermissionRequest;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -92,10 +95,32 @@ public class MainActivity extends Activity {
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                if (!isLocalContent()) { request.deny(); return; }
+                boolean wantCam = false, wantMic = false;
+                for (String r : request.getResources()) {
+                    if (r.equals(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE)) { wantCam = true; }
+                    if (r.equals(android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE)) { wantMic = true; }
+                }
+                java.util.ArrayList<String> needed = new java.util.ArrayList<String>();
+                if (Build.VERSION.SDK_INT >= 23) {
+                    if (wantCam && checkSelfPermission("android.permission.CAMERA") != android.content.pm.PackageManager.PERMISSION_GRANTED) { needed.add("android.permission.CAMERA"); }
+                    if (wantMic && checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) { needed.add("android.permission.RECORD_AUDIO"); }
+                }
+                if (!needed.isEmpty()) {
+                    pendingPermissionRequest = request;
+                    requestPermissions(needed.toArray(new String[0]), WEB_PERMISSION_REQUEST);
+                    return;
+                }
                 request.grant(request.getResources());
             }
             @Override public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
-                callback.invoke(origin, true, false);
+                boolean local = origin != null && origin.startsWith("file://");
+                boolean granted = Build.VERSION.SDK_INT < 23
+                    || checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                callback.invoke(origin, local && granted, false);
+                if (local && !granted && Build.VERSION.SDK_INT >= 23) {
+                    requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION"}, GEO_PERMISSION_REQUEST);
+                }
             }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) { fileCallback.onReceiveValue(null); }
@@ -138,12 +163,15 @@ public class MainActivity extends Activity {
         });
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void share(String text) {
+                if (!isLocalContent()) { return; }
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(i, null));
             }
             @JavascriptInterface public void notify(String title, String body) {
+                if (!isLocalContent()) { return; }
+                ensureNotificationPermission();
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (Build.VERSION.SDK_INT >= 26) {
                     NotificationChannel ch = new NotificationChannel("app", "App notifications", NotificationManager.IMPORTANCE_DEFAULT);
@@ -154,6 +182,7 @@ public class MainActivity extends Activity {
                 nm.notify((int) System.currentTimeMillis(), b.build());
             }
             @JavascriptInterface public void saveBlob(String base64, String mimeType) {
+                if (!isLocalContent()) { return; }
                 try {
                     byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
                     String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
@@ -183,12 +212,16 @@ public class MainActivity extends Activity {
                 }
             }
             @JavascriptInterface public void lockApp() {
+                if (!isLocalContent()) { return; }
                 runOnUiThread(new Runnable() { public void run() { showLock(); }});
             }
             @JavascriptInterface public void unlockApp() {
+                if (!isLocalContent()) { return; }
                 runOnUiThread(new Runnable() { public void run() { hideLock(); }});
             }
             @JavascriptInterface public void scheduleNotification(int id, String title, String body, long delayMs) {
+                if (!isLocalContent()) { return; }
+                ensureNotificationPermission();
                 try {
                     Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
                     i.putExtra("id", id);
@@ -204,6 +237,7 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
             @JavascriptInterface public void cancelNotification(int id) {
+                if (!isLocalContent()) { return; }
                 try {
                     Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
                     android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
@@ -214,9 +248,11 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
             @JavascriptInterface public void toast(String message) {
+                if (!isLocalContent()) { return; }
                 Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
             }
             @JavascriptInterface public void vibrate(long ms) {
+                if (!isLocalContent()) { return; }
                 android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
                 if (vib == null) { return; }
                 if (Build.VERSION.SDK_INT >= 26) {
@@ -226,12 +262,14 @@ public class MainActivity extends Activity {
                 }
             }
             @JavascriptInterface public void keepScreenOn(boolean on) {
+                if (!isLocalContent()) { return; }
                 final boolean f = on;
                 w.post(new Runnable() { public void run() {
                     w.setKeepScreenOn(f);
                 }});
             }
             @JavascriptInterface public void setFullscreen(boolean on) {
+                if (!isLocalContent()) { return; }
                 final boolean f = on;
                 runOnUiThread(new Runnable() { public void run() {
                     android.view.View decor = getWindow().getDecorView();
@@ -249,10 +287,8 @@ public class MainActivity extends Activity {
                 }});
             }
         }, "Android");
-        if (Build.VERSION.SDK_INT >= 33) {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS", "android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION"}, PERMISSION_REQUEST);
-        } else if (Build.VERSION.SDK_INT >= 23) {
-            requestPermissions(new String[]{"android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION", "android.permission.WRITE_EXTERNAL_STORAGE"}, PERMISSION_REQUEST);
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28) {
+            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, PERMISSION_REQUEST);
         }
         splashStart = System.currentTimeMillis();
         boolean hasSplash = false;
@@ -270,6 +306,19 @@ public class MainActivity extends Activity {
         w.loadUrl("file:///android_asset/www/index.html");
         setContentView(w);
         addContentView(splashView, new android.view.ViewGroup.LayoutParams(-1, -1));
+    }
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+            && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            runOnUiThread(new Runnable() { public void run() {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, PERMISSION_REQUEST);
+            }});
+        }
+    }
+    private boolean isLocalContent() {
+        if (w == null) { return false; }
+        String u = w.getUrl();
+        return u != null && u.startsWith("file:///android_asset/");
     }
     private void hideSplash() {
         if (splashView != null && splashView.getParent() != null) {
@@ -318,6 +367,17 @@ public class MainActivity extends Activity {
                 });
         } else {
             hideLock();
+        }
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == WEB_PERMISSION_REQUEST && pendingPermissionRequest != null) {
+            boolean all = grantResults.length > 0;
+            for (int r : grantResults) { if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) { all = false; } }
+            if (all) { pendingPermissionRequest.grant(pendingPermissionRequest.getResources()); }
+            else { pendingPermissionRequest.deny(); }
+            pendingPermissionRequest = null;
+        } else {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
