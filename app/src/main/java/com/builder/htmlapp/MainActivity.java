@@ -23,6 +23,9 @@ public class MainActivity extends Activity {
     private WebView w;
     private ValueCallback<Uri[]> fileCallback;
     private android.view.View lockOverlay;
+    private android.view.View splashView;
+    private long splashStart;
+    private boolean pageLoaded;
     private static final int FILE_REQUEST = 1001;
     private static final int PERMISSION_REQUEST = 1002;
     private static final String IMG_SHRINK_JS =
@@ -79,6 +82,12 @@ public class MainActivity extends Activity {
                 view.evaluateJavascript(IMG_SHRINK_JS, null);
                 view.evaluateJavascript(PULL_REFRESH_JS, null);
                 view.evaluateJavascript(META_JS, null);
+                if (splashView != null && !pageLoaded) {
+                    pageLoaded = true;
+                    long elapsed = System.currentTimeMillis() - splashStart;
+                    long wait = elapsed >= 1500 ? 0 : 1500 - elapsed;
+                    view.postDelayed(new Runnable() { public void run() { hideSplash(); } }, wait);
+                }
             }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -179,6 +188,31 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void unlockApp() {
                 runOnUiThread(new Runnable() { public void run() { hideLock(); }});
             }
+            @JavascriptInterface public void scheduleNotification(int id, String title, String body, long delayMs) {
+                try {
+                    Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
+                    i.putExtra("id", id);
+                    i.putExtra("title", title);
+                    i.putExtra("body", body);
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+                    try {
+                        am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pi);
+                    } catch (Exception e) {
+                        am.set(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pi);
+                    }
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void cancelNotification(int id) {
+                try {
+                    Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+                    am.cancel(pi);
+                    NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                    nm.cancel(id);
+                } catch (Exception ignored) {}
+            }
             @JavascriptInterface public void toast(String message) {
                 Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
             }
@@ -220,8 +254,28 @@ public class MainActivity extends Activity {
         } else if (Build.VERSION.SDK_INT >= 23) {
             requestPermissions(new String[]{"android.permission.CAMERA", "android.permission.RECORD_AUDIO", "android.permission.ACCESS_FINE_LOCATION", "android.permission.WRITE_EXTERNAL_STORAGE"}, PERMISSION_REQUEST);
         }
+        splashStart = System.currentTimeMillis();
+        boolean hasSplash = false;
+        try { getAssets().open("www/splash.html").close(); hasSplash = true; } catch (Exception ignored) {}
+        if (hasSplash) {
+            WebView sw = new WebView(this);
+            sw.setBackgroundColor(0xFF0F172A);
+            sw.loadUrl("file:///android_asset/www/splash.html");
+            splashView = sw;
+        } else {
+            android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
+            fl.setBackgroundColor(0xFF0F172A);
+            splashView = fl;
+        }
         w.loadUrl("file:///android_asset/www/index.html");
         setContentView(w);
+        addContentView(splashView, new android.view.ViewGroup.LayoutParams(-1, -1));
+    }
+    private void hideSplash() {
+        if (splashView != null && splashView.getParent() != null) {
+            ((android.view.ViewGroup) splashView.getParent()).removeView(splashView);
+        }
+        splashView = null;
     }
     private void showLock() {
         if (lockOverlay != null) { promptUnlock(); return; }
