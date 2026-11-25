@@ -4,7 +4,7 @@ on:
     inputs:
       app_name:
         description: App display name
-        default: "ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª"
+        default: App Factory
       package_name:
         description: Package id (e.g. com.example.myapp)
         default: com.fathyoman.appfactory
@@ -30,7 +30,7 @@ jobs:
           sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
       - name: Inject app content
         env:
-          APP_NAME: ${{ github.event.inputs.app_name || 'ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª' }}
+          APP_NAME: ${{ github.event.inputs.app_name || 'App Factory' }}
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
         run: |
           rm -rf app/src/main/assets
