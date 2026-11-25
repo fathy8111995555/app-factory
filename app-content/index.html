@@ -24,6 +24,9 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <button onclick="testVibrate()">اهتزاز</button>
 <button onclick="testFullscreen()">ملء الشاشة (تبديل)</button>
 <button onclick="testKeepScreen()">إبقاء الشاشة مضيئة (تبديل)</button>
+<button onclick="testGeo()">الموقع الجغرافي</button>
+<button onclick="testCamera()">الكاميرا والمايك (تجربة)</button>
+<video id="camView" autoplay playsinline style="max-width:100%;border-radius:8px;margin-top:8px;display:none"></video>
 <script>
 function testNotify(){ if(window.Android&&Android.notify){Android.notify('مصنع التطبيقات','الإشعار شغال');}else{alert('Android bridge غير موجود');} }
 function testShare(){ if(window.Android&&Android.share){Android.share('نص تجريبي من مصنع التطبيقات');}else{alert('Android bridge غير موجود');} }
@@ -32,6 +35,8 @@ var fsOn=false, ksOn=false;
 function testVibrate(){ if(window.Android&&Android.vibrate){Android.vibrate(300);}else{alert('Android bridge غير موجود');} }
 function testFullscreen(){ if(window.Android&&Android.setFullscreen){fsOn=!fsOn;Android.setFullscreen(fsOn);}else{alert('Android bridge غير موجود');} }
 function testKeepScreen(){ if(window.Android&&Android.keepScreenOn){ksOn=!ksOn;Android.keepScreenOn(ksOn);document.getElementById('status').textContent=ksOn?'الشاشة هتفضل مضيئة':'إبقاء الشاشة متوقف';}else{alert('Android bridge غير موجود');} }
+function testGeo(){ if(!navigator.geolocation){alert('geolocation غير متاح');return;} document.getElementById('status').textContent='بيجيب الموقع...'; navigator.geolocation.getCurrentPosition(function(p){document.getElementById('status').textContent='الموقع: '+p.coords.latitude.toFixed(5)+', '+p.coords.longitude.toFixed(5);},function(e){document.getElementById('status').textContent='فشل الموقع: '+e.message;},{timeout:15000}); }
+function testCamera(){ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){alert('getUserMedia غير متاح');return;} navigator.mediaDevices.getUserMedia({video:true,audio:true}).then(function(s){var v=document.getElementById('camView');v.srcObject=s;v.style.display='block';document.getElementById('status').textContent='الكاميرا والمايك شغالين';}).catch(function(e){document.getElementById('status').textContent='فشل الكاميرا: '+e.message;}); }
 function testDownload(){ var b=new Blob(['ملف تجريبي من مصنع التطبيقات'],{type:'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='factory-test.txt'; a.click(); }
 var inp=document.getElementById('imgInput');
 inp.addEventListener('change',function(){
