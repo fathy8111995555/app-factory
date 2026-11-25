@@ -1,0 +1,189 @@
+package com.builder.htmlapp;
+import android.app.Activity;
+import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+public class MainActivity extends Activity {
+    private WebView w;
+    private ValueCallback<Uri[]> fileCallback;
+    private static final int FILE_REQUEST = 1001;
+    private static final int PERMISSION_REQUEST = 1002;
+    private static final String IMG_SHRINK_JS =
+        "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
+        + "var orig=FileReader.prototype.readAsDataURL;"
+        + "FileReader.prototype.readAsDataURL=function(b){"
+        + "if(!b||!b.type||b.type.indexOf('image/')!==0){orig.call(this,b);return;}"
+        + "var self=this;var img=new Image();"
+        + "img.onload=function(){try{var w=img.naturalWidth,h=img.naturalHeight,m=900;"
+        + "if(w>m||h>m){var s=m/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}"
+        + "var c=document.createElement('canvas');c.width=w;c.height=h;"
+        + "var x=c.getContext('2d');x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);"
+        + "var d=c.toDataURL('image/jpeg',0.75);"
+        + "Object.defineProperty(self,'result',{value:d});"
+        + "if(self.onload)self.onload({target:self});}catch(e){orig.call(self,b);}};"
+        + "img.onerror=function(){orig.call(self,b);};"
+        + "img.src=URL.createObjectURL(b);};})();";
+    private static final String PULL_REFRESH_JS =
+        "(function(){var y=0,sy=0;document.addEventListener('touchstart',function(e){y=e.touches[0].clientY;sy=window.scrollY;},{passive:true});document.addEventListener('touchend',function(e){if(sy<=0&&e.changedTouches[0].clientY-y>150){location.reload();}},{passive:true});})();";
+    @Override protected void onCreate(Bundle s) {
+        super.onCreate(s);
+        w = new WebView(this);
+        w.getSettings().setJavaScriptEnabled(true);
+        w.getSettings().setDomStorageEnabled(true);
+        w.getSettings().setDatabaseEnabled(true);
+        w.getSettings().setAllowFileAccess(true);
+        w.getSettings().setUseWideViewPort(true);
+        w.getSettings().setLoadWithOverviewMode(true);
+        w.getSettings().setSupportZoom(true);
+        w.getSettings().setBuiltInZoomControls(true);
+        w.getSettings().setDisplayZoomControls(false);
+        w.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        w.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme();
+                if (scheme.equals("http") || scheme.equals("https") || scheme.equals("file") || scheme.equals("about") || scheme.equals("data") || scheme.equals("blob")) {
+                    return false;
+                }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                } catch (Exception ignored) {}
+                return true;
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                view.evaluateJavascript(IMG_SHRINK_JS, null);
+                view.evaluateJavascript(PULL_REFRESH_JS, null);
+            }
+        });
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) { fileCallback.onReceiveValue(null); }
+                fileCallback = callback;
+                Intent intent = params.createIntent();
+                try {
+                    startActivityForResult(intent, FILE_REQUEST);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        w.setDownloadListener(new DownloadListener() {
+            @Override public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
+                if (url.startsWith("blob:")) {
+                    String js = "(function(){var x=new XMLHttpRequest();x.open('GET','" + url + "',true);x.responseType='blob';x.onload=function(){var r=new FileReader();r.onloadend=function(){Android.saveBlob(r.result.split(',')[1],'" + mimeType + "');};r.readAsDataURL(x.response);};x.send();})()";
+                    w.evaluateJavascript(js, null);
+                    return;
+                }
+                try {
+                    String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                    DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                    req.setMimeType(mimeType);
+                    String cookies = CookieManager.getInstance().getCookie(url);
+                    if (cookies != null) { req.addRequestHeader("Cookie", cookies); }
+                    req.addRequestHeader("User-Agent", userAgent);
+                    req.setTitle(name);
+                    req.setDescription("Downloading file");
+                    req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                    req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+                    DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                    if (dm != null) { dm.enqueue(req); }
+                    Toast.makeText(MainActivity.this, "Downloading " + name, Toast.LENGTH_LONG).show();
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Download failed", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+        w.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void share(String text) {
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("text/plain");
+                i.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(i, null));
+            }
+            @JavascriptInterface public void notify(String title, String body) {
+                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel ch = new NotificationChannel("app", "App notifications", NotificationManager.IMPORTANCE_DEFAULT);
+                    nm.createNotificationChannel(ch);
+                }
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(MainActivity.this, "app") : new Notification.Builder(MainActivity.this);
+                b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true);
+                nm.notify((int) System.currentTimeMillis(), b.build());
+            }
+            @JavascriptInterface public void saveBlob(String base64, String mimeType) {
+                try {
+                    byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                    String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
+                    final String name = "download-" + System.currentTimeMillis() + (ext != null ? "." + ext : "");
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        android.content.ContentValues v = new android.content.ContentValues();
+                        v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name);
+                        v.put(android.provider.MediaStore.Downloads.MIME_TYPE, mimeType);
+                        v.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                        Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                        java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                        os.write(data);
+                        os.close();
+                    } else {
+                        java.io.File f = new java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name);
+                        java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+                        os.write(data);
+                        os.close();
+                    }
+                    w.post(new Runnable() { public void run() {
+                        Toast.makeText(MainActivity.this, "Saved to Downloads: " + name, Toast.LENGTH_LONG).show();
+                    }});
+                } catch (Exception e) {
+                    w.post(new Runnable() { public void run() {
+                        Toast.makeText(MainActivity.this, "Save failed", Toast.LENGTH_LONG).show();
+                    }});
+                }
+            }
+            @JavascriptInterface public void toast(String message) {
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+        }, "Android");
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, PERMISSION_REQUEST);
+        } else if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28) {
+            requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, PERMISSION_REQUEST);
+        }
+        w.loadUrl("file:///android_asset/www/index.html");
+        setContentView(w);
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == FILE_REQUEST) {
+            if (fileCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                }
+                fileCallback.onReceiveValue(results);
+                fileCallback = null;
+            }
+        } else {
+            super.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+    @Override public void onBackPressed() {
+        if (w != null && w.canGoBack()) { w.goBack(); } else { super.onBackPressed(); }
+    }
+}
