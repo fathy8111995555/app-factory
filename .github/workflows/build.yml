@@ -4,7 +4,7 @@ on:
     inputs:
       app_name:
         description: App display name
-        default: ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª
+        default: "ÙØµÙØ¹ Ø§ÙØªØ·Ø¨ÙÙØ§Øª"
       package_name:
         description: Package id (e.g. com.example.myapp)
         default: com.fathyoman.appfactory
