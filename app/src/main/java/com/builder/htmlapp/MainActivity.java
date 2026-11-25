@@ -22,6 +22,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private WebView w;
     private ValueCallback<Uri[]> fileCallback;
+    private android.view.View lockOverlay;
     private static final int FILE_REQUEST = 1001;
     private static final int PERMISSION_REQUEST = 1002;
     private static final String IMG_SHRINK_JS =
@@ -46,7 +47,9 @@ public class MainActivity extends Activity {
         + "var f=document.querySelector('meta[name=app-fullscreen]');"
         + "if(f&&f.content==='true')Android.setFullscreen(true);"
         + "var k=document.querySelector('meta[name=app-keep-screen-on]');"
-        + "if(k&&k.content==='true')Android.keepScreenOn(true);})();";
+        + "if(k&&k.content==='true')Android.keepScreenOn(true);"
+        + "var l=document.querySelector('meta[name=app-lock]');"
+        + "if(l&&l.content==='true')Android.lockApp();})();";
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         w = new WebView(this);
@@ -170,6 +173,12 @@ public class MainActivity extends Activity {
                     }});
                 }
             }
+            @JavascriptInterface public void lockApp() {
+                runOnUiThread(new Runnable() { public void run() { showLock(); }});
+            }
+            @JavascriptInterface public void unlockApp() {
+                runOnUiThread(new Runnable() { public void run() { hideLock(); }});
+            }
             @JavascriptInterface public void toast(String message) {
                 Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
             }
@@ -213,6 +222,49 @@ public class MainActivity extends Activity {
         }
         w.loadUrl("file:///android_asset/www/index.html");
         setContentView(w);
+    }
+    private void showLock() {
+        if (lockOverlay != null) { promptUnlock(); return; }
+        android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
+        fl.setBackgroundColor(0xFF0F172A);
+        android.widget.Button btn = new android.widget.Button(this);
+        btn.setText("Locked - tap to unlock");
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.CENTER);
+        fl.addView(btn, lp);
+        btn.setOnClickListener(new android.view.View.OnClickListener() {
+            public void onClick(android.view.View v) { promptUnlock(); }
+        });
+        addContentView(fl, new android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+        lockOverlay = fl;
+        if (Build.VERSION.SDK_INT >= 28) { promptUnlock(); }
+    }
+    private void hideLock() {
+        if (lockOverlay != null && lockOverlay.getParent() != null) {
+            ((android.view.ViewGroup) lockOverlay.getParent()).removeView(lockOverlay);
+        }
+        lockOverlay = null;
+    }
+    private void promptUnlock() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.hardware.biometrics.BiometricPrompt bp = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle("App locked")
+                .setSubtitle("Unlock to continue")
+                .setDeviceCredentialAllowed(true)
+                .build();
+            bp.authenticate(new android.os.CancellationSignal(), getMainExecutor(),
+                new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                    @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                        hideLock();
+                    }
+                });
+        } else {
+            hideLock();
+        }
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_REQUEST) {
