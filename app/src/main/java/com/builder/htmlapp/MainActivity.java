@@ -41,6 +41,12 @@ public class MainActivity extends Activity {
         + "img.src=URL.createObjectURL(b);};})();";
     private static final String PULL_REFRESH_JS =
         "(function(){var y=0,sy=0;document.addEventListener('touchstart',function(e){y=e.touches[0].clientY;sy=window.scrollY;},{passive:true});document.addEventListener('touchend',function(e){if(sy<=0&&e.changedTouches[0].clientY-y>150){location.reload();}},{passive:true});})();";
+    private static final String META_JS =
+        "(function(){if(!window.Android)return;"
+        + "var f=document.querySelector('meta[name=app-fullscreen]');"
+        + "if(f&&f.content==='true')Android.setFullscreen(true);"
+        + "var k=document.querySelector('meta[name=app-keep-screen-on]');"
+        + "if(k&&k.content==='true')Android.keepScreenOn(true);})();";
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         w = new WebView(this);
@@ -69,6 +75,7 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 view.evaluateJavascript(IMG_SHRINK_JS, null);
                 view.evaluateJavascript(PULL_REFRESH_JS, null);
+                view.evaluateJavascript(META_JS, null);
             }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -159,6 +166,38 @@ public class MainActivity extends Activity {
             }
             @JavascriptInterface public void toast(String message) {
                 Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+            @JavascriptInterface public void vibrate(long ms) {
+                android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (vib == null) { return; }
+                if (Build.VERSION.SDK_INT >= 26) {
+                    vib.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                } else {
+                    vib.vibrate(ms);
+                }
+            }
+            @JavascriptInterface public void keepScreenOn(boolean on) {
+                final boolean f = on;
+                w.post(new Runnable() { public void run() {
+                    w.setKeepScreenOn(f);
+                }});
+            }
+            @JavascriptInterface public void setFullscreen(boolean on) {
+                final boolean f = on;
+                runOnUiThread(new Runnable() { public void run() {
+                    android.view.View decor = getWindow().getDecorView();
+                    if (f) {
+                        decor.setSystemUiVisibility(
+                            android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+                    } else {
+                        decor.setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_VISIBLE);
+                    }
+                }});
             }
         }, "Android");
         if (Build.VERSION.SDK_INT >= 33) {
