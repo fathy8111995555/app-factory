@@ -75,8 +75,31 @@ public class MainActivity extends Activity {
         + "if(r&&r.content==='true')Android.allowRemoteContent();"
         + "var o=document.querySelector('meta[name=app-orientation]');"
         + "if(o)Android.setOrientation(o.content);})();";
+    private static boolean pendingTalk = false;
+    @Override protected void onNewIntent(Intent in) {
+        super.onNewIntent(in);
+        setIntent(in);
+        if (in != null && in.getBooleanExtra("quicktalk", false)) {
+            pendingTalk = true;
+            if (w != null) { w.post(new Runnable() { public void run() { w.evaluateJavascript("window.__quickTalk && window.__quickTalk()", null); }}); }
+        }
+    }
+    public static void postQuickTalk(android.content.Context c) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) { nm.createNotificationChannel(new NotificationChannel("quick", "Quick talk", NotificationManager.IMPORTANCE_LOW)); }
+            Intent li = new Intent(c, MainActivity.class);
+            li.putExtra("quicktalk", true);
+            li.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(c, 7004, li, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "quick") : new Notification.Builder(c);
+            b.setContentTitle("Nova").setContentText("\u0627\u0636\u063a\u0637 \u0648\u062a\u0643\u0644\u0645 \u0645\u0639 Nova").setSmallIcon(android.R.drawable.ic_btn_speak_now).setOngoing(true).setContentIntent(pi);
+            nm.notify(7004, b.build());
+        } catch (Exception ignored) {}
+    }
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
+        if (getIntent() != null && getIntent().getBooleanExtra("quicktalk", false)) { pendingTalk = true; }
         w = new WebView(this);
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
@@ -711,6 +734,38 @@ public class MainActivity extends Activity {
             @JavascriptInterface public String readWhatsApp() {
                 if (!isTrustedCaller()) { return "ERROR"; }
                 return WaListener.readWhatsApp();
+            }
+            @JavascriptInterface public boolean consumeQuickTalk() {
+                if (!isTrustedCaller()) { return false; }
+                boolean r = pendingTalk; pendingTalk = false; return r;
+            }
+            @JavascriptInterface public void quickTalk(boolean on) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    getSharedPreferences("nova", 0).edit().putBoolean("quicktalk", on).apply();
+                    if (on) { ensureNotificationPermission(); postQuickTalk(MainActivity.this); }
+                    else { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(7004); }
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public String flashlight(boolean on) {
+                if (!isTrustedCaller()) { return "no"; }
+                try {
+                    android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(CAMERA_SERVICE);
+                    String[] ids = cm.getCameraIdList();
+                    if (ids.length == 0) { return "none"; }
+                    cm.setTorchMode(ids[0], on);
+                    return "ok";
+                } catch (Exception e) { return "error"; }
+            }
+            @JavascriptInterface public String setVolume(int percent) {
+                if (!isTrustedCaller()) { return "no"; }
+                try {
+                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                    int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                    int v = Math.max(0, Math.min(max, Math.round(max * percent / 100f)));
+                    am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, v, 0);
+                    return "ok";
+                } catch (Exception e) { return "error"; }
             }
             @JavascriptInterface public void cancelAdhkar() {
                 if (!isTrustedCaller()) { return; }
