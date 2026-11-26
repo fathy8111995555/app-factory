@@ -884,6 +884,7 @@ public class MainActivity extends Activity {
             Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
         }});
     }
+    private long lastRmsMs = 0;
     private void startListening() {
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
             showToast("Voice recognition not available on this device");
@@ -895,7 +896,13 @@ public class MainActivity extends Activity {
             sr.setRecognitionListener(new android.speech.RecognitionListener() {
                 public void onReadyForSpeech(Bundle b) {}
                 public void onBeginningOfSpeech() {}
-                public void onRmsChanged(float r) {}
+                public void onRmsChanged(float r) {
+                    long nowMs = System.currentTimeMillis();
+                    if (nowMs - lastRmsMs < 70 || w == null) { return; }
+                    lastRmsMs = nowMs;
+                    final String rf = "window.__onRms && window.__onRms(" + r + ")";
+                    w.post(new Runnable() { public void run() { w.evaluateJavascript(rf, null); }});
+                }
                 public void onBufferReceived(byte[] buf) {}
                 public void onEndOfSpeech() {}
                 public void onError(int error) { voiceCallback(null, error); }
@@ -916,9 +923,8 @@ public class MainActivity extends Activity {
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG");
             i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 15000L);
-            i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 15000L);
-            i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 30000L);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 1600L);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 1600L);
             sr.startListening(i);
         } catch (Exception e) { showToast("Voice input failed"); }
     }
