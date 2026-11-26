@@ -55,6 +55,9 @@ header b{font-size:17px}
 <div class="note">موديل السيرفر الخاص ومفتاحه (لو محتاج):</div>
 <input id="customModel" placeholder="qwen3:8b">
 <input type="password" id="customKey" placeholder="مفتاح اختياري">
+<div class="note">الحارس:</div>
+<button id="guardBtn" onclick="toggleGuard()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الحارس</button>
+<div class="note">بيفضل شغال في الخلفية بإشعار ثابت وبيفحص كل نص ساعة: لو اتسطب تطبيق جديد أو تطبيق بيطلب صلاحيات خطيرة (وصولية، SMS، كاميرا...) بيبعتلك تنبيه. ده تنبيه بسيط مش برنامج حماية، وممكن النظام يوقفه لو قفلت التطبيق بالقوة.</div>
 <div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
 <div id="packs"></div>
 <div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
@@ -121,7 +124,19 @@ var summary='';
 var sumCount=0;
 var ready=false;
 
-function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();}
+function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();renderGuard();}
+function guardOn(){return !!(window.Android&&Android.guardStatus&&Android.guardStatus()==='on');}
+function renderGuard(){
+  var b=document.getElementById('guardBtn');if(!b){return;}
+  var on=guardOn();
+  b.textContent=on?'إيقاف الحارس (شغال)':'تشغيل الحارس';
+  b.style.background=on?'#dc2626':'#059669';
+}
+function toggleGuard(){
+  if(!window.Android||!Android.guardStart){addMsg('bot','الحارس محتاج تحديث التطبيق للنسخة الجديدة.');return;}
+  if(guardOn()){Android.guardStop();}else{Android.guardStart();}
+  setTimeout(renderGuard,600);
+}
 function saveSettings(){
   localStorage.setItem('geminiKey',document.getElementById('key').value.trim());
   localStorage.setItem('aiSkills',document.getElementById('skills').value.trim());
