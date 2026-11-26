@@ -415,6 +415,10 @@ public class MainActivity extends Activity {
                     }
                 }}).start();
             }
+            @JavascriptInterface public void setTtsModel(final String name) {
+                if (!isTrustedCaller()) { return; }
+                try { getSharedPreferences("nova", 0).edit().putString("ttsModel", name == null ? "" : name).apply(); } catch (Exception e) {}
+            }
             @JavascriptInterface public void setTtsVoice(final String name) {
                 if (!isTrustedCaller()) { return; }
                 try { getSharedPreferences("nova", 0).edit().putString("ttsVoice", name == null ? "" : name).apply(); } catch (Exception e) {}
@@ -983,15 +987,19 @@ public class MainActivity extends Activity {
     }
     private byte[] geminiTts(String text, String key, String voice) {
         String t = jsJson(text);
+        String tm = "";
+        try { tm = getSharedPreferences("nova", 0).getString("ttsModel", ""); } catch (Exception e) {}
+        if (tm == null || tm.length() == 0 || !tm.matches("[A-Za-z0-9._-]+")) { tm = "gemini-3.8-flash-tts"; }
+        String tm2 = tm.equals("gemini-3.8-flash-tts") ? "gemini-2.5-flash-preview-tts" : tm;
         try {
-            String body = "{\"model\":\"gemini-3.8-flash-tts\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"" + jsJson(voice) + "\"}]}}";
+            String body = "{\"model\":\"" + tm + "\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"" + jsJson(voice) + "\"}]}}";
             byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/interactions", body, key);
             String b64 = extractAudioB64(new String(resp, "UTF-8"));
             if (b64 != null) { return android.util.Base64.decode(b64, android.util.Base64.DEFAULT); }
         } catch (Exception e) {}
         try {
             String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + t + "\"}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":\"" + jsJson(voice) + "\"}}}}}";
-            byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent", body, key);
+            byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/models/" + tm2 + ":generateContent", body, key);
             String b64 = extractAudioB64(new String(resp, "UTF-8"));
             if (b64 != null) {
                 byte[] pcm = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
