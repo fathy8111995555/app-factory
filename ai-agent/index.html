@@ -93,91 +93,59 @@ button svg{display:block}
 header button{position:relative}
 header button.on{color:#8ab4f8!important}
 header button.on::after{content:'';position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#f28b82;animation:micp 1.4s ease-in-out infinite}
+
+/* v30 settings page */
+#settings{display:flex!important;visibility:hidden;position:fixed;inset:0;z-index:40;max-height:none;margin:0!important;border-radius:0!important;padding:0!important;background:#131314!important;flex-direction:column;transform:translateX(100%);transition:transform .32s cubic-bezier(.22,.8,.3,1),visibility 0s linear .32s;overflow:hidden;padding-top:env(safe-area-inset-top)!important}
+#settings.open{visibility:visible;transform:none;transition:transform .32s cubic-bezier(.22,.8,.3,1),visibility 0s}
+#settings .sbar{display:flex;align-items:center;gap:8px;padding:10px 12px;flex:0 0 auto}
+#settings .sbar b{font-size:20px;font-weight:600;color:#e3e3e3}
+#settings .back{background:none!important;border:0;color:#e3e3e3;width:40px;height:40px;border-radius:20px!important;padding:0!important;display:flex;align-items:center;justify-content:center}
+#settings .back:active{background:#2a2b2d!important}
+#settings .sbody{flex:1;overflow-y:auto;padding:0 14px;-webkit-overflow-scrolling:touch}
+#settings .sech{font-size:13px;color:#9aa0a6;margin:20px 8px 8px;font-weight:600;letter-spacing:.2px}
+#settings .card{background:#1e1f20;border-radius:22px;padding:6px 0;overflow:hidden}
+#settings .row{display:flex;align-items:center;gap:14px;padding:14px 16px;cursor:pointer}
+#settings .row:active{background:#26282a}
+#settings .ic{color:#a8c7fa;display:flex;flex:0 0 auto}
+#settings .rt{flex:1;min-width:0}
+#settings .t{font-size:16px;color:#e3e3e3}
+#settings .s{font-size:12.5px;color:#9aa0a6;line-height:1.5;margin-top:2px}
+#settings .pad{padding:4px 16px 10px}
+#settings .fld{padding:10px 16px}
+#settings .fld label{display:block;font-size:13px;color:#9aa0a6;margin-bottom:4px}
+#settings .fld+.fld{border-top:1px solid #2a2b2d}
+#settings .trow{display:flex;gap:10px;padding:0 16px 12px 16px}
+#settings input,#settings textarea,#settings select{width:100%;padding:12px 14px!important;border:1px solid #3c4043!important;border-radius:14px!important;background:#131314!important;color:#e3e3e3!important;margin:4px 0!important;font-size:15px!important}
+#settings input[type=file]{display:none}
+#settings input[type=password],#settings input:not([type]),#settings input[type=text]{direction:ltr;text-align:left}
+#settings .card button{border-radius:14px!important;padding:11px 16px!important;font-size:14px!important;margin:4px 4px 4px 0!important;background:#2a2c2f!important;color:#e3e3e3!important;border:0}
+#settings .card button:active{background:#34373a!important}
+#settings .btns{display:flex;flex-wrap:wrap}
+#settings .sw{flex:0 0 auto;width:48px;height:28px;border-radius:14px;background:#3c4043;position:relative;transition:background .2s}
+#settings .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:11px;background:#9aa0a6;transition:transform .2s,background .2s}
+#settings .sw.on{background:#2f5ec4}
+#settings .sw.on::after{transform:translateX(-20px);background:#fff}
+#settings .linkrow{padding:0}
+#settings .linkrow a{color:#a8c7fa;font-size:14px;padding:6px 0}
+#settings .sfoot{position:absolute;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#131314 38%)}
+#settings .savebtn{width:100%;background:#a8c7fa!important;color:#062e6f!important;border:0;border-radius:26px!important;padding:14px!important;font-size:16px!important;font-weight:600}
+#toast{position:absolute;bottom:84px;left:50%;transform:translateX(-50%);background:#e3e3e3;color:#131314;padding:10px 20px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}
 </style>
 </head>
 <body>
 <header><button id="menu" onclick="openDrawer()" style="background:none;border:0"></button><b>Nova</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0"></button><button id="gear" onclick="toggleSettings()" style="background:none;border:0"></button></span></header>
-<div id="settings">
-<div class="note">مزود الذكاء الاصطناعي:</div>
-<select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
+<div id="settings"><div class="sbar"><button class="back" aria-label="back" onclick="toggleSettings()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><b>الإعدادات</b></div><div class="sbody"><div class="sech">الذكاء الاصطناعي والمفاتيح</div><div class="card"><div class="fld"><label>المزود</label><select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
 <option value="gemini">Gemini من جوجل</option>
 <option value="groq">Groq (سريع، مفتاح مجاني، ~1000 طلب/يوم)</option>
 <option value="openrouter">OpenRouter (موديلات :free مجانية)</option>
 <option value="pollinations">Pollinations (بدون أي مفتاح، رد كل ~45 ثانية)</option>
 <option value="custom">سيرفر خاص / Ollama</option>
-</select>
-<div class="note">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div>
-<div class="note">مفتاح Gemini (مجاني من Google AI Studio):</div>
-<input type="password" id="key" placeholder="AIza...">
-<div class="note">مفتاح Groq (مجاني من console.groq.com):</div>
-<input type="password" id="groqKey" placeholder="gsk_...">
-<div class="note">مفتاح OpenRouter (مجاني من openrouter.ai):</div>
-<input type="password" id="orKey" placeholder="sk-or-...">
-<div class="note">موديل Groq:</div>
-<input id="groqModel" placeholder="openai/gpt-oss-120b">
-<div class="note">موديل OpenRouter (اختار واحد آخره :free):</div>
-<input id="orModel" placeholder="google/gemma-4-31b-it:free">
-<div class="note">سيرفر خاص (زي Ollama على اللابتوب): لازم اللابتوب شغال وعلى نفس الشبكة، وموديل متنزل عليه. اكتب العنوان بالشكل ده:</div>
-<input id="customUrl" placeholder="http://192.168.1.5:11434/v1">
-<div class="note">موديل السيرفر الخاص ومفتاحه (لو محتاج):</div>
-<input id="customModel" placeholder="qwen3:8b">
-<input type="password" id="customKey" placeholder="مفتاح اختياري">
-<div class="note">مفتاح GitHub (PAT) لبناء تطبيقات من الشات - نفس مفتاح مصنع التطبيقات، بيتخزن على موبايلك بس:</div>
-<input type="password" id="ghPat" placeholder="github_pat_...">
-<button id="dbgBtn" onclick="toggleDbg()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">إظهار سطر التشخيص</button>
-<button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔑 اختبار المفتاح</button>
-<div class="note" id="keyTestOut"></div>
-<div class="note">الحارس:</div>
-<button id="guardBtn" onclick="toggleGuard()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الحارس</button>
-<div class="note">بيفضل شغال في الخلفية بإشعار ثابت وبيفحص كل نص ساعة: لو اتسطب تطبيق جديد أو تطبيق بيطلب صلاحيات خطيرة (وصولية، SMS، كاميرا...) بيبعتلك تنبيه. ده تنبيه بسيط مش برنامج حماية، وممكن النظام يوقفه لو قفلت التطبيق بالقوة.</div>
-<div class="note">الأذكار في وقتها (بتتقال بصوت حتى والتطبيق مقفول):</div>
-<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
-<input id="adhkarM" type="time" value="06:00" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0">
-<input id="adhkarE" type="time" value="17:00" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0">
-</div>
-<button id="adhkarBtn" onclick="toggleAdhkar()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الأذكار</button>
-<div class="note">أذكار الصباح والمساء المأثورة، بتشتغل بمنبهات النظام من غير ما التطبيق يفضل شغال، يعني استهلاك بطارية صفر تقريبا.</div>
-<div class="note">ملخص الصبح (طقس + ملاحظاتك + تاريخ اليوم): إشعار يومي، وأول ما تفتح التطبيق بعده الملخص بيتقال بصوت:</div>
-<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
-<input id="morningT" type="time" value="07:30" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0">
-<button id="morningBtn" onclick="toggleMorning()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل ملخص الصبح</button>
-</div>
-<div class="note">الإشعار بمنبه نظام (بطارية صفر تقريبا). التطبيق نفسه لازم يتفتح عشان يجيب الطقس ويقراه، ومفيش وصول لتقويمك.</div>
-<div class="note">زرار التكلم السريع: إشعار ثابت، تضغط عليه والتطبيق يفتح ويسمعك علطول (من غير ما التطبيق يفضل يسمع بالبطارية):</div>
-<button id="qtBtn" onclick="toggleQT()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل زرار التكلم السريع</button>
-<div class="note">تنبيه الصلاة بالصوت (قبل الأذان بـ 10 دقايق، بيتجدد كل ما تفتح التطبيق وبيغطي 3 أيام):</div>
-<button id="prayBtn" onclick="togglePray()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه الصلاة</button>
-<div class="note">تنبيه البطارية الضعيفة بالصوت (لما النظام يقول البطارية ضعيفة، حوالي 15%، وكمان 20% وأنت فاتح التطبيق):</div>
-<button id="batBtn" onclick="toggleBat()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه البطارية</button>
-<div class="note">نسخة احتياطية لبياناتك (ملاحظات، مصاريف، مهام، روتين، أماكن، مراجع المذاكرة). مفاتيحك ما بتتحفظش فيها:</div>
-<div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div>
-<input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
-<button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button>
-<button id="wakeBtn" style="display:none"></button>
-<div class="note">صوت Nova الناعم:</div>
-<button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button>
-<div class="note">بيقرأ الردود بصوت أنثوي طبيعي عن طريق الإنترنت: لو فيه مفتاح Gemini بيستخدم صوت Gemini الطبيعي (الحصة المجانية محدودة في اليوم)، ولو خلصت أو مفيش مفتاح بيستخدم الصوت الناعم المجاني، ولو النت فصل بيرجع لصوت الموبايل. بيشتغل مع 🔊 ومع وضع النداء.</div>
-<div class="note">اختار صوت Gemini:</div>
-<select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select>
-<div class="note">الصوت الأوفلاين (تجريبي): صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل بيرجع لصوت Gemini لوحده.</div>
-<button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button>
-<button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button>
-<div id="nbStat" class="note"></div>
-<div class="note">اختار صوت الموبايل (بيشتغل لما الصوت الناعم مقفول أو النت فاصل):</div>
-<select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select>
-<div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
-<div id="packs"></div>
-<div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
-<textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea>
-<button onclick="saveSettings()">حفظ</button>
-<div class="linkrow">
+</select></div><div class="s pad">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div><div class="fld"><label>مفتاح Gemini</label><input type="password" id="key" placeholder="AIza..."></div><div class="fld"><label>مفتاح Groq</label><input type="password" id="groqKey" placeholder="gsk_..."></div><div class="fld"><label>مفتاح OpenRouter</label><input type="password" id="orKey" placeholder="sk-or-..."></div><div class="fld"><label>موديل Groq</label><input id="groqModel" placeholder="openai/gpt-oss-120b"></div><div class="fld"><label>موديل OpenRouter</label><input id="orModel" placeholder="google/gemma-4-31b-it:free"></div><div class="fld"><label>سيرفر خاص (Ollama)</label><input id="customUrl" placeholder="http://192.168.1.5:11434/v1"></div><div class="fld"><label>موديل السيرفر الخاص ومفتاحه</label><input id="customModel" placeholder="qwen3:8b"><input type="password" id="customKey" placeholder="مفتاح اختياري"></div><div class="fld"><label>مفتاح GitHub (لبناء التطبيقات من الشات)</label><input type="password" id="ghPat" placeholder="github_pat_..."></div><div class="pad"><button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار المفتاح</button><div class="note" id="keyTestOut"></div></div></div><div class="sech">الصوت</div><div class="card"><div class="row" onclick="rowTap('naturalBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span><div class="rt"><div class="t">الصوت الناعم</div><div class="s">صوت Gemini الطبيعي، وبيرجع لصوت الموبايل لو الحصة خلصت</div></div><span class="sw" data-for="naturalBtn"></span></div><div style="display:none"><button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button></div><div class="fld"><label>صوت Gemini</label><select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select></div><div class="fld"><label>الصوت الأوفلاين (تجريبي)</label><div class="s">صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل </div><div class="btns"><button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button><button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button></div><div id="nbStat" class="note"></div></div><div class="fld"><label>صوت الموبايل</label><select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select></div><div class="pad"><button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button></div></div><div class="sech">الذاكرة والمهارات</div><div class="card"><div class="fld"><label>حزم المهارات</label><div id="packs"></div></div><div class="fld"><label>مهاراتك الخاصة</label><textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea></div><div class="fld"><label>نسخة احتياطية للبيانات</label><div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div><input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div><div class="fld"><div class="linkrow">
 <a href="#" onclick="backupChat();return false">نسخة احتياطية من الذاكرة</a>
 <a href="#" onclick="document.getElementById('importFile').click();return false">استرجاع نسخة</a>
 <a href="#" onclick="clearChat();return false">مسح الذاكرة كلها</a>
-</div>
-<div class="note" id="memStats"></div>
-<input type="file" id="importFile" accept=".json" style="display:none">
-</div>
+</div><div class="note" id="memStats"></div><input type="file" id="importFile" accept=".json" style="display:none"></div></div><div class="sech">التنبيهات والأتمتة</div><div class="card"><div class="row" onclick="rowTap('guardBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><div class="rt"><div class="t">الحارس</div><div class="s">فحص كل نص ساعة للتطبيقات الجديدة والصلاحيات الخطيرة</div></div><span class="sw" data-for="guardBtn"></span></div><div style="display:none"><button id="guardBtn" onclick="toggleGuard()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الحارس</button></div><div class="row" onclick="rowTap('adhkarBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><div class="rt"><div class="t">الأذكار في وقتها</div><div class="s">أذكار الصباح والمساء بمنبهات النظام</div></div><span class="sw" data-for="adhkarBtn"></span></div><div style="display:none"><button id="adhkarBtn" onclick="toggleAdhkar()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الأذكار</button></div><div class="trow"><input id="adhkarM" type="time" value="06:00" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0"><input id="adhkarE" type="time" value="17:00" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0"></div><div class="row" onclick="rowTap('morningBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg></span><div class="rt"><div class="t">ملخص الصبح</div><div class="s">طقس وملاحظاتك وتاريخ اليوم كإشعار يومي</div></div><span class="sw" data-for="morningBtn"></span></div><div style="display:none"><button id="morningBtn" onclick="toggleMorning()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل ملخص الصبح</button></div><div class="trow"><input id="morningT" type="time" value="07:30" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0"></div><div class="row" onclick="rowTap('qtBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></span><div class="rt"><div class="t">زرار التكلم السريع</div><div class="s">إشعار ثابت تضغط عليه فيفتح ويسمعك</div></div><span class="sw" data-for="qtBtn"></span></div><div style="display:none"><button id="qtBtn" onclick="toggleQT()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل زرار التكلم السريع</button></div><div class="row" onclick="rowTap('prayBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-4 0-7 3-7 7 0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z"/><circle cx="12" cy="10" r="2"/></svg></span><div class="rt"><div class="t">تنبيه الصلاة بالصوت</div><div class="s">قبل الأذان بـ 10 دقايق</div></div><span class="sw" data-for="prayBtn"></span></div><div style="display:none"><button id="prayBtn" onclick="togglePray()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه الصلاة</button></div><div class="row" onclick="rowTap('batBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4"/></svg></span><div class="rt"><div class="t">تنبيه البطارية الضعيفة</div><div class="s">بالصوت لما البطارية تقل</div></div><span class="sw" data-for="batBtn"></span></div><div style="display:none"><button id="batBtn" onclick="toggleBat()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه البطارية</button></div></div><div class="sech">متقدم</div><div class="card"><div class="row" onclick="rowTap('dbgBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l1-3m7 3l-1-3M5 12H2m20 0h-3M6 18l-3 2m15-2l3 2"/><rect x="7" y="6" width="10" height="14" rx="5"/></svg></span><div class="rt"><div class="t">سطر التشخيص</div><div class="s">أزمنة الرد والصوت للمطورين</div></div><span class="sw" data-for="dbgBtn"></span></div><div style="display:none"><button id="dbgBtn" onclick="toggleDbg()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">إظهار سطر التشخيص</button></div></div><div style="height:90px"></div></div><div class="sfoot"><button class="savebtn" onclick="saveSettingsUI()">حفظ</button></div><div id="toast"></div></div>
 <div id="drawerBg" onclick="closeDrawer()"></div>
 <div id="drawer">
 <div style="padding:14px 16px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center"><b>المحادثات</b><a href="#" onclick="closeDrawer();return false" style="color:#94a3b8;text-decoration:none">✕</a></div>
@@ -287,7 +255,11 @@ var summary='';
 var sumCount=0;
 var ready=false;
 
-function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();renderGuard();if(s.style.display==='block'){loadDeviceVoices();}}
+function toggleSettings(){var s=document.getElementById('settings');var o=!s.classList.contains('open');s.classList.toggle('open',o);if(o){updateStats();renderGuard();loadDeviceVoices();syncSw();var b=s.querySelector('.sbody');if(b){b.scrollTop=0;}if(window.__swT){clearInterval(window.__swT);}window.__swT=setInterval(syncSw,600);}else{if(window.__swT){clearInterval(window.__swT);window.__swT=0;}}}
+function swOn(id){var b=document.getElementById(id);if(!b){return false;}if(id==='dbgBtn'){return /\u0625\u062e\u0641\u0627\u0621/.test(b.textContent);}var c=getComputedStyle(b).backgroundColor;if(id==='naturalBtn'){return c==='rgb(5, 150, 105)';}return c==='rgb(220, 38, 38)';}
+function syncSw(){var a=document.querySelectorAll('#settings .sw');for(var i=0;i<a.length;i++){a[i].classList.toggle('on',swOn(a[i].getAttribute('data-for')));}}
+function rowTap(id){var b=document.getElementById(id);if(b){b.click();}setTimeout(syncSw,80);setTimeout(syncSw,500);}
+function saveSettingsUI(){saveSettings();var t=document.getElementById('toast');t.textContent='\u0627\u062a\u062d\u0641\u0638';t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1400);}
 function guardOn(){return !!(window.Android&&Android.guardStatus&&Android.guardStatus()==='on');}
 function renderGuard(){
   var b=document.getElementById('guardBtn');if(!b){return;}
