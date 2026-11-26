@@ -86,6 +86,7 @@ header b{font-size:17px}
 <div class="note">نسخة احتياطية لبياناتك (ملاحظات، مصاريف، مهام، روتين، أماكن، مراجع المذاكرة). مفاتيحك ما بتتحفظش فيها:</div>
 <div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div>
 <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+<button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button>
 <div class="note">نداء Nova بالصوت:</div>
 <button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
 <div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
@@ -136,7 +137,9 @@ header b{font-size:17px}
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
 <script>
-var MODEL='gemini-flash-latest';
+var MODEL='gemini-2.5-flash-lite';
+var GMODELS=['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-flash-latest'];var gmIdx=0;
+function fetchT(url,opts,ms){var ac=new AbortController();var t=setTimeout(function(){ac.abort();},ms);opts=opts||{};opts.signal=ac.signal;return fetch(url,opts).finally(function(){clearTimeout(t);});}
 var chat=document.getElementById('chat');
 document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
 document.getElementById('skills').value=localStorage.getItem('aiSkills')||'';
@@ -660,11 +663,20 @@ async function chatGemini(sys,msgs,key){
   var reply='';
   try{
   for(var round=0;round<5;round++){
-    var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:2500}})
-    });
-    if(!r.ok){var tx=await r.text();return {ok:false,err:'Gemini '+r.status+': '+tx.slice(0,100)};}
+    var r=null,tx='';
+    for(var mi=0;mi<GMODELS.length;mi++){
+      try{
+        r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+':generateContent?key='+encodeURIComponent(key),{
+          method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:1500}})
+        },25000);
+      }catch(fe){return {ok:false,err:'network '+(fe&&fe.name==='AbortError'?'انتهت المهلة':fe.message)};}
+      if(r.ok){break;}
+      tx=await r.text();
+      if((r.status===404||(r.status===400&&/model/i.test(tx)))&&gmIdx<GMODELS.length-1){gmIdx++;continue;}
+      break;
+    }
+    if(!r.ok){return {ok:false,err:'Gemini '+r.status+': '+tx.slice(0,100)};}
     var j=await r.json();
     var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
     var calls=parts.filter(function(p){return p.functionCall;});
@@ -700,7 +712,7 @@ async function chatOAI(p,sys,msgs,key){
     var headers={'Content-Type':'application/json'};
     if(key){headers['Authorization']='Bearer '+key;}
     if(p==='openrouter'){headers['HTTP-Referer']='https://github.com/fathyoman/app-factory';headers['X-Title']='Mosaadi';}
-    var r=await fetch(P.url,{method:'POST',headers:headers,body:JSON.stringify(body)});
+    var r=await fetchT(P.url,{method:'POST',headers:headers,body:JSON.stringify(body)},20000);
     if(!r.ok){var tx=await r.text();return {ok:false,err:P.name+' '+r.status+': '+tx.slice(0,100)};}
     var j=await r.json();
     var msg=j.choices&&j.choices[0]&&j.choices[0].message;
@@ -725,7 +737,7 @@ async function chatOAI(p,sys,msgs,key){
 }
 
 /* ===== voice ===== */
-var voiceOn=localStorage.getItem('aiVoice')==='1';
+var voiceOn=localStorage.getItem('aiVoice')!=='0';
 document.getElementById('voiceBtn').textContent=voiceOn?'🔊':'🔇';
 function toggleVoice(){
   voiceOn=!voiceOn;
@@ -755,8 +767,11 @@ function toggleNatural(){
   naturalOn=!naturalOn;localStorage.setItem('aiNatural',naturalOn?'1':'0');renderNatural();
   if(!naturalOn&&window.Android&&Android.stopSpeaking){Android.stopSpeaking();}
 }
+var speakWatch=null;
 function speakReply(text){
   if(!window.Android){return;}
+  clearTimeout(speakWatch);
+  speakWatch=setTimeout(function(){addStep('⚠️ الصوت ما اشتغلش. جرب زرار "اختبار الصوت" في ⚙️، وتأكد إن صوت الميديا مش مكتوم، أو اقفل الصوت الناعم من ⚙️ عشان يتكلم بصوت الموبايل.');},15000+String(text||'').length*90);
   var gk=localStorage.getItem('geminiKey')||'';
   if(naturalOn&&gk&&Android.speakGemini){Android.speakGemini(text,gk,localStorage.getItem('aiGeminiVoice')||'Achernar');return;}
   if(naturalOn&&Android.speakNatural){Android.speakNatural(text);return;}
@@ -827,7 +842,7 @@ window.__onVoiceError=function(code){
   if(wakeOn){wakeResume(1500);}
   else{addMsg('bot','مسمعتش كويس، حاول تاني.');}
 };
-window.__onSpeakDone=function(){if(wakeOn){wakeResume(400);}};
+window.__onSpeakDone=function(){clearTimeout(speakWatch);if(wakeOn){wakeResume(400);}};
 renderWake();
 if(wakeOn){setTimeout(function(){if(wakeOn)startListening();},1000);}
 
@@ -958,7 +973,7 @@ async function autoMorning(){
   var inp=document.getElementById('input');inp.value='اديني ملخص الصبح بتاعي: التاريخ والطقس وملاحظاتي، باختصار وبصوت.';
   send();
 }
-setInterval(autoMorning,30000);
+setInterval(function(){if(!document.hidden){autoMorning();}},60000);
 setTimeout(autoMorning,4000);
 
 
@@ -1055,7 +1070,7 @@ async function checkRoutines(){
     }
   }
 }
-setInterval(checkRoutines,30000);setTimeout(checkRoutines,5000);setTimeout(scheduleRoutineAlarms,7000);
+setInterval(function(){if(!document.hidden){checkRoutines();}},60000);setTimeout(checkRoutines,5000);setTimeout(scheduleRoutineAlarms,7000);
 /* places */
 var placeWatch=null;
 function distM(a,b,c,d){var R=6371000,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;var s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(s));}
@@ -1142,7 +1157,7 @@ function toggleBat(){
 renderBat();
 if(navigator.getBattery){navigator.getBattery().then(function(b){
   function chk(){if(batOn&&!b.charging&&b.level<=0.2&&!batWarned){batWarned=true;addMsg('bot','🔋 البطارية '+Math.round(b.level*100)+'%، وصّل الشاحن.');speakReply('البطارية '+Math.round(b.level*100)+' في المية، وصّل الشاحن');}if(b.level>0.25||b.charging){batWarned=false;}}
-  b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);setInterval(chk,60000);
+  b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);setInterval(function(){if(!document.hidden){chk();}},120000);
 }).catch(function(){});}
 
 /* ===== chat ===== */
@@ -1186,12 +1201,13 @@ async function send(){
     }
   }
   addMsg('me',shown);
-  var thinking=addMsg('bot','...');
+  var thinking=addMsg('bot','⏳ بيفكر');
+  var tdots=0,t0=Date.now();var tint=setInterval(function(){tdots=(tdots+1)%4;thinking.textContent='⏳ بيفكر'+'.'.repeat(tdots)+(Date.now()-t0>8000?' ('+Math.round((Date.now()-t0)/1000)+' ث)':'');},500);
   busy=true;
   if(att){
     if(att.image){
       var dr=await describeImage(att.image,text);
-      if(!dr.ok){thinking.textContent='خطأ: '+dr.err;busy=false;return;}
+      if(!dr.ok){clearInterval(tint);thinking.textContent='خطأ: '+dr.err;busy=false;return;}
       text=text+'\n\n[وصف الصورة المرفقة "'+att.name+'" من Gemini: '+dr.text+']';
     }else{
       text=text+'\n\n[محتوى الملف المرفق "'+att.name+'"'+(att.cut?' (مقصوص)':'')+']:\n'+att.text;
@@ -1218,7 +1234,7 @@ async function send(){
       if(pv==='gemini'){res=await chatGemini(sys,msgs,localStorage.getItem('geminiKey')||'');}
       else{res=await chatOAI(pv,sys,msgs,P.keyField?localStorage.getItem(P.keyField):null);}
       if(!res.ok&&/\s5\d\d/.test(res.err||'')){
-        await new Promise(function(r){setTimeout(r,4000);});
+        await new Promise(function(r){setTimeout(r,1200);});
         if(pv==='gemini'){res=await chatGemini(sys,msgs,localStorage.getItem('geminiKey')||'');}
         else{res=await chatOAI(pv,sys,msgs,P.keyField?localStorage.getItem(P.keyField):null);}
       }
@@ -1227,13 +1243,14 @@ async function send(){
       if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
     }
     if(reply===null){throw new Error(humanErr(lastErr));}
-    thinking.textContent=reply||'(تم)';
+    clearInterval(tint);thinking.textContent=reply||'(تم)';
     if(reply&&voiceOn&&window.Android){speakReply(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
     maybeSummarize();
   }catch(e){
-    thinking.textContent='خطأ: '+e.message;
+    clearInterval(tint);thinking.textContent='خطأ: '+e.message;
   }
+  clearInterval(tint);
   busy=false;
 }
 
