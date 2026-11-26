@@ -735,6 +735,10 @@ public class MainActivity extends Activity {
                 if (!isTrustedCaller()) { return "ERROR"; }
                 return WaListener.readWhatsApp();
             }
+            @JavascriptInterface public void setBatteryAlert(boolean on) {
+                if (!isTrustedCaller()) { return; }
+                try { getSharedPreferences("nova", 0).edit().putBoolean("battery", on).apply(); } catch (Exception ignored) {}
+            }
             @JavascriptInterface public boolean consumeQuickTalk() {
                 if (!isTrustedCaller()) { return false; }
                 boolean r = pendingTalk; pendingTalk = false; return r;
