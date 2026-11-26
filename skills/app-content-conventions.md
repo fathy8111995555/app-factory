@@ -9,6 +9,7 @@
 <meta name="app-fullscreen" content="true">     <!-- immersive fullscreen at start -->
 <meta name="app-keep-screen-on" content="true"> <!-- screen never sleeps -->
 <meta name="app-lock" content="true">           <!-- lock screen with fingerprint/PIN at start -->
+<meta name="app-allow-remote" content="true">   <!-- keep bridges on even if the page loads remote http(s) resources (CDN etc.) - only for content you trust -->
 ```
 
 ## Bridge API (call as `Android.<method>`, always guarded)
@@ -24,6 +25,7 @@
 | `Android.keepScreenOn(bool)` | Keep screen awake toggle |
 | `Android.setFullscreen(bool)` | Immersive fullscreen toggle |
 | `Android.lockApp()` / `Android.unlockApp()` | Biometric/PIN lock overlay |
+| `Android.allowRemoteContent()` | Opt-in: keep bridges enabled when the page loads remote resources |
 | `Android.saveBlob(base64, mime)` | Internal: blob downloads land in Downloads |
 
 Guard pattern: `if (window.Android && Android.vibrate) { Android.vibrate(300); }`
@@ -37,6 +39,21 @@ Guard pattern: `if (window.Android && Android.vibrate) { Android.vibrate(300); }
 - Pull-to-refresh reloads the page.
 - Back button navigates page history before closing.
 - `splash.html` (optional) shows at startup for at least 1.5s.
+
+## Trust model (نموذج الأمان)
+
+The `Android.*` bridges and device permissions (camera/mic/location) work ONLY while the
+wrapper trusts the calling content:
+
+- The top-level page must be the packaged local app (`file:///android_asset/`).
+- If the page loads ANY remote http(s) resource (script, iframe, image, fetch), the bridges
+  and permission grants switch off for the rest of that page view - unless the app author
+  opted in with the `app-allow-remote` meta tag.
+- Remote pages loaded in the WebView get nothing: no bridges, no camera/mic/location.
+
+This is a heuristic guard, not hard per-frame isolation (the legacy JavascriptInterface is
+injected into every frame; the native side refuses to act for untrusted states). Do not load
+third-party HTML you do not trust inside the app, even with these guards.
 
 ## Rules
 
