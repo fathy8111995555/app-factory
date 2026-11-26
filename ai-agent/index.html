@@ -29,7 +29,7 @@ header b{font-size:17px}
 </style>
 </head>
 <body>
-<header><button id="menu" onclick="openDrawer()" style="background:none;border:0;font-size:20px;color:#e2e8f0">☰</button><b>مساعدي</b><button id="gear" onclick="toggleSettings()" style="background:none;border:0;font-size:20px">⚙️</button></header>
+<header><button id="menu" onclick="openDrawer()" style="background:none;border:0;font-size:20px;color:#e2e8f0">☰</button><b>مساعدي</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0;font-size:18px">🔇</button><button id="gear" onclick="toggleSettings()" style="background:none;border:0;font-size:20px">⚙️</button></span></header>
 <div id="settings">
 <div class="note">مفتاح Gemini (بيتخزن على موبايلك بس):</div>
 <input type="password" id="key" placeholder="AIza...">
@@ -63,6 +63,7 @@ header b{font-size:17px}
 <div id="chat"></div>
 <div id="inputRow">
 <input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
+<button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
 <script>
@@ -272,6 +273,30 @@ async function maybeSummarize(key){
   }catch(e){}
 }
 
+/* ===== voice ===== */
+var voiceOn=localStorage.getItem('aiVoice')==='1';
+document.getElementById('voiceBtn').textContent=voiceOn?'🔊':'🔇';
+function toggleVoice(){
+  voiceOn=!voiceOn;
+  localStorage.setItem('aiVoice',voiceOn?'1':'0');
+  document.getElementById('voiceBtn').textContent=voiceOn?'🔊':'🔇';
+  if(!voiceOn&&window.Android&&Android.stopSpeaking){Android.stopSpeaking();}
+}
+var listening=false;
+function setMic(on){
+  listening=on;
+  var b=document.getElementById('micBtn');
+  b.textContent=on?'⏹':'🎤';
+  b.style.background=on?'#dc2626':'#334155';
+}
+function toggleMic(){
+  if(!window.Android||!Android.startVoiceInput){addMsg('bot','الإدخال الصوتي محتاج تحديث التطبيق.');return;}
+  if(listening){Android.stopVoiceInput();setMic(false);}
+  else{Android.startVoiceInput();setMic(true);}
+}
+window.__onVoice=function(text){setMic(false);if(text){document.getElementById('input').value=text;send();}};
+window.__onVoiceError=function(code){setMic(false);addMsg('bot','مسمعتش كويس، حاول تاني.');}
+
 /* ===== chat ===== */
 var busy=false;
 async function send(){
@@ -327,6 +352,7 @@ async function send(){
       conv.push({role:'user',parts:[{functionResponse:{name:fc.functionCall.name,response:{result:result}}}]});
     }
     thinking.textContent=reply||'(تم)';
+    if(reply&&voiceOn&&window.Android&&Android.speak){Android.speak(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
     maybeSummarize(key);
   }catch(e){
