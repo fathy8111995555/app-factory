@@ -657,6 +657,38 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception ignored) {}
             }
+            @JavascriptInterface public void scheduleReminder(int id, String title, String body, long delayMs, boolean speak) {
+                if (!isTrustedCaller()) { return; }
+                ensureNotificationPermission();
+                try {
+                    Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
+                    i.putExtra("id", id);
+                    i.putExtra("title", title);
+                    i.putExtra("body", body);
+                    i.putExtra("speak", speak);
+                    android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+                    try {
+                        am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pi);
+                    } catch (Exception e) {
+                        am.set(android.app.AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, pi);
+                    }
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void scheduleAdhkar(int morningMin, int eveningMin) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    getSharedPreferences("nova", 0).edit().putBoolean("adhkar", true).putInt("adhkar_m", morningMin).putInt("adhkar_e", eveningMin).apply();
+                    scheduleAdhkarAlarms(MainActivity.this, morningMin, eveningMin);
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void cancelAdhkar() {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    getSharedPreferences("nova", 0).edit().putBoolean("adhkar", false).apply();
+                    cancelAdhkarAlarms(MainActivity.this);
+                } catch (Exception ignored) {}
+            }
             @JavascriptInterface public void cancelNotification(int id) {
                 if (!isTrustedCaller()) { return; }
                 try {
@@ -1019,6 +1051,42 @@ public class MainActivity extends Activity {
             }
         }
         if (!done[0] || failed[0]) { throw new Exception("playback"); }
+    }
+    public static void scheduleAdhkarAlarms(android.content.Context c, int morningMin, int eveningMin) {
+        scheduleAdhkarOne(c, 7001, morningMin, "adhkar_m", "\u0623\u0630\u0643\u0627\u0631 \u0627\u0644\u0635\u0628\u0627\u062d");
+        scheduleAdhkarOne(c, 7002, eveningMin, "adhkar_e", "\u0623\u0630\u0643\u0627\u0631 \u0627\u0644\u0645\u0633\u0627\u0621");
+    }
+    private static void scheduleAdhkarOne(android.content.Context c, int id, int minutesOfDay, String kind, String title) {
+        try {
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.set(java.util.Calendar.HOUR_OF_DAY, minutesOfDay / 60);
+            cal.set(java.util.Calendar.MINUTE, minutesOfDay % 60);
+            cal.set(java.util.Calendar.SECOND, 0);
+            if (cal.getTimeInMillis() <= System.currentTimeMillis()) { cal.add(java.util.Calendar.DAY_OF_YEAR, 1); }
+            Intent i = new Intent(c, NotificationReceiver.class);
+            i.putExtra("id", id);
+            i.putExtra("title", title);
+            i.putExtra("kind", kind);
+            i.putExtra("speak", true);
+            android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(c, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(ALARM_SERVICE);
+            try {
+                am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            } catch (Exception e) {
+                am.set(android.app.AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi);
+            }
+        } catch (Exception ignored) {}
+    }
+    public static void cancelAdhkarAlarms(android.content.Context c) {
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(ALARM_SERVICE);
+            int[] ids = new int[]{7001, 7002};
+            for (int id : ids) {
+                Intent i = new Intent(c, NotificationReceiver.class);
+                android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(c, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+                am.cancel(pi);
+            }
+        } catch (Exception ignored) {}
     }
     private void speakDone() {
         if (w == null) { return; }
