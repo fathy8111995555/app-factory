@@ -55,3 +55,12 @@ Build it once with dispatch inputs `content_dir=factory-client`,
   Skipping the picker keeps the previously committed icon.
 - Each client build REPLACES app-content/index.html (the demo page lives in git history).
 - Same package name installs as an update; a new one installs side by side.
+
+## Direct install from the client
+
+The wrapper has `Android.installApk(base64, filename)` (Android 10+): it saves the APK to
+Downloads via MediaStore and opens the system installer. First use needs the "install unknown
+apps" toggle - the bridge detects that, toasts, and opens the right settings page; the user
+enables it and taps build again. The client unzips the artifact in-page (small hand-rolled
+ZIP reader + DecompressionStream, no library) and calls installApk; if anything fails it
+falls back to saving the zip to Downloads as before.
