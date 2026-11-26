@@ -63,7 +63,8 @@ header span{display:flex;gap:2px}
 button svg{display:block}
 #inputRow button,header button{color:#c4c7c5!important}
 #inputRow button.on{background:#2a3a6b!important;color:#8ab4f8!important}
-#inputRow #micBtn.on{background:#5c2b2b!important;color:#f28b82!important}
+#inputRow #micBtn.on{background:#5c2b2b!important;color:#f28b82!important;animation:micp 1.1s ease-in-out infinite}
+@keyframes micp{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 #inputRow button,header button{border:0!important;outline:0}
 </style>
 </head>
@@ -849,10 +850,23 @@ function setMic(on){
   var b=document.getElementById('micBtn');
   setIcon('micBtn',on?'stop':'mic');b.classList.toggle('on',on);
 }
+var holdOn=false,holdText='',lastPartial='',holdErr=0,micStopTs=0;
+function holdRestart(ms){setTimeout(function(){if(holdOn&&window.Android){Android.startVoiceInput();}},ms||200);}
+function stopHold(sendIt){
+  holdOn=false;micStopTs=Date.now();
+  if(window.Android&&Android.stopVoiceInput){Android.stopVoiceInput();}
+  setMic(false);
+  var inp=document.getElementById('input');inp.placeholder='اكتب رسالتك...';
+  var t=(holdText+' '+lastPartial).replace(/\s+/g,' ').trim();holdText='';lastPartial='';
+  if(sendIt&&t){inp.value=t;send();}else if(!t){inp.value='';}
+}
 function toggleMic(){
   if(!window.Android||!Android.startVoiceInput){addMsg('bot','الإدخال الصوتي محتاج تحديث التطبيق.');return;}
-  if(listening){Android.stopVoiceInput();setMic(false);}
-  else{Android.startVoiceInput();setMic(true);}
+  if(holdOn){stopHold(true);return;}
+  if(wakeOn&&listening){Android.stopVoiceInput();setMic(false);}
+  holdOn=true;holdText='';lastPartial='';holdErr=0;
+  var inp=document.getElementById('input');inp.value='';inp.placeholder='بسمعك... دوس الميكروفون تاني عشان تبعت';
+  setMic(true);Android.startVoiceInput();
 }
 var naturalOn=localStorage.getItem('aiNatural')!=='0';
 function renderNatural(){
@@ -919,7 +933,20 @@ function wakeResume(ms){
   if(wakeFallback){clearTimeout(wakeFallback);}
   wakeFallback=setTimeout(function(){wakeFallback=null;if(wakeOn)startListening();},ms||800);
 }
+window.__onPartial=function(t){
+  if(!holdOn){return;}
+  holdErr=0;lastPartial=t||'';
+  document.getElementById('input').value=(holdText+' '+lastPartial).trim();
+};
 window.__onVoice=function(text){
+  if(holdOn){
+    holdErr=0;
+    if(text){holdText=(holdText+' '+text).trim();}
+    lastPartial='';
+    document.getElementById('input').value=holdText;
+    holdRestart(150);
+    return;
+  }
   setMic(false);
   if(wakeOn){
     var t=(text||'').trim();
@@ -935,6 +962,13 @@ window.__onVoice=function(text){
   if(text){document.getElementById('input').value=text;send();}
 };
 window.__onVoiceError=function(code){
+  if(holdOn){
+    holdErr++;
+    if(code===9||code===12||holdErr>12){stopHold(false);addMsg('bot','الميكروفون وقف ('+code+'). تأكد إن صلاحية الميكروفون مسموحة وجرب تاني.');}
+    else{holdRestart(code===7||code===6?250:700);}
+    return;
+  }
+  if(Date.now()-micStopTs<1500){return;}
   setMic(false);
   if(wakeOn){wakeResume(1500);}
   else{addMsg('bot','مسمعتش كويس، حاول تاني.');}
