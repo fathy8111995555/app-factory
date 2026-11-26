@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private volatile boolean allowRemote;
     private String[] pendingNotification;
     private volatile String currentUrl;
+    private volatile String failedUrl;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -90,6 +91,21 @@ public class MainActivity extends Activity {
                     startActivity(new Intent(Intent.ACTION_VIEW, uri));
                 } catch (Exception ignored) {}
                 return true;
+            }
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request == null || !request.isForMainFrame()) { return; }
+                failedUrl = request.getUrl() == null ? null : request.getUrl().toString();
+                String safe = failedUrl == null ? "" : failedUrl.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "");
+                String html = "<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>"
+                    + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    + "<style>body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;text-align:center;padding:60px 24px}"
+                    + "button{padding:14px 28px;border:0;border-radius:12px;font-size:16px;margin:6px}"
+                    + ".go{background:#059669;color:#fff}.home{background:#334155;color:#fff}</style></head>"
+                    + "<body><h2>\u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644</h2><p style='color:#94a3b8'>\u0627\u062a\u0623\u0643\u062f \u0645\u0646 \u0627\u0644\u0625\u0646\u062a\u0631\u0646\u062a \u0648\u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a</p>"
+                    + "<p style='color:#475569;font-size:12px;direction:ltr;word-break:break-all'>" + safe + "</p>"
+                    + "<button class='go' onclick='Android.retryLoad()'>\u062d\u0627\u0648\u0644 \u062a\u0627\u0646\u064a</button>"
+                    + "<button class='home' onclick='Android.goHome()'>\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</button></body></html>";
+                view.loadDataWithBaseURL("file:///android_asset/www/index.html", html, "text/html", "utf-8", null);
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 currentUrl = url;
@@ -305,6 +321,45 @@ public class MainActivity extends Activity {
                         setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
                     }
                 }});
+            }
+            @JavascriptInterface public void retryLoad() {
+                if (!isLocalPage()) { return; }
+                final String u = failedUrl != null ? failedUrl : "file:///android_asset/www/index.html";
+                failedUrl = null;
+                runOnUiThread(new Runnable() { public void run() { if (w != null) { w.loadUrl(u); } }});
+            }
+            @JavascriptInterface public void goHome() {
+                if (!isLocalPage()) { return; }
+                failedUrl = null;
+                runOnUiThread(new Runnable() { public void run() { if (w != null) { w.loadUrl("file:///android_asset/www/index.html"); } }});
+            }
+            @JavascriptInterface public void openAppSettings() {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+                } catch (Exception e) { showToast("Could not open settings"); }
+            }
+            @JavascriptInterface public void shareImage(String b64, String name) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    String safe = (name == null || name.length() == 0) ? "image.png" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safe);
+                    v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+                    if (Build.VERSION.SDK_INT >= 29) { v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 1); }
+                    Uri uri = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) { showToast("Share failed"); return; }
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(data); os.close();
+                    if (Build.VERSION.SDK_INT >= 29) { v.clear(); v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0); getContentResolver().update(uri, v, null, null); }
+                    final Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("image/png");
+                    send.putExtra(Intent.EXTRA_STREAM, uri);
+                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    final Intent chooser = Intent.createChooser(send, "Share image");
+                    runOnUiThread(new Runnable() { public void run() { try { startActivity(chooser); } catch (Exception e) { showToast("Share failed"); } }});
+                } catch (Exception e) { showToast("Share failed"); }
             }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
