@@ -8,6 +8,9 @@ on:
       package_name:
         description: Package id (e.g. com.example.myapp)
         default: com.fathyoman.appfactory
+      content_dir:
+        description: Content folder to build
+        default: app-content
   push:
     paths:
       - app-content/**
@@ -32,18 +35,21 @@ jobs:
         env:
           APP_NAME: ${{ github.event.inputs.app_name || 'App Factory' }}
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
+          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
         run: |
           rm -rf app/src/main/assets
           mkdir -p app/src/main/assets/www
-          cp -r app-content/. app/src/main/assets/www/
+          cp -r "$CONTENT_DIR/." app/src/main/assets/www/
           sed -i "s/__APP_NAME__/$APP_NAME/" app/src/main/AndroidManifest.xml
           sed -i "s/__PACKAGE_NAME__/$PACKAGE_NAME/" app/build.gradle
           sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
       - name: Prepare app icon
+        env:
+          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
         run: |
           mkdir -p app/src/main/res/drawable
-          if [ -f app-content/icon.png ]; then
-            cp app-content/icon.png app/src/main/res/drawable/app_icon.png
+          if [ -f "$CONTENT_DIR/icon.png" ]; then
+            cp "$CONTENT_DIR/icon.png" app/src/main/res/drawable/app_icon.png
           else
             python3 - <<'PY'
           import zlib, struct
