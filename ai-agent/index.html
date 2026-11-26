@@ -28,10 +28,12 @@ header b{font-size:17px}
 <div id="settings">
 <div class="note">مفتاح Gemini (بيتخزن على موبايلك بس):</div>
 <input type="password" id="key" placeholder="AIza...">
-<div class="note">مهارات مساعدك (تعليمات إضافية بيقرأها كل مرة):</div>
+<div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
+<div id="packs"></div>
+<div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
 <textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea>
 <button onclick="saveSettings()">حفظ</button>
-<div class="linkrow"><a href="#" onclick="clearChat();return false">مسح المحادثة</a></div>
+<div class="linkrow"><a href="#" onclick="clearChat();return false">مسح المحادثة</a><a href="#" onclick="exportChat();return false">مشاركة المحادثة</a></div>
 </div>
 <div id="chat"></div>
 <div id="inputRow">
@@ -57,11 +59,39 @@ function addMsg(cls,text){
   chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
 history.forEach(function(m){if(m.parts&&m.parts[0]&&m.parts[0].text){addMsg(m.role==='user'?'me':'bot',m.parts[0].text);}});
+var PACKS=[
+ {id:'masry',name:'مصري ودود',text:'اتكلم بالعامية المصرية بشكل ودود وبسيط، وخفف الكلام بشوية دعابة لما يناسب.'},
+ {id:'day',name:'منظم يومك',text:'ساعد فتحي ينظم يومه: لخص المهام، اقترح ترتيبها، واستخدم أداة التذكير المجدول لما يطلب مواعيد.'},
+ {id:'awrad',name:'رفيق الأوراد',text:'ساعد فتحي في ورده اليومي: ذكّره بالأذكار المأثورة المعروفة فقط (أذكار الصباح والمساء والتسبيح)، والتزم بالنصوص الصحيحة المشهورة من غير أي اختلاق، واقترح أوقات التذكير.'},
+ {id:'eng',name:'معلم إنجليزي',text:'علّم فتحي الإنجليزي خطوة بخطوة: صحح جمله بلطف، اده 3 كلمات جديدة كل مرة مع مثال، وتمرين قصير.'}
+];
+var enabledPacks={};
+try{enabledPacks=JSON.parse(localStorage.getItem('aiPacks')||'{}');}catch(e){enabledPacks={};}
+function renderPacks(){
+  var c=document.getElementById('packs');c.innerHTML='';
+  PACKS.forEach(function(p){
+    var on=!!enabledPacks[p.id];
+    var b=document.createElement('button');
+    b.textContent=(on?'✓ ':'')+p.name;
+    b.style.cssText='margin:4px 4px 0 0;padding:8px 12px;border-radius:20px;border:1px solid '+(on?'#059669':'#334155')+';background:'+(on?'#059669':'#0f172a')+';color:#e2e8f0;font-size:13px';
+    b.onclick=function(){enabledPacks[p.id]=!enabledPacks[p.id];localStorage.setItem('aiPacks',JSON.stringify(enabledPacks));renderPacks();};
+    c.appendChild(b);
+  });
+}
+renderPacks();
+function exportChat(){
+  var txt=history.map(function(m){return (m.role==='user'?'أنا':'مساعدي')+': '+(m.parts&&m.parts[0]&&m.parts[0].text||'')}).join('\n\n');
+  if(window.Android&&Android.share){Android.share(txt);}else{addMsg('bot','المشاركة متاحة من التطبيق بس.');}
+}
 var TOOLS=[{function_declarations:[
  {name:'notify',description:'Show an Android notification to the user right now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'}},required:['title','body']}},
  {name:'speak',description:'Read text aloud using the device Arabic text-to-speech',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
  {name:'toast',description:'Show a short on-screen toast message',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
- {name:'schedule_reminder',description:'Schedule an Android notification after a number of seconds from now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'},seconds:{type:'NUMBER'}},required:['title','body','seconds']}}
+ {name:'schedule_reminder',description:'Schedule an Android notification after a number of seconds from now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'},seconds:{type:'NUMBER'}},required:['title','body','seconds']}},
+ {name:'open_link',description:'Open a web link in the device browser',parameters:{type:'OBJECT',properties:{url:{type:'STRING'}},required:['url']}},
+ {name:'share_text',description:'Open the share sheet to share text with other apps',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'copy_text',description:'Copy text to the clipboard',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'device_info',description:'Get phone model and Android version',parameters:{type:'OBJECT',properties:{}}}
 ]}];
 function runTool(name,args){
   if(!window.Android){return 'الجسر غير متاح';}
@@ -70,6 +100,10 @@ function runTool(name,args){
     if(name==='speak'&&Android.speak){Android.speak(args.text||'');return 'تم';}
     if(name==='toast'&&Android.toast){Android.toast(args.text||'');return 'تم';}
     if(name==='schedule_reminder'&&Android.scheduleNotification){Android.scheduleNotification(Date.now()%100000,args.title||'تذكير',args.body||'',Math.round((args.seconds||60)*1000));return 'اتجدول';}
+    if(name==='open_link'&&Android.openInBrowser){Android.openInBrowser(args.url||'');return 'اتفتح';}
+    if(name==='share_text'&&Android.share){Android.share(args.text||'');return 'تم';}
+    if(name==='copy_text'&&Android.copyText){Android.copyText(args.text||'');return 'اتنسخ';}
+    if(name==='device_info'&&Android.deviceInfo){return Android.deviceInfo();}
     return 'أداة غير معروفة';
   }catch(e){return 'خطأ: '+e.message;}
 }
@@ -87,7 +121,8 @@ async function send(){
   var thinking=addMsg('bot','...');
   busy=true;
   try{
-    var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة) استخدمها لما تناسب الطلب. '+ (localStorage.getItem('aiSkills')||'');
+    var packsText=PACKS.filter(function(p){return enabledPacks[p.id];}).map(function(p){return p.text;}).join(' ');
+    var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة، فتح روابط، مشاركة ونسخ نصوص) استخدمها لما تناسب الطلب. '+ packsText +' '+ (localStorage.getItem('aiSkills')||'');
     var reply='';
     for(var round=0;round<3;round++){
       var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
