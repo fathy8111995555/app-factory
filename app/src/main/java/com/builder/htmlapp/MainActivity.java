@@ -46,6 +46,8 @@ public class MainActivity extends Activity {
     private volatile int spGen = 0;
     private volatile boolean ttsStyleOk = true;
     private android.speech.SpeechRecognizer sr;
+    private volatile boolean glRun = false;
+    private android.media.AudioRecord glRec = null;
     private boolean pendingVoice;
     private int fetchSeq;
     private static final String IMG_SHRINK_JS =
@@ -579,6 +581,42 @@ public class MainActivity extends Activity {
                     return;
                 }
                 runOnUiThread(new Runnable() { public void run() { startListening(); }});
+            }
+            @JavascriptInterface public boolean glMicStart() {
+                if (!isTrustedCaller()) { return false; }
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) { return false; }
+                if (glRun) { return true; }
+                try {
+                    final int rate = 16000;
+                    int min = android.media.AudioRecord.getMinBufferSize(rate, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT);
+                    if (min <= 0) { return false; }
+                    final int bs = Math.max(min, 8192);
+                    final android.media.AudioRecord rec = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, rate, android.media.AudioFormat.CHANNEL_IN_MONO, android.media.AudioFormat.ENCODING_PCM_16BIT, bs);
+                    if (rec.getState() != android.media.AudioRecord.STATE_INITIALIZED) { rec.release(); return false; }
+                    rec.startRecording();
+                    if (rec.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING) { try { rec.release(); } catch (Exception ignored) {} return false; }
+                    glRec = rec;
+                    glRun = true;
+                    new Thread(new Runnable() { public void run() {
+                        byte[] buf = new byte[3200];
+                        while (glRun) {
+                            int n = 0;
+                            try { n = rec.read(buf, 0, buf.length); } catch (Exception e) { n = -1; }
+                            if (n <= 0) { if (n < 0) { break; } continue; }
+                            if (w == null) { break; }
+                            final String js = "window.__glPcm && window.__glPcm('" + android.util.Base64.encodeToString(buf, 0, n, android.util.Base64.NO_WRAP) + "')";
+                            w.post(new Runnable() { public void run() { w.evaluateJavascript(js, null); }});
+                        }
+                        glRun = false;
+                        try { rec.stop(); } catch (Exception ignored) {}
+                        try { rec.release(); } catch (Exception ignored) {}
+                    }}).start();
+                    return true;
+                } catch (Exception e) { glRun = false; return false; }
+            }
+            @JavascriptInterface public void glMicStop() {
+                if (!isTrustedCaller()) { return; }
+                glRun = false;
             }
             @JavascriptInterface public void stopVoiceInput() {
                 if (!isTrustedCaller()) { return; }
@@ -1392,6 +1430,7 @@ public class MainActivity extends Activity {
         if (w != null && w.canGoBack()) { w.goBack(); } else { super.onBackPressed(); }
     }
     @Override protected void onDestroy() {
+        glRun = false;
         if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {} tts = null; }
         if (sr != null) { try { sr.destroy(); } catch (Exception ignored) {} sr = null; }
         super.onDestroy();
