@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private static final int PERMISSION_REQUEST = 1002;
     private static final int WEB_PERMISSION_REQUEST = 1003;
     private static final int GEO_PERMISSION_REQUEST = 1004;
+    private static final int VOICE_PERMISSION_REQUEST = 1005;
     private android.webkit.PermissionRequest pendingPermissionRequest;
     private android.webkit.GeolocationPermissions.Callback pendingGeoCallback;
     private String pendingGeoOrigin;
@@ -39,6 +40,8 @@ public class MainActivity extends Activity {
     private volatile String currentUrl;
     private volatile String failedUrl;
     private android.speech.tts.TextToSpeech tts;
+    private android.speech.SpeechRecognizer sr;
+    private boolean pendingVoice;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -425,6 +428,20 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() { public void run() { try { startActivity(fi); } catch (Exception e) { showToast("Install failed"); } }});
                 } catch (Exception e) { showToast("Install failed"); }
             }
+            @JavascriptInterface public void startVoiceInput() {
+                if (!isTrustedCaller()) { return; }
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    pendingVoice = true;
+                    showToast("Allow the microphone, then it will listen");
+                    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, VOICE_PERMISSION_REQUEST);
+                    return;
+                }
+                runOnUiThread(new Runnable() { public void run() { startListening(); }});
+            }
+            @JavascriptInterface public void stopVoiceInput() {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() { if (sr != null) { try { sr.cancel(); } catch (Exception ignored) {} } }});
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
@@ -552,6 +569,46 @@ public class MainActivity extends Activity {
             Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
         }});
     }
+    private void startListening() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            showToast("Voice recognition not available on this device");
+            return;
+        }
+        try {
+            if (sr != null) { sr.destroy(); }
+            sr = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            sr.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onReadyForSpeech(Bundle b) {}
+                public void onBeginningOfSpeech() {}
+                public void onRmsChanged(float r) {}
+                public void onBufferReceived(byte[] buf) {}
+                public void onEndOfSpeech() {}
+                public void onError(int error) { voiceCallback(null, error); }
+                public void onResults(Bundle results) {
+                    java.util.ArrayList<String> l = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    voiceCallback(l != null && !l.isEmpty() ? l.get(0) : null, 0);
+                }
+                public void onPartialResults(Bundle b) {}
+                public void onEvent(int t, Bundle b) {}
+            });
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            sr.startListening(i);
+            showToast("Listening...");
+        } catch (Exception e) { showToast("Voice input failed"); }
+    }
+    private void voiceCallback(final String text, final int error) {
+        if (w == null) { return; }
+        final String f = text != null
+            ? "window.__onVoice && window.__onVoice(" + jsQuote(text) + ")"
+            : "window.__onVoiceError && window.__onVoiceError(" + error + ")";
+        w.post(new Runnable() { public void run() { w.evaluateJavascript(f, null); }});
+    }
+    private String jsQuote(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ") + "\"";
+    }
     private void ensureNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
             && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -644,6 +701,13 @@ public class MainActivity extends Activity {
             showToast(all ? "Camera/mic allowed" : "Camera/mic denied - the page cannot use them");
             return;
         }
+        if (requestCode == VOICE_PERMISSION_REQUEST) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            pendingVoice = false;
+            showToast(ok ? "Microphone allowed" : "Microphone denied - voice input will not work");
+            if (ok) { startListening(); }
+            return;
+        }
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -665,6 +729,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {} tts = null; }
+        if (sr != null) { try { sr.destroy(); } catch (Exception ignored) {} sr = null; }
         super.onDestroy();
     }
 }
