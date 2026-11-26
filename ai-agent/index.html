@@ -321,7 +321,7 @@ var TOOLS=[{function_declarations:[
  {name:'play_music',description:'Search the phone local music library by song or artist name and play the best match aloud on the device itself',parameters:{type:'OBJECT',properties:{q:{type:'STRING',description:'Song or artist name'}},required:['q']}},
  {name:'stop_music',description:'Stop the currently playing music',parameters:{type:'OBJECT',properties:{}}},
  {name:'morning_summary',description:'Get today date, weather (from the phone location, or Tanta if unavailable) and the saved notes, to give the user a short morning summary',parameters:{type:'OBJECT',properties:{}}},
- {name:'whatsapp_summary',description:'Read the WhatsApp notifications currently showing on the phone (sender and message preview, WhatsApp only) so you can summarize them. Use only when the user asks about his WhatsApp messages. Needs notification access that the user grants once.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'whatsapp_summary',description:'Read the WhatsApp notifications currently showing on the phone (sender and message preview, WhatsApp only) so you can summarize them. Use only when the user asks about his WhatsApp messages. This feature is currently disabled in the app (it returns a message saying so).',parameters:{type:'OBJECT',properties:{}}},
  {name:'flashlight',description:'Turn the phone flashlight on or off',parameters:{type:'OBJECT',properties:{on:{type:'BOOLEAN'}},required:['on']}},
  {name:'set_volume',description:'Set the phone media volume to a percent 0-100',parameters:{type:'OBJECT',properties:{percent:{type:'NUMBER'}},required:['percent']}},
  {name:'add_expense',description:'Record an expense the user spent (amount in EGP unless said otherwise, a category and optional note)',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},category:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
@@ -401,17 +401,7 @@ async function runTool(name,args){
       return notes.slice(-20).map(function(n,i){return (i+1)+'. '+n.text;}).join('\n');
     }
     if(name==='morning_summary'){return await morningInfo();}
-    if(name==='whatsapp_summary'){
-      if(!Android.readWhatsApp){return 'الميزة دي محتاجة تحديث التطبيق';}
-      var raw=Android.readWhatsApp();
-      if(raw==='NOT_CONNECTED'){if(Android.openNotificationAccess){Android.openNotificationAccess();}return 'محتاج إذن الوصول للإشعارات: فتحت لفتحي صفحة الإعدادات، يفعل Nova من القائمة ويرجع يطلب تاني. الإذن بيخليني أقرا إشعارات واتساب الظاهرة بس، وبس لما هو يطلب.';}
-      if(raw==='ERROR'){return 'حصل خطأ في قراءة الإشعارات';}
-      var arr=[];try{arr=JSON.parse(raw);}catch(e){}
-      if(!arr.length){return 'مفيش إشعارات واتساب ظاهرة دلوقتي (ممكن تكون اتمسحت أو واتساب مكتم).';}
-      return wrapExt(arr.slice(0,40));
-    }
-    if(name==='flashlight'){if(!Android.flashlight){return 'محتاج تحديث التطبيق';}var fr=Android.flashlight(!!args.on);return fr==='ok'?'تم':'مقدرتش أتحكم في الفلاش ('+fr+')';}
-    if(name==='set_volume'){if(!Android.setVolume){return 'محتاج تحديث التطبيق';}var vr=Android.setVolume(Math.round(Number(args.percent)||0));return vr==='ok'?'تم':'مقدرتش أضبط الصوت';}
+    if(name==='whatsapp_summary'){return 'ميزة تلخيص واتساب اتشالت من النسخة دي لأن جوجل بلاي بروتكت بيمنع تثبيت أي تطبيق بيطلب قراءة الإشعارات. قول لفتحي إنها اتقفلت.';}
     if(name==='open_app'&&Android.openApp){Android.openApp(args.package_name||'');return 'فتحت التطبيق (لو متسطب)';}
     if(name==='play_music'&&Android.playMusic){var r=Android.playMusic(args.q||'');if(r==='NEED_PERMISSION'){return 'محتاج إذن الوصول للأغاني: فتحي لازم يسمح للتطبيق بالوصول للموسيقى وبعدين جرب تاني';}if(r){return 'شغّلت: '+r;}return 'ملقتش أغنية بالاسم ده على الموبايل';}
     if(name==='stop_music'&&Android.stopMusic){Android.stopMusic();return 'وقفت الأغنية';}
