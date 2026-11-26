@@ -58,10 +58,17 @@ header button{color:#e3e3e3}
 #welcome h2{font-size:24px;margin:0 0 26px;font-weight:500;color:#5f6368}
 .chip{display:block;width:100%;text-align:start;background:#1e1f20;color:#e3e3e3;border:0;border-radius:18px;padding:14px 16px;margin:8px 0;font-size:15px}
 .chip:active{background:#2d2f31}
+header button{padding:8px;display:flex;align-items:center;justify-content:center}
+header span{display:flex;gap:2px}
+button svg{display:block}
+#inputRow button,header button{color:#c4c7c5!important}
+#inputRow button.on{background:#2a3a6b!important;color:#8ab4f8!important}
+#inputRow #micBtn.on{background:#5c2b2b!important;color:#f28b82!important}
+#inputRow button,header button{border:0!important;outline:0}
 </style>
 </head>
 <body>
-<header><button id="menu" onclick="openDrawer()" style="background:none;border:0;font-size:20px;color:#e2e8f0">☰</button><b>Nova</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0;font-size:18px">🔇</button><button id="gear" onclick="toggleSettings()" style="background:none;border:0;font-size:20px">⚙️</button></span></header>
+<header><button id="menu" onclick="openDrawer()" style="background:none;border:0"></button><b>Nova</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0"></button><button id="gear" onclick="toggleSettings()" style="background:none;border:0"></button></span></header>
 <div id="settings">
 <div class="note">مزود الذكاء الاصطناعي:</div>
 <select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
@@ -159,14 +166,17 @@ header button{color:#e3e3e3}
 <div id="attachChip" style="display:none;padding:6px 12px;background:#1e293b;color:#94a3b8;font-size:13px"></div>
 <div id="inputRow">
 <input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
-<button id="attachBtn" onclick="document.getElementById('attachFile').click()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📎</button>
+<button id="attachBtn" onclick="document.getElementById('attachFile').click()" aria-label="attachBtn"></button>
 <input type="file" id="attachFile" accept="image/*,.pdf,application/pdf,.txt,.md,.csv,.json,.html,.xml,.js,.css,.py,.log,text/*" style="display:none">
-<button id="camBtn" onclick="openCamera()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📷</button>
-<button id="studyBtn" onclick="toggleStudy()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📚</button>
-<button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
+<button id="camBtn" onclick="openCamera()" aria-label="camBtn"></button>
+<button id="studyBtn" onclick="toggleStudy()" aria-label="studyBtn"></button>
+<button id="micBtn" onclick="toggleMic()" aria-label="micBtn"></button>
 <button id="sendBtn" onclick="send()">&#10148;</button>
 </div>
 <script>
+var ICONS={"attach": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9\"/></svg>", "cam": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "book": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4.5A1.5 1.5 0 0 1 5.5 3H20v14H5.5A1.5 1.5 0 0 0 4 18.5z\"/><path d=\"M4 18.5A1.5 1.5 0 0 0 5.5 20H20v1.5H5.5\"/></svg>", "mic": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/></svg>", "stop": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\"/></svg>", "spk": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9v6h4l5 4V5L8 9z\"/><path d=\"M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11\"/></svg>", "spkoff": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9v6h4l5 4V5L8 9z\"/><path d=\"M17 9l5 6M22 9l-5 6\"/></svg>", "tune": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/></svg>", "menu": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>"};
+function setIcon(id,n){var e=document.getElementById(id);if(e){e.innerHTML=ICONS[n];}}
+function setVoiceIcon(){setIcon('voiceBtn',voiceOn?'spk':'spkoff');}
 var MODEL='gemini-2.5-flash';
 var GMODELS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash','gemini-2.0-flash-lite'];var gmIdx=0;
 try{var sm=JSON.parse(localStorage.getItem('aiGModels')||'null');if(sm&&sm.length){GMODELS=sm;}}catch(e){}
@@ -817,19 +827,18 @@ async function chatOAI(p,sys,msgs,key){
 
 /* ===== voice ===== */
 var voiceOn=localStorage.getItem('aiVoice')!=='0';
-document.getElementById('voiceBtn').textContent=voiceOn?'🔊':'🔇';
+setVoiceIcon();
 function toggleVoice(){
   voiceOn=!voiceOn;
   localStorage.setItem('aiVoice',voiceOn?'1':'0');
-  document.getElementById('voiceBtn').textContent=voiceOn?'🔊':'🔇';
+  setVoiceIcon();
   if(!voiceOn&&window.Android&&Android.stopSpeaking){Android.stopSpeaking();}
 }
 var listening=false;
 function setMic(on){
   listening=on;
   var b=document.getElementById('micBtn');
-  b.textContent=on?'⏹':'🎤';
-  b.style.background=on?'#dc2626':'#334155';
+  setIcon('micBtn',on?'stop':'mic');b.classList.toggle('on',on);
 }
 function toggleMic(){
   if(!window.Android||!Android.startVoiceInput){addMsg('bot','الإدخال الصوتي محتاج تحديث التطبيق.');return;}
@@ -889,7 +898,7 @@ function startListening(){if(window.Android&&Android.startVoiceInput&&!listening
 function toggleWake(){
   wakeOn=!wakeOn;localStorage.setItem('aiWake',wakeOn?'1':'0');renderWake();
   if(wakeOn){
-    if(!voiceOn){voiceOn=true;localStorage.setItem('aiVoice','1');document.getElementById('voiceBtn').textContent='🔊';}
+    if(!voiceOn){voiceOn=true;localStorage.setItem('aiVoice','1');setVoiceIcon();}
     addMsg('bot','وضع نداء Nova شغال. قول "نوفا" وبعدين طلبك، وهرد بصوت. الوضع ده بيشتغل والتطبيق مفتوح بس.');
     startListening();
   }else{
@@ -1178,7 +1187,7 @@ function startPlaceWatch(){
 setTimeout(startPlaceWatch,5000);
 /* study mode */
 var studyMode=false;
-function toggleStudy(){studyMode=!studyMode;var b=document.getElementById('studyBtn');b.style.background=studyMode?'#059669':'#334155';addMsg('bot',studyMode?'وضع المذاكرة شغال: أي ملف نصي أو PDF هترفقه (📎) هيتحفظ كمرجع واسأل عنه بعدين. دوس 📚 تاني تقفله.':'وضع المذاكرة اتقفل.');}
+function toggleStudy(){studyMode=!studyMode;var b=document.getElementById('studyBtn');b.classList.toggle('on',studyMode);addMsg('bot',studyMode?'وضع المذاكرة شغال: أي ملف نصي أو PDF هترفقه (📎) هيتحفظ كمرجع واسأل عنه بعدين. دوس 📚 تاني تقفله.':'وضع المذاكرة اتقفل.');}
 function saveStudyDoc(name,text){
   var dl=lsGet('aiDocs').filter(function(d){return d.name!==name;});
   dl.push({name:name,text:text.slice(0,30000)});
@@ -1352,6 +1361,7 @@ async function send(){
     addMsg('bot','في مشكلة في الذاكرة المحلية: '+e.message);
   }
 })();
+setIcon('attachBtn','attach');setIcon('camBtn','cam');setIcon('studyBtn','book');setIcon('micBtn','mic');setIcon('gear','tune');setIcon('menu','menu');
 </script>
 </body>
 </html>
