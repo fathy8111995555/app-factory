@@ -31,7 +31,7 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <button onclick="testCancelNotify()">إلغاء الإشعار المجدول</button>
 <video id="camView" autoplay playsinline style="max-width:100%;border-radius:8px;margin-top:8px;display:none"></video>
 <script>
-function testNotify(){ if(window.Android&&Android.notify){Android.notify('مصنع التطبيقات','الإشعار شغال');}else{alert('Android bridge غير موجود');} }
+function testNotify(){ if(window.Android&&Android.notify){Android.notify('مصنع التطبيقات','الإشعار شغال');document.getElementById('status').textContent='اتطلب الإشعار - لو مفيش إشعار ظهر ولا رسالة تحت، افتح إعدادات التطبيق واتأكد إن الإشعارات مسموحة';}else{alert('Android bridge غير موجود');} }
 function testShare(){ if(window.Android&&Android.share){Android.share('نص تجريبي من مصنع التطبيقات');}else{alert('Android bridge غير موجود');} }
 function testToast(){ if(window.Android&&Android.toast){Android.toast('تست');}else{alert('Android bridge غير موجود');} }
 var fsOn=false, ksOn=false;
