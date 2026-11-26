@@ -276,13 +276,23 @@ public class MainActivity extends Activity {
             }
             @JavascriptInterface public void vibrate(long ms) {
                 if (!isTrustedCaller()) { return; }
-                android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (vib == null) { return; }
+                android.os.Vibrator vib;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    android.os.VibratorManager vm = (android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                    vib = vm == null ? null : vm.getDefaultVibrator();
+                } else {
+                    vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                }
+                if (vib == null || !vib.hasVibrator()) {
+                    showToast("No vibration motor available");
+                    return;
+                }
                 if (Build.VERSION.SDK_INT >= 26) {
-                    vib.vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    vib.vibrate(android.os.VibrationEffect.createOneShot(ms, 255));
                 } else {
                     vib.vibrate(ms);
                 }
+                showToast("Vibrating");
             }
             @JavascriptInterface public void keepScreenOn(boolean on) {
                 if (!isTrustedCaller()) { return; }
