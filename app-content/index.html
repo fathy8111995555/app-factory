@@ -34,6 +34,9 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <button onclick="testStatusBar()">تغيير لون شريط الحالة</button>
 <button onclick="testDevice()">معلومات الجهاز</button>
 <button onclick="testOrientation()">قفل الوضع الطولي</button>
+<button onclick="testShareImage()">مشاركة صورة</button>
+<button onclick="testSettings()">إعدادات التطبيق</button>
+<button onclick="location.href='https://nonexistent.invalid/x'">تجربة صفحة الخطأ</button>
 <video id="camView" autoplay playsinline style="max-width:100%;border-radius:8px;margin-top:8px;display:none"></video>
 <script>
 function testNotify(){ if(window.Android&&Android.notify){Android.notify('مصنع التطبيقات','الإشعار شغال');document.getElementById('status').textContent='اتطلب الإشعار - لو مفيش إشعار ظهر ولا رسالة تحت، افتح إعدادات التطبيق واتأكد إن الإشعارات مسموحة';}else{alert('Android bridge غير موجود');} }
@@ -50,6 +53,8 @@ function testSchedNotify(){ if(window.Android&&Android.scheduleNotification){And
 function testCancelNotify(){ if(window.Android&&Android.cancelNotification){Android.cancelNotification(7);document.getElementById('status').textContent='الإشعار المجدول اتلغى';}else{alert('Android bridge غير موجود');} }
 function testCopy(){ if(window.Android&&Android.copyText){Android.copyText('نص تجريبي من مصنع التطبيقات');}else{alert('Android bridge غير موجود');} }
 function testStatusBar(){ if(window.Android&&Android.setStatusBarColor){Android.setStatusBarColor('#059669');document.getElementById('status').textContent='لون شريط الحالة اتغير';}else{alert('Android bridge غير موجود');} }
+function testShareImage(){ if(window.Android&&Android.shareImage){var c=document.createElement('canvas');c.width=c.height=200;var x=c.getContext('2d');var g=x.createLinearGradient(0,0,200,200);g.addColorStop(0,'#059669');g.addColorStop(1,'#38bdf8');x.fillStyle=g;x.fillRect(0,0,200,200);Android.shareImage(c.toDataURL('image/png').split(',')[1],'test.png');document.getElementById('status').textContent='لو مظهرش قائمة المشاركة قولي';}else{alert('Android bridge غير موجود');} }
+function testSettings(){ if(window.Android&&Android.openAppSettings){Android.openAppSettings();}else{alert('Android bridge غير موجود');} }
 window.addEventListener('load',function(){ if(window.Android&&Android.appVersion){var v=Android.appVersion(); if(v>0){document.getElementById('version').textContent='إصدار البناء: '+v;}} });
 function testDevice(){ if(window.Android&&Android.deviceInfo){document.getElementById('status').textContent=Android.deviceInfo();}else{alert('Android bridge غير موجود');} }
 var orientLocked=false;
