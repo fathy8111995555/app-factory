@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private String[] pendingNotification;
     private volatile String currentUrl;
     private volatile String failedUrl;
+    private android.speech.tts.TextToSpeech tts;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -361,6 +362,41 @@ public class MainActivity extends Activity {
                     runOnUiThread(new Runnable() { public void run() { try { startActivity(chooser); } catch (Exception e) { showToast("Share failed"); } }});
                 } catch (Exception e) { showToast("Share failed"); }
             }
+            @JavascriptInterface public void speak(final String text) {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() {
+                    if (tts == null) {
+                        showToast("Loading voice...");
+                        tts = new android.speech.tts.TextToSpeech(MainActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() {
+                            public void onInit(int status) {
+                                if (status == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
+                                    int r = tts.setLanguage(new java.util.Locale("ar"));
+                                    if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                                        showToast("Arabic voice not installed - using device voice");
+                                    }
+                                    tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
+                                } else { showToast("Voice not available on this device"); }
+                            }
+                        });
+                    } else {
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
+                    }
+                }});
+            }
+            @JavascriptInterface public void stopSpeaking() {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() { if (tts != null) { tts.stop(); } }});
+            }
+            @JavascriptInterface public String getNetworkInfo() {
+                if (!isTrustedCaller()) { return "{}"; }
+                try {
+                    android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                    android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+                    if (ni == null || !ni.isConnected()) { return "{\"connected\":false,\"type\":\"none\"}"; }
+                    String t = ni.getType() == android.net.ConnectivityManager.TYPE_WIFI ? "wifi" : (ni.getType() == android.net.ConnectivityManager.TYPE_MOBILE ? "cellular" : "other");
+                    return "{\"connected\":true,\"type\":\"" + t + "\"}";
+                } catch (Exception e) { return "{}"; }
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
@@ -598,5 +634,9 @@ public class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {
         if (w != null && w.canGoBack()) { w.goBack(); } else { super.onBackPressed(); }
+    }
+    @Override protected void onDestroy() {
+        if (tts != null) { try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {} tts = null; }
+        super.onDestroy();
     }
 }
