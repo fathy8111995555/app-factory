@@ -177,11 +177,12 @@ button svg{display:block}
 var ICONS={"attach": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9\"/></svg>", "cam": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"13\" r=\"3.5\"/></svg>", "book": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 4.5A1.5 1.5 0 0 1 5.5 3H20v14H5.5A1.5 1.5 0 0 0 4 18.5z\"/><path d=\"M4 18.5A1.5 1.5 0 0 0 5.5 20H20v1.5H5.5\"/></svg>", "mic": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3\"/></svg>", "stop": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"2\"/></svg>", "spk": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9v6h4l5 4V5L8 9z\"/><path d=\"M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11\"/></svg>", "spkoff": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9v6h4l5 4V5L8 9z\"/><path d=\"M17 9l5 6M22 9l-5 6\"/></svg>", "tune": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h10M18 7h2M4 17h2M10 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2\"/><circle cx=\"8\" cy=\"17\" r=\"2\"/></svg>", "menu": "<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>"};
 function setIcon(id,n){var e=document.getElementById(id);if(e){e.innerHTML=ICONS[n];}}
 function setVoiceIcon(){setIcon('voiceBtn',voiceOn?'spk':'spkoff');}
-var MODEL='gemini-2.5-flash';
-var GMODELS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash','gemini-2.0-flash-lite'];var gmIdx=0;
-try{var sm=JSON.parse(localStorage.getItem('aiGModels')||'null');if(sm&&sm.length){GMODELS=sm;}}catch(e){}
+var MODEL='gemini-flash-latest';
+var GMODELS=['gemini-flash-latest'];var gmIdx=0;
+try{var sm=JSON.parse(localStorage.getItem('aiGModels2')||'null');if(sm&&sm.length){GMODELS=sm;}}catch(e){}
+try{var tmx=localStorage.getItem('aiTtsModel');if(tmx&&window.Android&&Android.setTtsModel){Android.setTtsModel(tmx);}}catch(e){}
 function cleanKey(k){return String(k||'').replace(/[^\x21-\x7E]/g,'');}
-function gerr(st,tx){var m=String(tx||'');try{m=JSON.parse(tx).error.message;}catch(e){}return st+' '+m.replace(/\s+/g,' ').slice(0,150);}
+function gerr(st,tx){var m=String(tx||'');try{m=JSON.parse(tx).error.message;}catch(e){}m=m.replace(/\s+/g,' ');var sm=m.match(/^.*?\.(\s|$)/);return st+' '+(sm?sm[0].trim():m).slice(0,140);}
 var modelsChecked=false;
 async function listGModels(key){
   try{
@@ -189,10 +190,18 @@ async function listGModels(key){
     var tx=await r.text();
     if(!r.ok){return {ok:false,status:r.status,msg:gerr(r.status,tx)};}
     var j=JSON.parse(tx);var all=(j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('generateContent')>=0;}).map(function(m){return m.name.replace('models/','');});
-    var fl=all.filter(function(n){return /flash/.test(n)&&!/(image|tts|audio|live|thinking|exp|preview|robotics|computer|embedding|vision|learnlm|gemma)/.test(n);});
-    var pref=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-flash-lite-latest','gemini-2.0-flash','gemini-2.0-flash-lite'];
-    var ord=pref.filter(function(n){return fl.indexOf(n)>=0;}).concat(fl.filter(function(n){return pref.indexOf(n)<0;}));
-    return {ok:true,status:200,total:all.length,list:ord};
+    function ver(n){var m=n.match(/gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0;}
+    var bad=/(image|tts|audio|live|exp|robotics|computer|embedding|vision|learnlm|gemma|native|thinking|latest|customtools|search)/;
+    function rank(list){return list.sort(function(x,y){var d=ver(y)-ver(x);if(d!==0){return d;}var px=/preview/.test(x)?1:0,py=/preview/.test(y)?1:0;if(px!==py){return px-py;}return x<y?-1:1;});}
+    var fl=all.filter(function(n){return /flash/.test(n)&&!bad.test(n);});
+    var lite=rank(fl.filter(function(n){return /lite/.test(n);}));
+    var full=rank(fl.filter(function(n){return !/lite/.test(n);}));
+    var ord=full.slice(0,2).concat(lite.slice(0,2),full.slice(2,4),lite.slice(2,4));
+    if(all.indexOf('gemini-flash-latest')>=0){ord.push('gemini-flash-latest');}
+    var tts=all.concat((j.models||[]).map(function(m){return m.name.replace('models/','');})).filter(function(n){return /tts/.test(n)&&!/native/.test(n);});
+    tts=rank(Array.from(new Set(tts)));
+    try{if(tts.length){localStorage.setItem('aiTtsModel',tts[0]);if(window.Android&&Android.setTtsModel){Android.setTtsModel(tts[0]);}}}catch(e){}
+    return {ok:true,status:200,total:all.length,list:ord,tts:tts[0]||''};
   }catch(e){return {ok:false,status:0,msg:'مفيش اتصال بسيرفر Google ('+(e&&e.name==='AbortError'?'انتهت المهلة':e.message)+')'};}
 }
 async function testKey(){
@@ -204,8 +213,8 @@ async function testKey(){
   if(!r.ok){out.textContent='المفتاح فيه مشكلة: '+r.msg;return;}
   if(!r.list.length){out.textContent='المفتاح شغال لكن مفيش موديل flash متاح. عدد الموديلات: '+r.total;return;}
   localStorage.setItem('geminiKey',k);document.getElementById('key').value=k;
-  GMODELS=r.list;gmIdx=0;localStorage.setItem('aiGModels',JSON.stringify(r.list));modelsChecked=true;
-  out.textContent='المفتاح شغال. هستخدم: '+r.list.slice(0,3).join('، ')+' (عدد الموديلات المتاحة: '+r.total+')';
+  GMODELS=r.list;gmIdx=0;localStorage.setItem('aiGModels2',JSON.stringify(r.list));modelsChecked=true;
+  out.textContent='المفتاح شغال. هستخدم: '+r.list.slice(0,3).join('، ')+(r.tts?' | صوت: '+r.tts:'')+' (عدد الموديلات: '+r.total+')';
 }
 function fetchT(url,opts,ms){var ac=new AbortController();var t=setTimeout(function(){ac.abort();},ms);opts=opts||{};opts.signal=ac.signal;return fetch(url,opts).finally(function(){clearTimeout(t);});}
 var chat=document.getElementById('chat');
@@ -253,7 +262,7 @@ function toggleGuard(){
   setTimeout(renderGuard,600);
 }
 function saveSettings(){
-  localStorage.setItem('geminiKey',cleanKey(document.getElementById('key').value));localStorage.removeItem('aiGModels');modelsChecked=false;
+  localStorage.setItem('geminiKey',cleanKey(document.getElementById('key').value));localStorage.removeItem('aiGModels2');modelsChecked=false;
   localStorage.setItem('aiSkills',document.getElementById('skills').value.trim());
   localStorage.setItem('aiProvider',document.getElementById('provider').value);
   ['groqKey','orKey','groqModel','orModel','customUrl','customModel','customKey','ghPat'].forEach(function(id){localStorage.setItem(id,document.getElementById(id).value.trim());});
@@ -745,7 +754,7 @@ async function chatGemini(sys,msgs,key){
   if(!modelsChecked){
     modelsChecked=true;
     var lr=await listGModels(key);
-    if(lr.ok&&lr.list.length){GMODELS=lr.list;gmIdx=0;localStorage.setItem('aiGModels',JSON.stringify(lr.list));}
+    if(lr.ok&&lr.list.length){GMODELS=lr.list;gmIdx=0;localStorage.setItem('aiGModels2',JSON.stringify(lr.list));addStep('🤖 '+lr.list[0]);}
     else if(!lr.ok&&lr.status>0){return {ok:false,err:'Gemini '+lr.msg};}
   }
   var conv=msgs.map(function(m){return {role:m.role,parts:[{text:m.text}]};});
