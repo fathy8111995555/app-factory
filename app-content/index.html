@@ -32,6 +32,8 @@ img{max-width:100%;border-radius:8px;margin-top:8px}
 <button onclick="testCancelNotify()">إلغاء الإشعار المجدول</button>
 <button onclick="testCopy()">نسخ نص</button>
 <button onclick="testStatusBar()">تغيير لون شريط الحالة</button>
+<button onclick="testDevice()">معلومات الجهاز</button>
+<button onclick="testOrientation()">قفل الوضع الطولي</button>
 <video id="camView" autoplay playsinline style="max-width:100%;border-radius:8px;margin-top:8px;display:none"></video>
 <script>
 function testNotify(){ if(window.Android&&Android.notify){Android.notify('مصنع التطبيقات','الإشعار شغال');document.getElementById('status').textContent='اتطلب الإشعار - لو مفيش إشعار ظهر ولا رسالة تحت، افتح إعدادات التطبيق واتأكد إن الإشعارات مسموحة';}else{alert('Android bridge غير موجود');} }
@@ -49,6 +51,9 @@ function testCancelNotify(){ if(window.Android&&Android.cancelNotification){Andr
 function testCopy(){ if(window.Android&&Android.copyText){Android.copyText('نص تجريبي من مصنع التطبيقات');}else{alert('Android bridge غير موجود');} }
 function testStatusBar(){ if(window.Android&&Android.setStatusBarColor){Android.setStatusBarColor('#059669');document.getElementById('status').textContent='لون شريط الحالة اتغير';}else{alert('Android bridge غير موجود');} }
 window.addEventListener('load',function(){ if(window.Android&&Android.appVersion){var v=Android.appVersion(); if(v>0){document.getElementById('version').textContent='إصدار البناء: '+v;}} });
+function testDevice(){ if(window.Android&&Android.deviceInfo){document.getElementById('status').textContent=Android.deviceInfo();}else{alert('Android bridge غير موجود');} }
+var orientLocked=false;
+function testOrientation(){ if(window.Android&&Android.setOrientation){orientLocked=!orientLocked;Android.setOrientation(orientLocked?'portrait':'auto');document.getElementById('status').textContent=orientLocked?'الوضع الطولي مقفل':'الاتجاه حر';}else{alert('Android bridge غير موجود');} }
 function testDownload(){ var b=new Blob(['ملف تجريبي من مصنع التطبيقات'],{type:'text/plain'}); var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='factory-test.txt'; a.click(); }
 var inp=document.getElementById('imgInput');
 inp.addEventListener('change',function(){
