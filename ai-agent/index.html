@@ -134,6 +134,12 @@ function renderPacks(){
 renderPacks();
 
 /* ===== UI ===== */
+function addDayDivider(text){
+  var d=document.createElement('div');
+  d.style.cssText='text-align:center;color:#64748b;font-size:12px;margin:14px 0';
+  d.textContent='— '+text+' —';
+  chat.appendChild(d);
+}
 function addMsg(cls,text){
   var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
   chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
@@ -142,7 +148,7 @@ async function loadRecent(){
   var all=await DB.all();
   history=all.slice(-40);
   chat.innerHTML='';
-  history.forEach(function(m){addMsg(m.role==='user'?'me':'bot',m.text);});
+  history.forEach(function(m){if(m.role==='day'){addDayDivider(m.text);}else{addMsg(m.role==='user'?'me':'bot',m.text);}});
 }
 
 /* ===== tools ===== */
@@ -223,6 +229,19 @@ async function send(){
   var text=inp.value.trim();
   if(!text){return;}
   inp.value='';
+  var today=new Date();today.setHours(0,0,0,0);
+  var lastTs=history.length?history[history.length-1].ts:0;
+  if(lastTs){
+    var lastDay=new Date(lastTs);lastDay.setHours(0,0,0,0);
+    if(today.getTime()!==lastDay.getTime()){
+      var label=today.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+      await DB.add('day',label);history.push({role:'day',text:label,ts:Date.now()});
+      addDayDivider(label);
+      var greet='صباح الخير يا فتحي! النهاردة '+label+'. يوم جديد بينا، ومحادثاتنا اللي فاتت كلها محفوظة عندي.';
+      await DB.add('model',greet);history.push({role:'model',text:greet,ts:Date.now()});
+      addMsg('bot',greet);
+    }
+  }
   addMsg('me',text);
   await DB.add('user',text);
   history.push({role:'user',text:text,ts:Date.now()});
@@ -234,7 +253,7 @@ async function send(){
     var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة، فتح روابط، مشاركة ونسخ نصوص) استخدمها لما تناسب الطلب. '+packsText+' '+(localStorage.getItem('aiSkills')||'');
     if(summary){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
     if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
-    var conv=history.slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
+    var conv=history.filter(function(m){return m.role!=='day';}).slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
     var reply='';
     for(var round=0;round<3;round++){
       var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
