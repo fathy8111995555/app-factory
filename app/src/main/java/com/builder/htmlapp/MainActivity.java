@@ -646,7 +646,7 @@ public class MainActivity extends Activity {
     }
     private String jsQuoteBig(String s) {
         if (s == null) { return "\"\""; }
-        String r = s.replace("\\", "\\\\").replace("\"", "\\"").replace("\r", " ").replace("\n", " ")
+        String r = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ")
             .replace("\u2028", " ").replace("\u2029", " ");
         return "\"" + r + "\"";
     }
