@@ -91,7 +91,7 @@ var DB={db:null,
  setMeta:function(k,v){return DB.tx('meta','readwrite',function(s){s.put({k:k,v:v});});},
  getMeta:function(k){return new Promise(function(res,rej){var r=DB.db.transaction('meta').objectStore('meta').get(k);r.onsuccess=function(){res(r.result?r.result.v:null);};r.onerror=rej;});}
 };
-var history=[]; /* recent window (rendering + context) */
+var HIST=[]; /* recent window (rendering + context) */
 var summary='';
 var sumCount=0;
 var ready=false;
@@ -107,7 +107,7 @@ async function updateStats(){
 }
 async function clearChat(){
   await DB.clearAll();await DB.setMeta('summary','');await DB.setMeta('sumCount',0);
-  history=[];summary='';sumCount=0;chat.innerHTML='';
+  HIST=[];summary='';sumCount=0;chat.innerHTML='';
   addMsg('bot','الذاكرة اتمسحت كلها. ابدأ من جديد.');
 }
 async function backupChat(){
@@ -199,9 +199,9 @@ function addMsg(cls,text){
 }
 async function loadRecent(){
   var all=await DB.all();
-  history=all.slice(-40);
+  HIST=all.slice(-40);
   chat.innerHTML='';
-  history.forEach(function(m){if(m.role==='day'){addDayDivider(m.text,m.ts);}else{addMsg(m.role==='user'?'me':'bot',m.text);}});
+  HIST.forEach(function(m){if(m.role==='day'){addDayDivider(m.text,m.ts);}else{addMsg(m.role==='user'?'me':'bot',m.text);}});
 }
 
 /* ===== tools ===== */
@@ -237,7 +237,7 @@ function tokens(t){
 async function findMemories(q){
   var all=await DB.all();
   var cutoff=Date.now()-1;
-  var recentTs=history.length?history[0].ts:0;
+  var recentTs=HIST.length?HIST[0].ts:0;
   var qtok={};tokens(q).forEach(function(t){qtok[t]=1;});
   var scored=[];
   all.forEach(function(m){
@@ -283,21 +283,21 @@ async function send(){
   if(!text){return;}
   inp.value='';
   var today=new Date();today.setHours(0,0,0,0);
-  var lastTs=history.length?history[history.length-1].ts:0;
+  var lastTs=HIST.length?HIST[HIST.length-1].ts:0;
   if(lastTs){
     var lastDay=new Date(lastTs);lastDay.setHours(0,0,0,0);
     if(today.getTime()!==lastDay.getTime()){
       var label=today.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-      await DB.add('day',label);history.push({role:'day',text:label,ts:Date.now()});
+      await DB.add('day',label);HIST.push({role:'day',text:label,ts:Date.now()});
       addDayDivider(label,Date.now());
       var greet='صباح الخير يا فتحي! النهاردة '+label+'. يوم جديد بينا، ومحادثاتنا اللي فاتت كلها محفوظة عندي.';
-      await DB.add('model',greet);history.push({role:'model',text:greet,ts:Date.now()});
+      await DB.add('model',greet);HIST.push({role:'model',text:greet,ts:Date.now()});
       addMsg('bot',greet);
     }
   }
   addMsg('me',text);
   await DB.add('user',text);
-  history.push({role:'user',text:text,ts:Date.now()});
+  HIST.push({role:'user',text:text,ts:Date.now()});
   var thinking=addMsg('bot','...');
   busy=true;
   try{
@@ -308,7 +308,7 @@ async function send(){
     if(profile){sys+='\n\nمعلومات ثابتة عن فتحي (من ملف ذاكرته اللي كتبه بنفسه):\n'+profile;}
     if(summary){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
     if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
-    var conv=history.filter(function(m){return m.role!=='day';}).slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
+    var conv=HIST.filter(function(m){return m.role!=='day';}).slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
     var reply='';
     for(var round=0;round<3;round++){
       var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
@@ -327,7 +327,7 @@ async function send(){
       conv.push({role:'user',parts:[{functionResponse:{name:fc.functionCall.name,response:{result:result}}}]});
     }
     thinking.textContent=reply||'(تم)';
-    if(reply){await DB.add('model',reply);history.push({role:'model',text:reply,ts:Date.now()});}
+    if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
     maybeSummarize(key);
   }catch(e){
     thinking.textContent='خطأ: '+e.message;
@@ -349,7 +349,7 @@ async function send(){
     }
     await loadRecent();
     ready=true;
-    if(!history.length){addMsg('bot','أهلا! أنا مساعدي. دلوقتي بفتكر كل كلمة بينا على موبايلك. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
+    if(!HIST.length){addMsg('bot','أهلا! أنا مساعدي. دلوقتي بفتكر كل كلمة بينا على موبايلك. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
   }catch(e){
     addMsg('bot','في مشكلة في الذاكرة المحلية: '+e.message);
   }
