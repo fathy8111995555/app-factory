@@ -31,8 +31,30 @@ header b{font-size:17px}
 <body>
 <header><button id="menu" onclick="openDrawer()" style="background:none;border:0;font-size:20px;color:#e2e8f0">☰</button><b>مساعدي</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0;font-size:18px">🔇</button><button id="gear" onclick="toggleSettings()" style="background:none;border:0;font-size:20px">⚙️</button></span></header>
 <div id="settings">
-<div class="note">مفتاح Gemini (بيتخزن على موبايلك بس):</div>
+<div class="note">مزود الذكاء الاصطناعي:</div>
+<select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
+<option value="gemini">Gemini من جوجل</option>
+<option value="groq">Groq (سريع، مفتاح مجاني، ~1000 طلب/يوم)</option>
+<option value="openrouter">OpenRouter (موديلات :free مجانية)</option>
+<option value="pollinations">Pollinations (بدون أي مفتاح)</option>
+<option value="custom">سيرفر خاص / Ollama</option>
+</select>
+<div class="note">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، مساعدي بيجرّب اللي بعده تلقائيا.</div>
+<div class="note">مفتاح Gemini (مجاني من Google AI Studio):</div>
 <input type="password" id="key" placeholder="AIza...">
+<div class="note">مفتاح Groq (مجاني من console.groq.com):</div>
+<input type="password" id="groqKey" placeholder="gsk_...">
+<div class="note">مفتاح OpenRouter (مجاني من openrouter.ai):</div>
+<input type="password" id="orKey" placeholder="sk-or-...">
+<div class="note">موديل Groq:</div>
+<input id="groqModel" placeholder="openai/gpt-oss-120b">
+<div class="note">موديل OpenRouter (اختار واحد آخره :free):</div>
+<input id="orModel" placeholder="google/gemma-4-31b-it:free">
+<div class="note">سيرفر خاص (زي Ollama على اللابتوب): لازم اللابتوب شغال وعلى نفس الشبكة، وموديل متنزل عليه. اكتب العنوان بالشكل ده:</div>
+<input id="customUrl" placeholder="http://192.168.1.5:11434/v1">
+<div class="note">موديل السيرفر الخاص ومفتاحه (لو محتاج):</div>
+<input id="customModel" placeholder="qwen3:8b">
+<input type="password" id="customKey" placeholder="مفتاح اختياري">
 <div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
 <div id="packs"></div>
 <div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
@@ -71,6 +93,8 @@ var MODEL='gemini-flash-latest';
 var chat=document.getElementById('chat');
 document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
 document.getElementById('skills').value=localStorage.getItem('aiSkills')||'';
+document.getElementById('provider').value=localStorage.getItem('aiProvider')||'gemini';
+['groqKey','orKey','groqModel','orModel','customUrl','customModel','customKey'].forEach(function(id){document.getElementById(id).value=localStorage.getItem(id)||'';});
 
 /* ===== IndexedDB: full verbatim memory ===== */
 var DB={db:null,
@@ -101,7 +125,9 @@ function toggleSettings(){var s=document.getElementById('settings');s.style.disp
 function saveSettings(){
   localStorage.setItem('geminiKey',document.getElementById('key').value.trim());
   localStorage.setItem('aiSkills',document.getElementById('skills').value.trim());
-  addMsg('bot','اتحفظ.');
+  localStorage.setItem('aiProvider',document.getElementById('provider').value);
+  ['groqKey','orKey','groqModel','orModel','customUrl','customModel','customKey'].forEach(function(id){localStorage.setItem(id,document.getElementById(id).value.trim());});
+  addMsg('bot','اتحفظ. المزود الحالي: '+provCfg(localStorage.getItem('aiProvider')).name);
 }
 async function updateStats(){
   try{var n=await DB.count();document.getElementById('memStats').textContent='الذاكرة: '+n+' رسالة محفوظة'+(sumCount?' (ملخص يغطي '+sumCount+')':'');}catch(e){}
@@ -304,7 +330,7 @@ async function openUrl(url){
   var kill=doc.querySelectorAll('script,style,noscript,iframe,svg,form,nav,footer,header');
   for(var i=0;i<kill.length;i++){kill[i].remove();}
   var title=doc.querySelector('title');
-  var text=(doc.body?doc.body.textContent:'').replace(/\s+/g,' ').trim().slice(0,9000);
+  var text=(doc.body?doc.body.textContent:'').replace(/\s+/g,' ').trim().slice(0,provCfg(currentProv).pageChars||9000);
   if(text.length<200){return {url:url,title:title?title.textContent.trim():'',note:'الصفحة فاضية أو محتاجة جافاسكريبت، دى قراءة نصية بس',text:text};}
   return {url:url,title:title?title.textContent.trim():'',text:text};
 }
@@ -355,7 +381,7 @@ async function findMemories(q){
 }
 
 /* ===== rolling summary ===== */
-async function maybeSummarize(key){
+async function maybeSummarize(){
   try{
     var total=await DB.count();
     if(total-sumCount<30){return;}
@@ -363,15 +389,133 @@ async function maybeSummarize(key){
     var chunk=all.slice(sumCount,sumCount+30);
     var txt=chunk.map(function(m){return (m.role==='user'?'فتحي':'مساعدي')+': '+m.text;}).join('\n');
     var prompt='دى محادثات قديمة بين فتحي ومساعده. الملخص الحالي: '+(summary||'لسه مفيش')+'\n\nالرسائل الجديدة:\n'+txt+'\n\nحدّث الملخص بالعربي في أقل من 150 كلمة، وركّز على: أسماء، تفضيلات، قرارات، مواعيد، ومواضيع مهمة. رد بالملخص الجديد بس.';
-    var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:400}})
-    });
-    if(!r.ok){return;}
-    var j=await r.json();
-    var t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(function(p){return p.text||'';}).join('');
+    var t='';
+    var gk=localStorage.getItem('geminiKey');
+    if(gk){
+      var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(gk),{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:400}})
+      });
+      if(!r.ok){return;}
+      var j=await r.json();
+      t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(function(p){return p.text||'';}).join('');
+    }else{
+      var p=PROVIDER_ORDER.filter(function(x){return x!=='gemini'&&usable(x);})[0];
+      if(!p){return;}
+      var P=provCfg(p);
+      var headers={'Content-Type':'application/json'};
+      var k=P.keyField?localStorage.getItem(P.keyField):null;
+      if(k){headers['Authorization']='Bearer '+k;}
+      var r2=await fetch(P.url,{method:'POST',headers:headers,body:JSON.stringify({model:P.model,messages:[{role:'user',content:prompt}],max_tokens:400})});
+      if(!r2.ok){return;}
+      var j2=await r2.json();
+      t=(j2.choices&&j2.choices[0]&&j2.choices[0].message&&j2.choices[0].message.content)||'';
+    }
     if(t){summary=t;sumCount+=30;await DB.setMeta('summary',summary);await DB.setMeta('sumCount',sumCount);}
   }catch(e){}
+}
+
+/* ===== AI providers ===== */
+var PROVIDER_ORDER=['gemini','groq','openrouter','pollinations','custom'];
+var currentProv='gemini';
+function provCfg(p){
+  var cfgs={
+    gemini:{name:'Gemini',needsKey:true,keyField:'geminiKey',maxOut:800,convMsgs:20,pageChars:9000},
+    groq:{name:'Groq',needsKey:true,keyField:'groqKey',model:localStorage.getItem('groqModel')||'openai/gpt-oss-120b',url:'https://api.groq.com/openai/v1/chat/completions',maxOut:600,convMsgs:12,pageChars:3000},
+    openrouter:{name:'OpenRouter',needsKey:true,keyField:'orKey',model:localStorage.getItem('orModel')||'google/gemma-4-31b-it:free',url:'https://openrouter.ai/api/v1/chat/completions',maxOut:600,convMsgs:12,pageChars:4000},
+    pollinations:{name:'المجاني بدون مفتاح',needsKey:false,model:'openai',url:'https://text.pollinations.ai/openai',maxOut:500,convMsgs:12,pageChars:3000,noTools:true},
+    custom:(function(){
+      var cu=(localStorage.getItem('customUrl')||'').replace(/\/+$/,'');
+      var u=/chat\/completions$/.test(cu)?cu:cu+'/chat/completions';
+      return {name:'السيرفر الخاص',needsKey:false,keyField:'customKey',model:localStorage.getItem('customModel')||'qwen3:8b',url:u,maxOut:600,convMsgs:12,pageChars:4000};
+    })()
+  };
+  return cfgs[p];
+}
+function usable(p){
+  var c=provCfg(p);
+  if(!c){return false;}
+  if(p==='custom'){return (localStorage.getItem('customUrl')||'').indexOf('http')===0;}
+  if(!c.needsKey){return true;}
+  return (localStorage.getItem(c.keyField)||'').length>8;
+}
+function buildOrder(){
+  var sel=localStorage.getItem('aiProvider')||'gemini';
+  var order=[];
+  if(usable(sel)){order.push(sel);}
+  PROVIDER_ORDER.forEach(function(p){if(order.indexOf(p)<0&&usable(p)){order.push(p);}});
+  return order;
+}
+function oaiTools(){
+  return TOOLS[0].function_declarations.map(function(f){return {type:'function',function:{name:f.name,description:f.description,parameters:f.parameters}};});
+}
+async function chatGemini(sys,msgs,key){
+  var conv=msgs.map(function(m){return {role:m.role,parts:[{text:m.text}]};});
+  var reply='';
+  try{
+  for(var round=0;round<5;round++){
+    var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:800}})
+    });
+    if(!r.ok){var tx=await r.text();return {ok:false,err:'Gemini '+r.status+': '+tx.slice(0,100)};}
+    var j=await r.json();
+    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    var calls=parts.filter(function(p){return p.functionCall;});
+    var txt=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
+    if(txt){reply=txt;}
+    conv.push({role:'model',parts:parts});
+    if(!calls.length){return {ok:true,reply:reply};}
+    var resps=[];
+    for(var ci=0;ci<calls.length;ci++){
+      var fc=calls[ci].functionCall;
+      var lbl=(STEP_LABELS[fc.name]||function(){return '⚙️ '+fc.name;})(fc.args||{});
+      var st=addStep(lbl);
+      var result;
+      try{result=await runTool(fc.name,fc.args||{});}
+      catch(te){result='خطأ في الأداة: '+te.message;}
+      st.textContent+=' ✓';
+      resps.push({functionResponse:{name:fc.name,response:{result:typeof result==='string'?result:JSON.stringify(result)}}});
+    }
+    conv.push({role:'user',parts:resps});
+  }
+  return {ok:true,reply:reply||'(تم)'};
+  }catch(e){return {ok:false,err:''+(e&&e.message||e)};}
+}
+async function chatOAI(p,sys,msgs,key){
+  var P=provCfg(p);
+  var convo=[{role:'system',content:sys}];
+  msgs.forEach(function(m){convo.push({role:m.role==='model'?'assistant':'user',content:m.text});});
+  var reply='';
+  try{
+  for(var round=0;round<5;round++){
+    var body={model:P.model,messages:convo,max_tokens:P.maxOut};
+    if(!P.noTools){body.tools=oaiTools();body.tool_choice='auto';}
+    var headers={'Content-Type':'application/json'};
+    if(key){headers['Authorization']='Bearer '+key;}
+    if(p==='openrouter'){headers['HTTP-Referer']='https://github.com/fathyoman/app-factory';headers['X-Title']='Mosaadi';}
+    var r=await fetch(P.url,{method:'POST',headers:headers,body:JSON.stringify(body)});
+    if(!r.ok){var tx=await r.text();return {ok:false,err:P.name+' '+r.status+': '+tx.slice(0,100)};}
+    var j=await r.json();
+    var msg=j.choices&&j.choices[0]&&j.choices[0].message;
+    if(!msg){return {ok:false,err:P.name+': رد فاضي'};}
+    if(msg.content){reply=msg.content;}
+    convo.push(msg);
+    var calls=msg.tool_calls||[];
+    if(!calls.length){return {ok:true,reply:reply};}
+    for(var ci=0;ci<calls.length;ci++){
+      var tc=calls[ci];
+      var args={};try{args=JSON.parse(tc.function.arguments||'{}');}catch(pe){}
+      var lbl=(STEP_LABELS[tc.function.name]||function(){return '⚙️ '+tc.function.name;})(args);
+      var st=addStep(lbl);
+      var result;
+      try{result=await runTool(tc.function.name,args);}catch(te){result='خطأ في الأداة: '+te.message;}
+      st.textContent+=' ✓';
+      convo.push({role:'tool',tool_call_id:tc.id,content:typeof result==='string'?result:JSON.stringify(result)});
+    }
+  }
+  return {ok:true,reply:reply||'(تم)'};
+  }catch(e){return {ok:false,err:''+(e&&e.message||e)};}
 }
 
 /* ===== voice ===== */
@@ -402,8 +546,10 @@ window.__onVoiceError=function(code){setMic(false);addMsg('bot','مسمعتش ك
 var busy=false;
 async function send(){
   if(busy||!ready){return;}
-  var key=localStorage.getItem('geminiKey');
-  if(!key){toggleSettings();addMsg('bot','الصق مفتاح Gemini هنا الأول واضغط حفظ. اعمله مجانا من Google AI Studio.');return;}
+  var order=buildOrder();
+  if(!order.length){toggleSettings();addMsg('bot','الصق مفتاح أي مزود من ⚙️ واضغط حفظ، أو اختار Pollinations (بدون مفتاح).');return;}
+  var selProv=localStorage.getItem('aiProvider')||'gemini';
+  if(!usable(selProv)){addStep('ℹ️ المزود المختار مفيهوش مفتاح، هستخدم '+provCfg(order[0]).name);}
   var inp=document.getElementById('input');
   var text=inp.value.trim();
   if(!text){return;}
@@ -434,38 +580,25 @@ async function send(){
     if(profile){sys+='\n\nمعلومات ثابتة عن فتحي (من ملف ذاكرته اللي كتبه بنفسه):\n'+profile;}
     if(summary){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
     if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
-    var conv=HIST.filter(function(m){return m.role!=='day';}).slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
-    var reply='';
-    for(var round=0;round<5;round++){
-      var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:800}})
-      });
-      if(!r.ok){var tx=await r.text();throw new Error('Gemini '+r.status+': '+tx.slice(0,120));}
-      var j=await r.json();
-      var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
-      var calls=parts.filter(function(p){return p.functionCall;});
-      var txt=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
-      if(txt){reply=txt;}
-      conv.push({role:'model',parts:parts});
-      if(!calls.length){break;}
-      var resps=[];
-      for(var ci=0;ci<calls.length;ci++){
-        var fc=calls[ci].functionCall;
-        var lbl=(STEP_LABELS[fc.name]||function(){return '⚙️ '+fc.name;})(fc.args||{});
-        var st=addStep(lbl);
-        var result;
-        try{result=await runTool(fc.name,fc.args||{});}
-        catch(te){result='خطأ في الأداة: '+te.message;}
-        st.textContent+=' ✓';
-        resps.push({functionResponse:{name:fc.name,response:{result:typeof result==='string'?result:JSON.stringify(result)}}});
-      }
-      conv.push({role:'user',parts:resps});
+    var baseMsgs=HIST.filter(function(m){return m.role!=='day';});
+    var reply=null,lastErr='';
+    for(var pi=0;pi<order.length;pi++){
+      var pv=order[pi];
+      currentProv=pv;
+      var P=provCfg(pv);
+      var msgs=baseMsgs.slice(-P.convMsgs).map(function(m){return {role:m.role,text:m.text};});
+      var res;
+      if(pv==='gemini'){res=await chatGemini(sys,msgs,localStorage.getItem('geminiKey')||'');}
+      else{res=await chatOAI(pv,sys,msgs,P.keyField?localStorage.getItem(P.keyField):null);}
+      if(res.ok){reply=res.reply;break;}
+      lastErr=res.err||'فشل';
+      if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
     }
+    if(reply===null){throw new Error('كل المزودين فشلوا. آخر خطأ: '+lastErr);}
     thinking.textContent=reply||'(تم)';
     if(reply&&voiceOn&&window.Android&&Android.speak){Android.speak(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
-    maybeSummarize(key);
+    maybeSummarize();
   }catch(e){
     thinking.textContent='خطأ: '+e.message;
   }
