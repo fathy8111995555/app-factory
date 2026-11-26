@@ -35,3 +35,23 @@ Download from the run page - Artifacts section. Install the APK, allow unknown s
 - Never commit the keystore or passwords to the repo.
 - A red run is normal while a feature batch is mid-commit; only the run on the LAST commit matters.
 - If GitHub ever throttles or challenges the account, stop and report - account safety first.
+
+## The factory client app (factory-client/)
+
+`factory-client/index.html` is a phone-side client: pick an HTML file, it commits it to
+`app-content/index.html` via the GitHub API, dispatches this workflow, polls the run,
+downloads the APK artifact and saves it to Downloads through `Android.saveBlob`.
+Build it once with dispatch inputs `content_dir=factory-client`,
+`package_name=com.fathyoman.factoryclient` (separate package so it installs next to the demo).
+
+- The page carries `<meta name="app-allow-remote" content="true">` because it talks to
+  api.github.com - without it the trust guard disables the bridges it needs.
+- The user's GitHub token is a fine-grained PAT THEY create and paste into the app
+  themselves (stored in the app's localStorage, on-device only). Scopes: app-factory repo
+  only, Contents: Read and write, Actions: Read and write. Short expiry recommended.
+  Never ask for the token in chat and never commit it.
+- The client can also pick an icon image: it center-crops and resizes it to 512x512 PNG
+  in-page and commits it as app-content/icon.png; the workflow's icon step picks it up.
+  Skipping the picker keeps the previously committed icon.
+- Each client build REPLACES app-content/index.html (the demo page lives in git history).
+- Same package name installs as an update; a new one installs side by side.
