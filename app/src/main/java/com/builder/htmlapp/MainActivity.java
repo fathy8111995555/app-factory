@@ -903,15 +903,23 @@ public class MainActivity extends Activity {
                     java.util.ArrayList<String> l = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
                     voiceCallback(l != null && !l.isEmpty() ? l.get(0) : null, 0);
                 }
-                public void onPartialResults(Bundle b) {}
+                public void onPartialResults(Bundle b) {
+                    java.util.ArrayList<String> pl = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (pl != null && !pl.isEmpty() && w != null) {
+                        final String pf = "window.__onPartial && window.__onPartial(" + jsQuote(pl.get(0)) + ")";
+                        w.post(new Runnable() { public void run() { w.evaluateJavascript(pf, null); }});
+                    }
+                }
                 public void onEvent(int t, Bundle b) {}
             });
             Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG");
-            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS", 15000L);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS", 15000L);
+            i.putExtra("android.speech.extra.SPEECH_INPUT_MINIMUM_LENGTH_MILLIS", 30000L);
             sr.startListening(i);
-            showToast("Listening...");
         } catch (Exception e) { showToast("Voice input failed"); }
     }
     private void fetchCallback(final int id, final boolean ok, final String body) {
