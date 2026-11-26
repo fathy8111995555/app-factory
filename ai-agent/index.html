@@ -2,26 +2,30 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="app-allow-remote" content="true">
 <title>Nova</title>
 <style>
-body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;flex-direction:column;height:100vh}
+html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior:none}
+body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;position:fixed;inset:0;box-sizing:border-box;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0}
 header{padding:12px 16px;background:#1e293b;display:flex;justify-content:space-between;align-items:center}
 header b{font-size:17px}
-#settings{display:none;padding:12px 16px;background:#1e293b;border-top:1px solid #334155}
+#settings{display:none;max-height:65vh;overflow-y:auto;padding:12px 16px;background:#1e293b;border-top:1px solid #334155}
 #settings input,#settings textarea{width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;box-sizing:border-box;font-size:14px}
 #settings button,#sendBtn{background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px}
-#chat{flex:1;overflow-y:auto;padding:12px}
-.msg{max-width:85%;padding:10px 14px;border-radius:14px;margin:8px 0;white-space:pre-wrap;line-height:1.6;font-size:15px}
+#chat{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px;min-height:0}
+.msg{max-width:85%;overflow-wrap:anywhere;padding:10px 14px;border-radius:14px;margin:8px 0;white-space:pre-wrap;line-height:1.6;font-size:15px}
 .me{background:#059669;margin-right:auto;border-bottom-left-radius:4px}
 .bot{background:#1e293b;margin-left:auto;border-bottom-right-radius:4px}
-#inputRow{display:flex;gap:8px;padding:10px;background:#1e293b}
-#input{flex:1;padding:12px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-size:15px}
+#inputRow{display:flex;gap:6px;padding:8px;background:#1e293b;flex-shrink:0;align-items:center}
+#inputRow button{padding:10px 9px!important;font-size:16px!important;flex-shrink:0}
+#sendBtn{padding:10px 12px!important;font-size:14px!important}
+#input{flex:1;width:0;padding:12px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-size:15px}
 .note{color:#94a3b8;font-size:12px;margin:4px 0}
 .linkrow{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
 .linkrow a{color:#38bdf8;font-size:13px}
-#drawer{position:fixed;top:0;right:-280px;width:260px;height:100vh;background:#1e293b;transition:right .2s;z-index:20;display:flex;flex-direction:column}
+#drawer{position:fixed;top:0;right:0;display:none;width:min(260px,80vw);height:100%;background:#1e293b;transition:right .2s;z-index:20;flex-direction:column}
 #drawerBg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:15}
 #memPage{position:fixed;inset:0;background:#0f172a;display:none;z-index:30;flex-direction:column}
 .dayItem{padding:12px 16px;border-bottom:1px solid #0f172a;cursor:pointer;color:#e2e8f0;font-size:14px}
@@ -235,7 +239,7 @@ var PACKS=[
 var enabledPacks={};
 try{enabledPacks=JSON.parse(localStorage.getItem('aiPacks')||'{}');}catch(e){enabledPacks={};}
 async function openDrawer(){
-  document.getElementById('drawer').style.right='0';
+  document.getElementById('drawer').style.display='flex';
   document.getElementById('drawerBg').style.display='block';
   var c=document.getElementById('dayList');c.innerHTML='';
   try{
@@ -255,7 +259,7 @@ async function openDrawer(){
     });
   }catch(e){c.innerHTML='<div class="note" style="padding:12px">الذاكرة لسه بتفتح...</div>';}
 }
-function closeDrawer(){document.getElementById('drawer').style.right='-280px';document.getElementById('drawerBg').style.display='none';}
+function closeDrawer(){document.getElementById('drawer').style.display='none';document.getElementById('drawerBg').style.display='none';}
 async function openMemory(){
   closeDrawer();
   document.getElementById('profile').value=(await DB.getMeta('profile'))||'';
@@ -1143,6 +1147,14 @@ if(navigator.getBattery){navigator.getBattery().then(function(b){
 
 /* ===== chat ===== */
 var busy=false;
+function humanErr(s){
+  s=String(s||'');
+  if(/402|FREE_LIMIT|free limit/i.test(s)){return 'المزود المجاني بدون مفتاح وصل للحد المسموح دلوقتي. الأحسن تحط مفتاح Gemini المجاني من ⚙️ (بياخد دقيقة) وبعدها نوفا هتشتغل بسرعة وثبات.';}
+  if(/429|quota|rate/i.test(s)){return 'المزود زحمة أو وصلت لحد الاستخدام. استنى شوية وجرب تاني، أو غيّر المزود من ⚙️.';}
+  if(/401|403|API key|invalid|permission/i.test(s)){return 'المفتاح مش مقبول. تأكد إنك لصقت المفتاح الصح في ⚙️ وضغطت حفظ.';}
+  if(/failed to fetch|network|offline|انتهت/i.test(s)){return 'مفيش اتصال بالنت دلوقتي. تأكد من الإنترنت وجرب تاني.';}
+  return 'حصلت مشكلة في الرد. جرب تاني بعد شوية، أو غيّر المزود من ⚙️.';
+}
 async function send(){
   if(busy||!ready){return;}
   var order=buildOrder();
@@ -1214,7 +1226,7 @@ async function send(){
       lastErr=res.err||'فشل';
       if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
     }
-    if(reply===null){throw new Error('كل المزودين فشلوا. آخر خطأ: '+lastErr);}
+    if(reply===null){throw new Error(humanErr(lastErr));}
     thinking.textContent=reply||'(تم)';
     if(reply&&voiceOn&&window.Android){speakReply(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
