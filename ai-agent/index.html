@@ -19,7 +19,7 @@ header b{font-size:17px}
 #inputRow{display:flex;gap:8px;padding:10px;background:#1e293b}
 #input{flex:1;padding:12px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-size:15px}
 .note{color:#94a3b8;font-size:12px;margin:4px 0}
-.linkrow{display:flex;gap:12px;margin-top:6px}
+.linkrow{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
 .linkrow a{color:#38bdf8;font-size:13px}
 </style>
 </head>
@@ -33,7 +33,13 @@ header b{font-size:17px}
 <div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
 <textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea>
 <button onclick="saveSettings()">حفظ</button>
-<div class="linkrow"><a href="#" onclick="clearChat();return false">مسح المحادثة</a><a href="#" onclick="exportChat();return false">مشاركة المحادثة</a></div>
+<div class="linkrow">
+<a href="#" onclick="backupChat();return false">نسخة احتياطية من الذاكرة</a>
+<a href="#" onclick="document.getElementById('importFile').click();return false">استرجاع نسخة</a>
+<a href="#" onclick="clearChat();return false">مسح الذاكرة كلها</a>
+</div>
+<div class="note" id="memStats"></div>
+<input type="file" id="importFile" accept=".json" style="display:none">
 </div>
 <div id="chat"></div>
 <div id="inputRow">
@@ -45,20 +51,67 @@ var MODEL='gemini-flash-latest';
 var chat=document.getElementById('chat');
 document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
 document.getElementById('skills').value=localStorage.getItem('aiSkills')||'';
-var history=[];
-try{history=JSON.parse(localStorage.getItem('aiHistory')||'[]');}catch(e){history=[];}
-function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';}
+
+/* ===== IndexedDB: full verbatim memory ===== */
+var DB={db:null,
+ open:function(){return new Promise(function(res,rej){
+  var r=indexedDB.open('mosaadi',1);
+  r.onupgradeneeded=function(e){var d=e.target.result;d.createObjectStore('messages',{keyPath:'id',autoIncrement:true});d.createObjectStore('meta',{keyPath:'k'});};
+  r.onsuccess=function(e){DB.db=e.target.result;res();};
+  r.onerror=function(e){rej(e);};
+ });},
+ tx:function(store,mode,fn){return new Promise(function(res,rej){
+  var t=DB.db.transaction(store,mode),s=t.objectStore(store),out=fn(s);
+  t.oncomplete=function(){res(out&&out.result!==undefined?out.result:out);};
+  t.onerror=function(e){rej(e);};
+ });},
+ add:function(role,text){var ts=Date.now();return DB.tx('messages','readwrite',function(s){s.add({role:role,text:text,ts:ts});}).then(function(){return ts;});},
+ all:function(){return new Promise(function(res,rej){var r=DB.db.transaction('messages').objectStore('messages').getAll();r.onsuccess=function(){res(r.result);};r.onerror=rej;});},
+ count:function(){return new Promise(function(res,rej){var r=DB.db.transaction('messages').objectStore('messages').count();r.onsuccess=function(){res(r.result);};r.onerror=rej;});},
+ clearAll:function(){return DB.tx('messages','readwrite',function(s){s.clear();});},
+ setMeta:function(k,v){return DB.tx('meta','readwrite',function(s){s.put({k:k,v:v});});},
+ getMeta:function(k){return new Promise(function(res,rej){var r=DB.db.transaction('meta').objectStore('meta').get(k);r.onsuccess=function(){res(r.result?r.result.v:null);};r.onerror=rej;});}
+};
+var history=[]; /* recent window (rendering + context) */
+var summary='';
+var sumCount=0;
+var ready=false;
+
+function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();}
 function saveSettings(){
   localStorage.setItem('geminiKey',document.getElementById('key').value.trim());
   localStorage.setItem('aiSkills',document.getElementById('skills').value.trim());
   addMsg('bot','اتحفظ.');
 }
-function clearChat(){history=[];localStorage.setItem('aiHistory','[]');chat.innerHTML='';addMsg('bot','المحادثة اتمسحت. ابدأ من جديد.');}
-function addMsg(cls,text){
-  var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
-  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
+async function updateStats(){
+  try{var n=await DB.count();document.getElementById('memStats').textContent='الذاكرة: '+n+' رسالة محفوظة'+(sumCount?' (ملخص يغطي '+sumCount+')':'');}catch(e){}
 }
-history.forEach(function(m){if(m.parts&&m.parts[0]&&m.parts[0].text){addMsg(m.role==='user'?'me':'bot',m.parts[0].text);}});
+async function clearChat(){
+  await DB.clearAll();await DB.setMeta('summary','');await DB.setMeta('sumCount',0);
+  history=[];summary='';sumCount=0;chat.innerHTML='';
+  addMsg('bot','الذاكرة اتمسحت كلها. ابدأ من جديد.');
+}
+async function backupChat(){
+  var all=await DB.all();
+  var data=JSON.stringify({app:'mosaadi',version:3,summary:summary,sumCount:sumCount,messages:all});
+  if(window.Android&&Android.saveBlob){Android.saveBlob(btoa(unescape(encodeURIComponent(data))),'application/json');addMsg('bot','النسخة الاحتياطية في التنزيلات.');}
+  else{addMsg('bot','النسخ الاحتياطي متاح من التطبيق بس.');}
+}
+document.getElementById('importFile').addEventListener('change',async function(e){
+  var f=e.target.files[0];if(!f){return;}
+  try{
+    var j=JSON.parse(await f.text());
+    if(!j.messages||!Array.isArray(j.messages)){throw new Error('bad file');}
+    await DB.clearAll();
+    for(var i=0;i<j.messages.length;i++){var m=j.messages[i];await DB.tx('messages','readwrite',function(s){s.add({role:m.role,text:m.text,ts:m.ts||Date.now()});});}
+    summary=j.summary||'';sumCount=j.sumCount||0;
+    await DB.setMeta('summary',summary);await DB.setMeta('sumCount',sumCount);
+    await loadRecent();
+    addMsg('bot','اترجعت '+j.messages.length+' رسالة.');
+  }catch(err){addMsg('bot','الملف مش صالح.');}
+});
+
+/* ===== skill packs ===== */
 var PACKS=[
  {id:'masry',name:'مصري ودود',text:'اتكلم بالعامية المصرية بشكل ودود وبسيط، وخفف الكلام بشوية دعابة لما يناسب.'},
  {id:'day',name:'منظم يومك',text:'ساعد فتحي ينظم يومه: لخص المهام، اقترح ترتيبها، واستخدم أداة التذكير المجدول لما يطلب مواعيد.'},
@@ -79,10 +132,20 @@ function renderPacks(){
   });
 }
 renderPacks();
-function exportChat(){
-  var txt=history.map(function(m){return (m.role==='user'?'أنا':'مساعدي')+': '+(m.parts&&m.parts[0]&&m.parts[0].text||'')}).join('\n\n');
-  if(window.Android&&Android.share){Android.share(txt);}else{addMsg('bot','المشاركة متاحة من التطبيق بس.');}
+
+/* ===== UI ===== */
+function addMsg(cls,text){
+  var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
+async function loadRecent(){
+  var all=await DB.all();
+  history=all.slice(-40);
+  chat.innerHTML='';
+  history.forEach(function(m){addMsg(m.role==='user'?'me':'bot',m.text);});
+}
+
+/* ===== tools ===== */
 var TOOLS=[{function_declarations:[
  {name:'notify',description:'Show an Android notification to the user right now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'}},required:['title','body']}},
  {name:'speak',description:'Read text aloud using the device Arabic text-to-speech',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
@@ -107,9 +170,53 @@ function runTool(name,args){
     return 'أداة غير معروفة';
   }catch(e){return 'خطأ: '+e.message;}
 }
+
+/* ===== memory search ===== */
+function tokens(t){
+  return (t.toLowerCase().match(/[؀-ۿa-z0-9]{3,}/g))||[];
+}
+async function findMemories(q){
+  var all=await DB.all();
+  var cutoff=Date.now()-1;
+  var recentTs=history.length?history[0].ts:0;
+  var qtok={};tokens(q).forEach(function(t){qtok[t]=1;});
+  var scored=[];
+  all.forEach(function(m){
+    if(m.ts>=recentTs){return;}
+    var seen={},score=0;
+    tokens(m.text).forEach(function(t){if(qtok[t]&&!seen[t]){seen[t]=1;score++;}});
+    if(score>0){scored.push({m:m,score:score});}
+  });
+  scored.sort(function(a,b){return b.score-a.score||b.m.ts-a.m.ts;});
+  return scored.slice(0,4).map(function(x){
+    return (x.m.role==='user'?'فتحي':'مساعدي')+': '+x.m.text.slice(0,200);
+  });
+}
+
+/* ===== rolling summary ===== */
+async function maybeSummarize(key){
+  try{
+    var total=await DB.count();
+    if(total-sumCount<30){return;}
+    var all=await DB.all();
+    var chunk=all.slice(sumCount,sumCount+30);
+    var txt=chunk.map(function(m){return (m.role==='user'?'فتحي':'مساعدي')+': '+m.text;}).join('\n');
+    var prompt='دى محادثات قديمة بين فتحي ومساعده. الملخص الحالي: '+(summary||'لسه مفيش')+'\n\nالرسائل الجديدة:\n'+txt+'\n\nحدّث الملخص بالعربي في أقل من 150 كلمة، وركّز على: أسماء، تفضيلات، قرارات، مواعيد، ومواضيع مهمة. رد بالملخص الجديد بس.';
+    var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:400}})
+    });
+    if(!r.ok){return;}
+    var j=await r.json();
+    var t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(function(p){return p.text||'';}).join('');
+    if(t){summary=t;sumCount+=30;await DB.setMeta('summary',summary);await DB.setMeta('sumCount',sumCount);}
+  }catch(e){}
+}
+
+/* ===== chat ===== */
 var busy=false;
 async function send(){
-  if(busy){return;}
+  if(busy||!ready){return;}
   var key=localStorage.getItem('geminiKey');
   if(!key){toggleSettings();addMsg('bot','الصق مفتاح Gemini هنا الأول واضغط حفظ. اعمله مجانا من Google AI Studio.');return;}
   var inp=document.getElementById('input');
@@ -117,17 +224,22 @@ async function send(){
   if(!text){return;}
   inp.value='';
   addMsg('me',text);
-  history.push({role:'user',parts:[{text:text}]});
+  await DB.add('user',text);
+  history.push({role:'user',text:text,ts:Date.now()});
   var thinking=addMsg('bot','...');
   busy=true;
   try{
     var packsText=PACKS.filter(function(p){return enabledPacks[p.id];}).map(function(p){return p.text;}).join(' ');
-    var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة، فتح روابط، مشاركة ونسخ نصوص) استخدمها لما تناسب الطلب. '+ packsText +' '+ (localStorage.getItem('aiSkills')||'');
+    var mems=await findMemories(text);
+    var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة، فتح روابط، مشاركة ونسخ نصوص) استخدمها لما تناسب الطلب. '+packsText+' '+(localStorage.getItem('aiSkills')||'');
+    if(summary){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
+    if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
+    var conv=history.slice(-20).map(function(m){return {role:m.role,parts:[{text:m.text}]};});
     var reply='';
     for(var round=0;round<3;round++){
       var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:history,tools:TOOLS,generationConfig:{maxOutputTokens:800}})
+        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:800}})
       });
       if(!r.ok){var tx=await r.text();throw new Error('Gemini '+r.status+': '+tx.slice(0,120));}
       var j=await r.json();
@@ -135,20 +247,39 @@ async function send(){
       var fc=parts.find(function(p){return p.functionCall;});
       var txt=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
       if(txt){reply=txt;}
-      history.push({role:'model',parts:parts});
+      conv.push({role:'model',parts:parts});
       if(!fc){break;}
       var result=runTool(fc.functionCall.name,fc.functionCall.args||{});
-      history.push({role:'user',parts:[{functionResponse:{name:fc.functionCall.name,response:{result:result}}}]});
+      conv.push({role:'user',parts:[{functionResponse:{name:fc.functionCall.name,response:{result:result}}}]});
     }
     thinking.textContent=reply||'(تم)';
-    if(history.length>40){history=history.slice(history.length-40);}
-    localStorage.setItem('aiHistory',JSON.stringify(history));
+    if(reply){await DB.add('model',reply);history.push({role:'model',text:reply,ts:Date.now()});}
+    maybeSummarize(key);
   }catch(e){
     thinking.textContent='خطأ: '+e.message;
   }
   busy=false;
 }
-if(!history.length){addMsg('bot','أهلا! أنا مساعدي. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
+
+/* ===== init (with v2 migration) ===== */
+(async function(){
+  try{
+    await DB.open();
+    summary=(await DB.getMeta('summary'))||'';
+    sumCount=(await DB.getMeta('sumCount'))||0;
+    var n=await DB.count();
+    if(n===0){
+      var old=[];try{old=JSON.parse(localStorage.getItem('aiHistory')||'[]');}catch(e){}
+      for(var i=0;i<old.length;i++){var m=old[i];if(m.parts&&m.parts[0]&&m.parts[0].text){await DB.add(m.role,m.parts[0].text);}}
+      if(old.length){localStorage.removeItem('aiHistory');}
+    }
+    await loadRecent();
+    ready=true;
+    if(!history.length){addMsg('bot','أهلا! أنا مساعدي. دلوقتي بفتكر كل كلمة بينا على موبايلك. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
+  }catch(e){
+    addMsg('bot','في مشكلة في الذاكرة المحلية: '+e.message);
+  }
+})();
 </script>
 </body>
 </html>
