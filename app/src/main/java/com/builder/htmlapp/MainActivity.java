@@ -376,18 +376,20 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void speakNatural(final String text) {
                 if (!isTrustedCaller()) { return; }
                 spCancel = false;
+                new Thread(new Runnable() { public void run() { speakNaturalChain(text); }}).start();
+            }
+            @JavascriptInterface public void speakGemini(final String text, final String key) {
+                if (!isTrustedCaller()) { return; }
+                spCancel = false;
                 new Thread(new Runnable() { public void run() {
-                    java.util.List<String> chunks = chunkText(text, 180);
-                    for (int ci = 0; ci < chunks.size(); ci++) {
-                        if (spCancel) { return; }
-                        try {
-                            speakChunkOnline(chunks.get(ci));
-                        } catch (Exception e) {
-                            if (!spCancel) { speakInternal(text); }
-                            return;
-                        }
+                    try {
+                        byte[] wav = geminiTts(text, key);
+                        if (wav == null || wav.length < 100) { throw new Exception("no audio"); }
+                        playBytesSync(wav);
+                        speakDone();
+                    } catch (Exception e) {
+                        speakNaturalChain(text);
                     }
-                    speakDone();
                 }}).start();
             }
             @JavascriptInterface public void stopSpeaking() {
@@ -765,6 +767,120 @@ public class MainActivity extends Activity {
             .replace("\u2028", " ").replace("\u2029", " ");
         return "\"" + r + "\"";
     }
+    private void speakNaturalChain(String text) {
+        java.util.List<String> chunks = chunkText(text, 180);
+        for (int ci = 0; ci < chunks.size(); ci++) {
+            if (spCancel) { return; }
+            try {
+                speakChunkOnline(chunks.get(ci));
+            } catch (Exception e) {
+                if (!spCancel) { speakInternal(text); }
+                return;
+            }
+        }
+        speakDone();
+    }
+    private byte[] httpPostJson(String urlStr, String json, String key) throws Exception {
+        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(urlStr).openConnection();
+        conn.setRequestMethod("POST");
+        conn.setRequestProperty("Content-Type", "application/json");
+        conn.setRequestProperty("x-goog-api-key", key);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(30000);
+        conn.setDoOutput(true);
+        java.io.OutputStream os = conn.getOutputStream();
+        os.write(json.getBytes("UTF-8"));
+        os.close();
+        int code = conn.getResponseCode();
+        java.io.InputStream in = code == 200 ? conn.getInputStream() : conn.getErrorStream();
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int r;
+        while ((r = in.read(buf)) != -1) { bos.write(buf, 0, r); }
+        in.close();
+        conn.disconnect();
+        if (code != 200) { throw new Exception("http " + code); }
+        return bos.toByteArray();
+    }
+    private String jsJson(String v) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if (c == '"' || c == '\\') { b.append('\\').append(c); }
+            else if (c == '\n') { b.append("\\n"); }
+            else if (c == '\r') { b.append(" "); }
+            else if (c == '\t') { b.append(" "); }
+            else if (c < 32) { b.append(' '); }
+            else { b.append(c); }
+        }
+        return b.toString();
+    }
+    private String extractAudioB64(String json) {
+        int i = json.indexOf("\"data\"");
+        while (i >= 0) {
+            int q1 = json.indexOf('"', i + 6);
+            int q2 = q1 < 0 ? -1 : json.indexOf('"', q1 + 1);
+            if (q2 > q1) {
+                String v = json.substring(q1 + 1, q2);
+                if (v.length() > 500) { return v; }
+            }
+            i = json.indexOf("\"data\"", i + 6);
+        }
+        return null;
+    }
+    private byte[] geminiTts(String text, String key) {
+        String t = jsJson(text);
+        try {
+            String body = "{\"model\":\"gemini-3.8-flash-tts\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"Achernar\"}]}}";
+            byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/interactions", body, key);
+            String b64 = extractAudioB64(new String(resp, "UTF-8"));
+            if (b64 != null) { return android.util.Base64.decode(b64, android.util.Base64.DEFAULT); }
+        } catch (Exception e) {}
+        try {
+            String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + t + "\"}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":\"Achernar\"}}}}}";
+            byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent", body, key);
+            String b64 = extractAudioB64(new String(resp, "UTF-8"));
+            if (b64 != null) {
+                byte[] pcm = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                if (pcm.length > 4 && pcm[0] == 'R' && pcm[1] == 'I' && pcm[2] == 'F' && pcm[3] == 'F') { return pcm; }
+                return wrapWav(pcm);
+            }
+        } catch (Exception e) {}
+        return null;
+    }
+    private byte[] wrapWav(byte[] pcm) {
+        int rate = 24000;
+        int dataLen = pcm.length;
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        try {
+            o.write(new byte[]{'R','I','F','F'});
+            writeLeInt(o, 36 + dataLen);
+            o.write(new byte[]{'W','A','V','E','f','m','t',' '});
+            writeLeInt(o, 16);
+            writeLeShort(o, 1);
+            writeLeShort(o, 1);
+            writeLeInt(o, rate);
+            writeLeInt(o, rate * 2);
+            writeLeShort(o, 2);
+            writeLeShort(o, 16);
+            o.write(new byte[]{'d','a','t','a'});
+            writeLeInt(o, dataLen);
+            o.write(pcm);
+        } catch (Exception e) {}
+        return o.toByteArray();
+    }
+    private void writeLeInt(java.io.ByteArrayOutputStream o, int v) {
+        o.write(v & 0xFF); o.write((v >> 8) & 0xFF); o.write((v >> 16) & 0xFF); o.write((v >> 24) & 0xFF);
+    }
+    private void writeLeShort(java.io.ByteArrayOutputStream o, int v) {
+        o.write(v & 0xFF); o.write((v >> 8) & 0xFF);
+    }
+    private void playBytesSync(byte[] wav) throws Exception {
+        final java.io.File f = java.io.File.createTempFile("novag", ".wav", getCacheDir());
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+        fos.write(wav);
+        fos.close();
+        try { playFileSync(f); } finally { f.delete(); }
+    }
     private void speakInternal(final String text) {
         runOnUiThread(new Runnable() { public void run() {
             if (tts == null) {
@@ -820,6 +936,9 @@ public class MainActivity extends Activity {
         java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
         fos.write(bos.toByteArray());
         fos.close();
+        try { playFileSync(f); } finally { f.delete(); }
+    }
+    private void playFileSync(final java.io.File f) throws Exception {
         final Object lock = new Object();
         final boolean[] done = new boolean[]{false};
         final boolean[] failed = new boolean[]{false};
@@ -850,7 +969,6 @@ public class MainActivity extends Activity {
                 try { lock.wait(1000); } catch (InterruptedException ie) { break; }
             }
         }
-        f.delete();
         if (!done[0] || failed[0]) { throw new Exception("playback"); }
     }
     private void speakDone() {
