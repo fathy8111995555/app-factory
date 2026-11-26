@@ -36,7 +36,7 @@ header b{font-size:17px}
 <option value="gemini">Gemini من جوجل</option>
 <option value="groq">Groq (سريع، مفتاح مجاني، ~1000 طلب/يوم)</option>
 <option value="openrouter">OpenRouter (موديلات :free مجانية)</option>
-<option value="pollinations">Pollinations (بدون أي مفتاح)</option>
+<option value="pollinations">Pollinations (بدون أي مفتاح، رد كل ~45 ثانية)</option>
 <option value="custom">سيرفر خاص / Ollama</option>
 </select>
 <div class="note">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، مساعدي بيجرّب اللي بعده تلقائيا.</div>
@@ -423,7 +423,7 @@ function provCfg(p){
     gemini:{name:'Gemini',needsKey:true,keyField:'geminiKey',maxOut:800,convMsgs:20,pageChars:9000},
     groq:{name:'Groq',needsKey:true,keyField:'groqKey',model:localStorage.getItem('groqModel')||'openai/gpt-oss-120b',url:'https://api.groq.com/openai/v1/chat/completions',maxOut:600,convMsgs:12,pageChars:3000},
     openrouter:{name:'OpenRouter',needsKey:true,keyField:'orKey',model:localStorage.getItem('orModel')||'google/gemma-4-31b-it:free',url:'https://openrouter.ai/api/v1/chat/completions',maxOut:600,convMsgs:12,pageChars:4000},
-    pollinations:{name:'المجاني بدون مفتاح',needsKey:false,model:'openai',url:'https://text.pollinations.ai/openai',maxOut:500,convMsgs:12,pageChars:3000,noTools:true},
+    pollinations:{name:'المجاني بدون مفتاح',needsKey:false,model:'openai',url:'https://text.pollinations.ai/openai',maxOut:500,convMsgs:12,pageChars:3000},
     custom:(function(){
       var cu=(localStorage.getItem('customUrl')||'').replace(/\/+$/,'');
       var u=/chat\/completions$/.test(cu)?cu:cu+'/chat/completions';
@@ -590,6 +590,11 @@ async function send(){
       var res;
       if(pv==='gemini'){res=await chatGemini(sys,msgs,localStorage.getItem('geminiKey')||'');}
       else{res=await chatOAI(pv,sys,msgs,P.keyField?localStorage.getItem(P.keyField):null);}
+      if(!res.ok&&/\s5\d\d/.test(res.err||'')){
+        await new Promise(function(r){setTimeout(r,4000);});
+        if(pv==='gemini'){res=await chatGemini(sys,msgs,localStorage.getItem('geminiKey')||'');}
+        else{res=await chatOAI(pv,sys,msgs,P.keyField?localStorage.getItem(P.keyField):null);}
+      }
       if(res.ok){reply=res.reply;break;}
       lastErr=res.err||'فشل';
       if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
