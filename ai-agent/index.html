@@ -67,6 +67,12 @@ header b{font-size:17px}
 </div>
 <button id="adhkarBtn" onclick="toggleAdhkar()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل الأذكار</button>
 <div class="note">أذكار الصباح والمساء المأثورة، بتشتغل بمنبهات النظام من غير ما التطبيق يفضل شغال، يعني استهلاك بطارية صفر تقريبا.</div>
+<div class="note">ملخص الصبح (طقس + ملاحظاتك + تاريخ اليوم): إشعار يومي، وأول ما تفتح التطبيق بعده الملخص بيتقال بصوت:</div>
+<div style="display:flex;gap:8px;align-items:center;margin:6px 0">
+<input id="morningT" type="time" value="07:30" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0">
+<button id="morningBtn" onclick="toggleMorning()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل ملخص الصبح</button>
+</div>
+<div class="note">الإشعار بمنبه نظام (بطارية صفر تقريبا). التطبيق نفسه لازم يتفتح عشان يجيب الطقس ويقراه، ومفيش وصول لتقويمك.</div>
 <div class="note">نداء Nova بالصوت:</div>
 <button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
 <div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
@@ -105,8 +111,11 @@ header b{font-size:17px}
 </div>
 </div>
 <div id="chat"></div>
+<div id="attachChip" style="display:none;padding:6px 12px;background:#1e293b;color:#94a3b8;font-size:13px"></div>
 <div id="inputRow">
 <input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
+<button id="attachBtn" onclick="document.getElementById('attachFile').click()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📎</button>
+<input type="file" id="attachFile" accept="image/*,.txt,.md,.csv,.json,.html,.xml,.js,.css,.py,.log,text/*" style="display:none">
 <button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
@@ -288,6 +297,8 @@ var TOOLS=[{function_declarations:[
  {name:'list_notes',description:'List the saved quick notes',parameters:{type:'OBJECT',properties:{}}},
  {name:'play_music',description:'Search the phone local music library by song or artist name and play the best match aloud on the device itself',parameters:{type:'OBJECT',properties:{q:{type:'STRING',description:'Song or artist name'}},required:['q']}},
  {name:'stop_music',description:'Stop the currently playing music',parameters:{type:'OBJECT',properties:{}}},
+ {name:'morning_summary',description:'Get today date, weather (from the phone location, or Tanta if unavailable) and the saved notes, to give the user a short morning summary',parameters:{type:'OBJECT',properties:{}}},
+ {name:'whatsapp_summary',description:'Read the WhatsApp notifications currently showing on the phone (sender and message preview, WhatsApp only) so you can summarize them. Use only when the user asks about his WhatsApp messages. Needs notification access that the user grants once.',parameters:{type:'OBJECT',properties:{}}},
  {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}}
 ]}];
 async function runTool(name,args){
@@ -302,6 +313,7 @@ async function runTool(name,args){
     try{Android.saveBlob(btoa(unescape(encodeURIComponent(args.content||''))),mimes[ext]||'text/plain');return 'اتحفظ الملف "'+nm+'" في التنزيلات';}
     catch(e){return 'خطأ في حفظ الملف: '+e.message;}
   }
+  if(name==='morning_summary'){return await morningInfo();}
   if(!window.Android){return 'الجسر غير متاح';}
   try{
     if(name==='notify'&&Android.notify){Android.notify(args.title||'Nova',args.body||'');return 'تم';}
@@ -330,6 +342,16 @@ async function runTool(name,args){
       var notes=[];try{notes=JSON.parse(localStorage.getItem('aiNotes')||'[]');}catch(e){}
       if(!notes.length){return 'مفيش ملاحظات محفوظة';}
       return notes.slice(-20).map(function(n,i){return (i+1)+'. '+n.text;}).join('\n');
+    }
+    if(name==='morning_summary'){return await morningInfo();}
+    if(name==='whatsapp_summary'){
+      if(!Android.readWhatsApp){return 'الميزة دي محتاجة تحديث التطبيق';}
+      var raw=Android.readWhatsApp();
+      if(raw==='NOT_CONNECTED'){if(Android.openNotificationAccess){Android.openNotificationAccess();}return 'محتاج إذن الوصول للإشعارات: فتحت لفتحي صفحة الإعدادات، يفعل Nova من القائمة ويرجع يطلب تاني. الإذن بيخليني أقرا إشعارات واتساب الظاهرة بس، وبس لما هو يطلب.';}
+      if(raw==='ERROR'){return 'حصل خطأ في قراءة الإشعارات';}
+      var arr=[];try{arr=JSON.parse(raw);}catch(e){}
+      if(!arr.length){return 'مفيش إشعارات واتساب ظاهرة دلوقتي (ممكن تكون اتمسحت أو واتساب مكتم).';}
+      return wrapExt(arr.slice(0,40));
     }
     if(name==='open_app'&&Android.openApp){Android.openApp(args.package_name||'');return 'فتحت التطبيق (لو متسطب)';}
     if(name==='play_music'&&Android.playMusic){var r=Android.playMusic(args.q||'');if(r==='NEED_PERMISSION'){return 'محتاج إذن الوصول للأغاني: فتحي لازم يسمح للتطبيق بالوصول للموسيقى وبعدين جرب تاني';}if(r){return 'شغّلت: '+r;}return 'ملقتش أغنية بالاسم ده على الموبايل';}
@@ -420,6 +442,8 @@ var STEP_LABELS={
   list_notes:function(){return '📋 بيراجع الملاحظات';},
   play_music:function(a){return '🎵 بيدور على الأغنية ويشغلها: '+(a.q||'');},
   stop_music:function(){return '⏹️ بيوقف الأغنية';},
+  morning_summary:function(){return '☀️ بيجهز ملخص الصبح';},
+  whatsapp_summary:function(){return '💬 بيقرا إشعارات واتساب الحالية';},
   build_app:function(a){return '🏗️ بيبني تطبيق جديد: '+(a.name||'');}
 };
 
@@ -764,6 +788,104 @@ function toggleAdhkar(){
 }
 renderAdhkar();
 
+
+/* ===== attach file/image + morning summary ===== */
+var pendingAttach=null;
+function clearAttach(){pendingAttach=null;var c=document.getElementById('attachChip');c.style.display='none';c.textContent='';document.getElementById('attachFile').value='';}
+document.getElementById('attachFile').addEventListener('change',function(ev){
+  var f=ev.target.files&&ev.target.files[0];if(!f){return;}
+  var c=document.getElementById('attachChip');
+  if(f.type&&f.type.indexOf('image/')===0){
+    var img=new Image();var url=URL.createObjectURL(f);
+    img.onload=function(){
+      var mx=1280,sc=Math.min(1,mx/Math.max(img.width,img.height));
+      var cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      var data=cv.toDataURL('image/jpeg',0.85).split(',')[1];
+      URL.revokeObjectURL(url);
+      pendingAttach={name:f.name||'image',image:data};
+      c.textContent='📎 صورة: '+pendingAttach.name+' (اكتب سؤالك أو دوس إرسال للتلخيص)';c.style.display='block';
+    };
+    img.onerror=function(){addMsg('bot','معرفتش أفتح الصورة دي.');clearAttach();};
+    img.src=url;
+  }else{
+    var rd=new FileReader();
+    rd.onload=function(){
+      var t=String(rd.result||'');
+      if(t.indexOf('\u0000')>=0){addMsg('bot','الملف ده مش نصي (مثلا PDF أو Word). أنا بقرا النصوص والصور بس دلوقتي.');clearAttach();return;}
+      var cut=t.length>30000;
+      pendingAttach={name:f.name||'file',text:t.slice(0,30000),cut:cut};
+      c.textContent='📎 ملف: '+pendingAttach.name+(cut?' (اتقص لأول 30 ألف حرف)':'')+' (اكتب سؤالك أو دوس إرسال للتلخيص)';c.style.display='block';
+    };
+    rd.onerror=function(){addMsg('bot','معرفتش أقرا الملف ده.');clearAttach();};
+    rd.readAsText(f);
+  }
+});
+async function describeImage(b64,q){
+  var key=localStorage.getItem('geminiKey')||'';
+  if(!key){return {ok:false,err:'الصور محتاجة مفتاح Gemini في الإعدادات'};}
+  try{
+    var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{inline_data:{mime_type:'image/jpeg',data:b64}},{text:(q||'لخص الصورة دي واوصف أهم حاجة فيها واكتب أي نص ظاهر فيها')+' (رد بالعربي)'}]}],generationConfig:{maxOutputTokens:1200}})
+    });
+    if(!r.ok){var tx=await r.text();return {ok:false,err:'Gemini '+r.status+': '+tx.slice(0,100)};}
+    var j=await r.json();
+    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    var out=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
+    return out?{ok:true,text:out}:{ok:false,err:'مفيش رد من Gemini على الصورة'};
+  }catch(e){return {ok:false,err:''+(e&&e.message||e)};}
+}
+function getPos(){
+  return new Promise(function(res){
+    var done=false;function fin(v){if(!done){done=true;res(v);}}
+    setTimeout(function(){fin(null);},8000);
+    try{navigator.geolocation.getCurrentPosition(function(p){fin({lat:p.coords.latitude,lon:p.coords.longitude,gps:true});},function(){fin(null);},{timeout:7000,maximumAge:600000});}catch(e){fin(null);}
+  });
+}
+var WCODE={0:'صافي',1:'صافي غالبا',2:'غيم متفرق',3:'غيم كتير',45:'ضباب',48:'ضباب',51:'رذاذ خفيف',53:'رذاذ',55:'رذاذ كتير',61:'مطر خفيف',63:'مطر',65:'مطر غزير',80:'زخات مطر',81:'زخات مطر',82:'زخات غزيرة',95:'عواصف رعدية',96:'عواصف رعدية',99:'عواصف رعدية'};
+async function morningInfo(){
+  var d=new Date();
+  var out='التاريخ: '+d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+  var pos=await getPos();var where=pos?'مكانك':'طنطا (مفيش GPS)';
+  if(!pos){pos={lat:30.79,lon:31.0};}
+  try{
+    var r=await nativeFetch('https://api.open-meteo.com/v1/forecast?latitude='+pos.lat.toFixed(3)+'&longitude='+pos.lon.toFixed(3)+'&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=auto&forecast_days=1');
+    if(r.ok){
+      var w=JSON.parse(r.body);
+      out+=' الطقس في '+where+': دلوقتي '+Math.round(w.current.temperature_2m)+' درجة، النهاردة من '+Math.round(w.daily.temperature_2m_min[0])+' لـ '+Math.round(w.daily.temperature_2m_max[0])+' ('+(WCODE[w.daily.weather_code[0]]||'متغير')+')، احتمال مطر '+(w.daily.precipitation_probability_max[0]||0)+'%.';
+    }else{out+=' الطقس مش متاح دلوقتي (مفيش نت).';}
+  }catch(e){out+=' الطقس مش متاح دلوقتي.';}
+  var notes=[];try{notes=JSON.parse(localStorage.getItem('aiNotes')||'[]');}catch(e){}
+  out+=notes.length?(' ملاحظاتك المحفوظة (آخر '+Math.min(5,notes.length)+'): '+notes.slice(-5).map(function(n,i){return (i+1)+') '+n.text;}).join(' | ')):' مفيش ملاحظات محفوظة.';
+  out+=' (مفيش وصول لتقويمك أو مهامك الخارجية، قول ده لفتحي لو سأل.)';
+  return out;
+}
+var morningOn=localStorage.getItem('aiMorning')==='1';
+(function(){var t=localStorage.getItem('aiMorningT');if(t){document.getElementById('morningT').value=t;}})();
+function renderMorning(){var b=document.getElementById('morningBtn');b.textContent=morningOn?'إيقاف ملخص الصبح (شغال)':'تشغيل ملخص الصبح';b.style.background=morningOn?'#dc2626':'#334155';}
+function toggleMorning(){
+  if(!window.Android||!Android.scheduleMorning){addMsg('bot','ملخص الصبح محتاج تحديث التطبيق.');return;}
+  morningOn=!morningOn;
+  localStorage.setItem('aiMorning',morningOn?'1':'0');
+  localStorage.setItem('aiMorningT',document.getElementById('morningT').value);
+  renderMorning();
+  if(morningOn){Android.scheduleMorning(mins('morningT'));addMsg('bot','ملخص الصبح اتفعل. هيجيلك إشعار كل يوم في الميعاد، ولما تفتح التطبيق بعده هقولك الملخص بصوت.');}
+  else{Android.cancelMorning();addMsg('bot','ملخص الصبح اتقفل.');}
+}
+renderMorning();
+async function autoMorning(){
+  if(!morningOn||busy||!ready){return;}
+  var d=new Date();var key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  if(localStorage.getItem('aiMorningDone')===key){return;}
+  if(d.getHours()*60+d.getMinutes()<mins('morningT')){return;}
+  localStorage.setItem('aiMorningDone',key);
+  var inp=document.getElementById('input');inp.value='اديني ملخص الصبح بتاعي: التاريخ والطقس وملاحظاتي، باختصار وبصوت.';
+  send();
+}
+setInterval(autoMorning,30000);
+setTimeout(autoMorning,4000);
+
 /* ===== chat ===== */
 var busy=false;
 async function send(){
@@ -774,8 +896,15 @@ async function send(){
   if(!usable(selProv)){addStep('ℹ️ المزود المختار مفيهوش مفتاح، هستخدم '+provCfg(order[0]).name);}
   var inp=document.getElementById('input');
   var text=inp.value.trim();
-  if(!text){return;}
+  var att=pendingAttach;
+  if(!text&&!att){return;}
   inp.value='';
+  var shown=text;
+  if(att){
+    if(!text){text='لخصلي المرفق ده باختصار';}
+    shown=(text)+'\n📎 '+att.name;
+    clearAttach();
+  }
   var today=new Date();today.setHours(0,0,0,0);
   var lastTs=HIST.length?HIST[HIST.length-1].ts:0;
   if(lastTs){
@@ -789,11 +918,20 @@ async function send(){
       addMsg('bot',greet);
     }
   }
-  addMsg('me',text);
-  await DB.add('user',text);
-  HIST.push({role:'user',text:text,ts:Date.now()});
+  addMsg('me',shown);
   var thinking=addMsg('bot','...');
   busy=true;
+  if(att){
+    if(att.image){
+      var dr=await describeImage(att.image,text);
+      if(!dr.ok){thinking.textContent='خطأ: '+dr.err;busy=false;return;}
+      text=text+'\n\n[وصف الصورة المرفقة "'+att.name+'" من Gemini: '+dr.text+']';
+    }else{
+      text=text+'\n\n[محتوى الملف المرفق "'+att.name+'"'+(att.cut?' (مقصوص)':'')+']:\n'+att.text;
+    }
+  }
+  await DB.add('user',text);
+  HIST.push({role:'user',text:text,ts:Date.now()});
   try{
     var packsText=PACKS.filter(function(p){return enabledPacks[p.id];}).map(function(p){return p.text;}).join(' ');
     var mems=await findMemories(text);
