@@ -26,6 +26,10 @@
 | `Android.setFullscreen(bool)` | Immersive fullscreen toggle |
 | `Android.lockApp()` / `Android.unlockApp()` | Biometric/PIN lock overlay |
 | `Android.allowRemoteContent()` | Opt-in: keep bridges enabled when the page loads remote resources |
+| `Android.appVersion()` | Returns the build's versionCode (= GitHub run number). Show it in your UI so testers always know which build they have |
+| `Android.copyText(text)` | Copy to clipboard, with a "Copied" toast |
+| `Android.setStatusBarColor('#0f172a')` | Tint the status bar to match the app theme |
+| `Android.exitApp()` | Close the app |
 | `Android.saveBlob(base64, mime)` | Internal: blob downloads land in Downloads |
 
 Guard pattern: `if (window.Android && Android.vibrate) { Android.vibrate(300); }`
@@ -39,6 +43,8 @@ Guard pattern: `if (window.Android && Android.vibrate) { Android.vibrate(300); }
 - Pull-to-refresh reloads the page.
 - Back button navigates page history before closing.
 - `splash.html` (optional) shows at startup for at least 1.5s.
+- Notifications use the "alerts" channel at HIGH importance (heads-up popups).
+- Bridges give visible feedback by Toast on the factory demo actions (notify, vibrate, keep-screen-on, copy, permission results) so a tap never looks dead.
 
 ## Trust model (نموذج الأمان)
 
