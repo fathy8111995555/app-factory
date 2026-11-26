@@ -28,6 +28,19 @@ How to add a new native Android feature that the web app can call from JavaScrip
 
 ## Rules
 
+- **Thread safety (hard-won):** bridge methods run on the JavaBridge thread, and modern
+  WebView THROWS if you call WebView methods (like `getUrl()`) off the UI thread - and the
+  throw is silent in JS, so every bridge looks dead with no error. Never touch `w.*` in a
+  bridge: read the volatile `currentUrl` field (set on the UI thread in `onPageStarted`)
+  for guards, and use `runOnUiThread(...)` / `w.post(...)` / the `showToast(...)` helper
+  for anything UI.
+- **Point-of-use permissions:** never request at startup. When a feature needs a runtime
+  permission, stash the pending action (notification text, PermissionRequest, geolocation
+  callback) in a field, request, and complete the action in `onRequestPermissionsResult`.
+  A bridge that requests-then-acts immediately races the dialog and silently drops the
+  first action.
+- **Always leave visible feedback** (Toast/status line) on every bridge path, including
+  guard rejections during testing - silent paths make remote diagnosis impossible.
 - Java code stays ASCII-only. User-facing strings live in the HTML, not the Java.
 - Fully qualify Android classes instead of adding imports when it is one-off.
 - Wrap risky calls in try/catch; show a Toast on failure instead of crashing.
