@@ -137,8 +137,8 @@ header b{font-size:17px}
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
 <script>
-var MODEL='gemini-2.5-flash-lite';
-var GMODELS=['gemini-2.5-flash-lite','gemini-2.5-flash','gemini-flash-latest'];var gmIdx=0;
+var MODEL='gemini-2.5-flash';
+var GMODELS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash','gemini-2.0-flash-lite'];var gmIdx=0;
 function fetchT(url,opts,ms){var ac=new AbortController();var t=setTimeout(function(){ac.abort();},ms);opts=opts||{};opts.signal=ac.signal;return fetch(url,opts).finally(function(){clearTimeout(t);});}
 var chat=document.getElementById('chat');
 document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
@@ -673,7 +673,7 @@ async function chatGemini(sys,msgs,key){
       }catch(fe){return {ok:false,err:'network '+(fe&&fe.name==='AbortError'?'انتهت المهلة':fe.message)};}
       if(r.ok){break;}
       tx=await r.text();
-      if((r.status===404||(r.status===400&&/model/i.test(tx)))&&gmIdx<GMODELS.length-1){gmIdx++;continue;}
+      if(/^(404|429|500|502|503|504)$/.test(String(r.status))||(r.status===400&&/model/i.test(tx))){gmIdx=(gmIdx+1)%GMODELS.length;if(mi<GMODELS.length-1){addStep('🔁 '+GMODELS[(gmIdx+GMODELS.length-1)%GMODELS.length]+' ('+r.status+') بجرب '+GMODELS[gmIdx]);continue;}}
       break;
     }
     if(!r.ok){return {ok:false,err:'Gemini '+r.status+': '+tx.slice(0,100)};}
@@ -1168,7 +1168,7 @@ function humanErr(s){
   if(/429|quota|rate/i.test(s)){return 'المزود زحمة أو وصلت لحد الاستخدام. استنى شوية وجرب تاني، أو غيّر المزود من ⚙️.';}
   if(/401|403|API key|invalid|permission/i.test(s)){return 'المفتاح مش مقبول. تأكد إنك لصقت المفتاح الصح في ⚙️ وضغطت حفظ.';}
   if(/failed to fetch|network|offline|انتهت/i.test(s)){return 'مفيش اتصال بالنت دلوقتي. تأكد من الإنترنت وجرب تاني.';}
-  return 'حصلت مشكلة في الرد. جرب تاني بعد شوية، أو غيّر المزود من ⚙️.';
+  var cm=s.match(/\b([45]\d\d)\b/);return 'حصلت مشكلة في الرد'+(cm?' (كود '+cm[1]+')':'')+'. '+(cm&&/^(404|503|500)$/.test(cm[1])?'موديل Gemini مش متاح دلوقتي، جربت البدائل وكلها مشغولة. ':'')+'جرب تاني بعد شوية، أو غيّر المزود من ⚙️.';
 }
 async function send(){
   if(busy||!ready){return;}
