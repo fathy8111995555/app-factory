@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int WEB_PERMISSION_REQUEST = 1003;
     private static final int GEO_PERMISSION_REQUEST = 1004;
     private android.webkit.PermissionRequest pendingPermissionRequest;
+    private volatile boolean remoteContentSeen;
+    private volatile boolean allowRemote;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -55,7 +57,9 @@ public class MainActivity extends Activity {
         + "var k=document.querySelector('meta[name=app-keep-screen-on]');"
         + "if(k&&k.content==='true')Android.keepScreenOn(true);"
         + "var l=document.querySelector('meta[name=app-lock]');"
-        + "if(l&&l.content==='true')Android.lockApp();})();";
+        + "if(l&&l.content==='true')Android.lockApp();"
+        + "var r=document.querySelector('meta[name=app-allow-remote]');"
+        + "if(r&&r.content==='true')Android.allowRemoteContent();})();";
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         w = new WebView(this);
@@ -81,6 +85,18 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
                 return true;
             }
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (url != null && url.startsWith("file:///android_asset/")) {
+                    remoteContentSeen = false;
+                    allowRemote = false;
+                }
+                super.onPageStarted(view, url, favicon);
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                String rs = request.getUrl().getScheme() == null ? "" : request.getUrl().getScheme();
+                if (rs.equals("http") || rs.equals("https")) { remoteContentSeen = true; }
+                return null;
+            }
             @Override public void onPageFinished(WebView view, String url) {
                 view.evaluateJavascript(IMG_SHRINK_JS, null);
                 view.evaluateJavascript(PULL_REFRESH_JS, null);
@@ -95,7 +111,7 @@ public class MainActivity extends Activity {
         });
         w.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
-                if (!isLocalContent()) { request.deny(); return; }
+                if (!isTrustedCaller()) { request.deny(); return; }
                 boolean wantCam = false, wantMic = false;
                 for (String r : request.getResources()) {
                     if (r.equals(android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE)) { wantCam = true; }
@@ -114,7 +130,7 @@ public class MainActivity extends Activity {
                 request.grant(request.getResources());
             }
             @Override public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
-                boolean local = origin != null && origin.startsWith("file://");
+                boolean local = origin != null && origin.startsWith("file://") && isTrustedCaller();
                 boolean granted = Build.VERSION.SDK_INT < 23
                     || checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == android.content.pm.PackageManager.PERMISSION_GRANTED;
                 callback.invoke(origin, local && granted, false);
@@ -163,14 +179,14 @@ public class MainActivity extends Activity {
         });
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void share(String text) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
                 i.putExtra(Intent.EXTRA_TEXT, text);
                 startActivity(Intent.createChooser(i, null));
             }
             @JavascriptInterface public void notify(String title, String body) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 ensureNotificationPermission();
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
                 if (Build.VERSION.SDK_INT >= 26) {
@@ -182,7 +198,7 @@ public class MainActivity extends Activity {
                 nm.notify((int) System.currentTimeMillis(), b.build());
             }
             @JavascriptInterface public void saveBlob(String base64, String mimeType) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 try {
                     byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
                     String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType);
@@ -212,15 +228,19 @@ public class MainActivity extends Activity {
                 }
             }
             @JavascriptInterface public void lockApp() {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { showLock(); }});
             }
+            @JavascriptInterface public void allowRemoteContent() {
+                if (!isLocalPage()) { return; }
+                allowRemote = true;
+            }
             @JavascriptInterface public void unlockApp() {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { hideLock(); }});
             }
             @JavascriptInterface public void scheduleNotification(int id, String title, String body, long delayMs) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 ensureNotificationPermission();
                 try {
                     Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
@@ -237,7 +257,7 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
             @JavascriptInterface public void cancelNotification(int id) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 try {
                     Intent i = new Intent(MainActivity.this, NotificationReceiver.class);
                     android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
@@ -248,11 +268,11 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
             @JavascriptInterface public void toast(String message) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
             }
             @JavascriptInterface public void vibrate(long ms) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 android.os.Vibrator vib = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
                 if (vib == null) { return; }
                 if (Build.VERSION.SDK_INT >= 26) {
@@ -262,14 +282,14 @@ public class MainActivity extends Activity {
                 }
             }
             @JavascriptInterface public void keepScreenOn(boolean on) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 final boolean f = on;
                 w.post(new Runnable() { public void run() {
                     w.setKeepScreenOn(f);
                 }});
             }
             @JavascriptInterface public void setFullscreen(boolean on) {
-                if (!isLocalContent()) { return; }
+                if (!isTrustedCaller()) { return; }
                 final boolean f = on;
                 runOnUiThread(new Runnable() { public void run() {
                     android.view.View decor = getWindow().getDecorView();
@@ -315,10 +335,13 @@ public class MainActivity extends Activity {
             }});
         }
     }
-    private boolean isLocalContent() {
+    private boolean isLocalPage() {
         if (w == null) { return false; }
         String u = w.getUrl();
         return u != null && u.startsWith("file:///android_asset/");
+    }
+    private boolean isTrustedCaller() {
+        return isLocalPage() && (allowRemote || !remoteContentSeen);
     }
     private void hideSplash() {
         if (splashView != null && splashView.getParent() != null) {
