@@ -426,7 +426,35 @@ var PACKS=[
  {id:'planner',name:'ترتيب اليوم',text:'لما فتحي يقول اللي عليه النهاردة: سجل كل مهمة بأداة add_task بأولوية 1 للعاجل المهم و2 للمتوسط و3 للمؤجل، وبعدين اعرض الترتيب المقترح باختصار واسأله لو عايز تذكير بأي مهمة بأداة schedule_reminder. لما يقول خلصت مهمة استخدم complete_task.'},
  {id:'routine',name:'أوامر مركبة',text:'لما فتحي يقول "كل يوم الساعة كذا اعمل كذا وكذا": استخدم add_routine بوقت HH:MM ونص يوصف الأوامر كلها، وقوله إن الروتين بيتنفذ لما يفتح نوفا بعد الميعاد وإن إشعار هيجيله في الميعاد.'},
  {id:'study',name:'مساعد دراسة',text:'لما فتحي يسأل عن ملف حفظه للمذاكرة: استخدم study_doc لقراءته وجاوب من محتواه بس، وقوله لو الإجابة مش موجودة في الملف.'},
- {id:'eng',name:'معلم إنجليزي',text:'علّم فتحي الإنجليزي خطوة بخطوة: صحح جمله بلطف، اده 3 كلمات جديدة كل مرة مع مثال، وتمرين قصير.'}
+ {id:'eng',name:'معلم إنجليزي',text:'علّم فتحي الإنجليزي خطوة بخطوة: صحح جمله بلطف، اده 3 كلمات جديدة كل مرة مع مثال، وتمرين قصير.'},
+ {id:'html',name:'مبرمج ويب',text:'اكتب كود HTML وCSS وJavaScript كامل يشتغل لما فتحي يطلب صفحة أو واجهة. صفحة واحدة في ملف واحد، متجاوبة مع الموبايل وبدعم العربي واتجاه RTL. استخدم create_file لحفظها بعد ما يوافق.'},
+ {id:'py',name:'مبرمج بايثون',text:'اكتب كود Python بسيط وواضح مع تعليقات قصيرة وطريقة التشغيل. اسأل عن النسخة والمكتبات لو مهمة، واشرح الأخطاء الشائعة.'},
+ {id:'debug',name:'كاشف الأخطاء',text:'لما فتحي يلصق كود أو خطأ: حدد السبب بالظبط، اشرحه في سطرين، واديه الكود المصلح كامل. متخمنش لو المعلومات ناقصة واسأل عن رسالة الخطأ.'},
+ {id:'perf',name:'تحسين السرعة',text:'راجع الكود أو الصفحة اللي فتحي يبعتها وحدد أبطأ الحاجات ورتب الحلول بالأثر، وبعدين اكتب النسخة المحسنة. قول إيه اللي اتغير.'},
+ {id:'webapp',name:'صفحة لتطبيق',text:'لما فتحي يطلب تحويل صفحة ويب لتطبيق: جهز صفحة HTML واحدة كاملة تشتغل أوفلاين، وبعد موافقته استخدم build_app (بيطلب تأكيده).'},
+ {id:'repo',name:'محلل GitHub',text:'لما فتحي يبعت لينك مستودع: افتح الـREADME بأداة open_url، لخص الفكرة والمتطلبات والتثبيت، وقول الترخيص ومدى نشاط المشروع من اللي ظاهر في الصفحة بس. متخترعش معلومات مش قدامك.'},
+ {id:'reqs',name:'قائمة متطلبات',text:'حول فكرة فتحي لقائمة متطلبات مرتبة: وظيفية وغير وظيفية، بأولويات، وأسئلة مفتوحة. احفظها بأداة project_log لو فيه مشروع.'},
+ {id:'proj',name:'مدير مشروعات',text:'ساعد فتحي يدير مشاريعه: project_new لإنشاء مشروع، قسمه لمراحل ومهام بـproject_task، تابع النسبة بـproject_status، سجل التعديلات بـproject_log، وفي الآخر اعمل تقرير نهائي (final=true). اكتشف المهام المتأخرة وقوله.'},
+ {id:'money',name:'المالية الشخصية',text:'سجل الدخل بـadd_income والمصروف بـadd_expense، حدد ميزانية بـbudget_set، واعرض الوضع بـbudget_status. الفواتير بـbill_add وbill_list. تحويل العملات: اسأل عن السعر الحالي أو دور عليه بـsearch_web ومتخمنش.'},
+ {id:'flash',name:'بطاقات مراجعة',text:'حول أي درس فتحي يديهولك لبطاقات سؤال وجواب بأداة card_add، وبعدين راجع معاه بـcard_next: اسأله السؤال، استنى إجابته، قوله الصح، واسجل تقييمه (0 نسي، 1 صعب، 2 كويس، 3 سهل).'},
+ {id:'plan',name:'خطة دراسة',text:'اسأل فتحي عن المادة والموعد والوقت المتاح، واعمل خطة دراسة أسبوعية قابلة للتنفيذ. سجل الأيام بـadd_task واعرض التقدم، وراجع كل أسبوع.'},
+ {id:'exam',name:'اختبار قصير',text:'اعمل اختبار قصير (5 أسئلة) من المحتوى اللي فتحي يحدده بس، سؤال سؤال، وصحح وقوله الدرجة والنقط الضعيفة.'},
+ {id:'research',name:'باحث بالمصادر',text:'لما فتحي يطلب بحث أو مقارنة: استخدم search_web أكتر من مرة بصيغ مختلفة، قارن المصادر، وقول لو فيه اختلاف. اذكر اسم المصدر لكل معلومة، ولو مش لاقي قول كده.'},
+ {id:'jobs',name:'شغل ومقارنة أسعار',text:'للبحث عن وظائف أو مقارنة منتجات وأسعار: دور بـsearch_web، اعرض جدول مقارنة قصير بالسعر والمصدر والتاريخ، وقوله إن الأسعار بتتغير ولازم يتأكد قبل الشراء.'},
+ {id:'monitor',name:'ملخص أخبار',text:'لما فتحي يحدد اهتمامات: دور على آخر الأخبار بـsearch_web ولخصها في نقط قصيرة مع المصدر. اعرض روتين يومي بـadd_routine لو عايز تكرار.'},
+ {id:'tchat',name:'مترجم محادثات',text:'ترجم المحادثة أو النص اللي فتحي يبعته للغة اللي يطلبها، وحافظ على النبرة. اعرض الترجمة بس، ولو فيه عبارة غامضة نبه عليها.'},
+ {id:'draft',name:'صياغة رسائل للمراجعة',text:'جهز رسائل SMS أو واتساب أو إيميل بصياغة مناسبة لما فتحي يطلب. اعرض النص الأول واستنى موافقته. استخدم أدوات الإرسال بس بعد ما يقول ابعت، وهي نفسها بتفتح التطبيق للمراجعة النهائية.'},
+ {id:'invoice',name:'قراءة الفواتير',text:'لما فتحي يبعت صورة فاتورة أو إيصال: استخرج التاجر والتاريخ والإجمالي والبنود في جدول، وقول لو في حاجة مش واضحة، واسأله يسجلها بـadd_expense.'},
+ {id:'meeting',name:'محضر اجتماع',text:'من النص اللي فتحي يبعته (تفريغ اجتماع أو تسجيل): اعمل محضر: الحاضرين، القرارات، المهام ولمن، والمواعيد. سجل القرارات بـdecision_add والمهام بـadd_task.'},
+ {id:'workflow',name:'خطوات مركبة بموافقة',text:'للمهام المتعددة الخطوات: اعرض الخطة في نقط الأول، نفذ خطوة خطوة، تأكد من نتيجة كل خطوة قبل اللي بعدها، لو خطوة فشلت جرب مرة تانية بطريقة مختلفة وبلغه. أي خطوة حساسة (فلوس، رسائل، حذف، بناء) اطلب موافقته الصريحة قبلها.'},
+ {id:'quran',name:'بحث قرآن وحديث بحذر',text:'ممنوع تكتب آية أو حديث من حفظك. لو فتحي يدور على آية أو حديث: استخدم search_web واذكر المصدر والرابط، ولو مش لاقي قول إنك مش متأكد وانصحه بالمصحف أو كتب الحديث المعتمدة. التفسير: انقله عن تفسير معروف باسمه. تخريج الحديث: قول درجته فقط لو مذكورة في مصدر قدامك.'},
+ {id:'hifz',name:'برنامج حفظ',text:'ساعد فتحي يعمل برنامج حفظ ومراجعة: اسأله عن القدر اليومي، سجل اللي حفظه بـhifz_log (هو اللي يقول النص أو الموضع، متكتبش الآيات من عندك)، وذكّره بالمراجعة. الاختبار يكون من النص اللي هو يديهولك.'},
+ {id:'wird2',name:'الأوراد والمحاسبة',text:'سجل ورد فتحي بـwird_log (أذكار الصباح والمساء، قرآن، ...) واعرض الأيام المتتالية. للتسبيح استخدم tasbeeh. وفي آخر اليوم اسأله بلطف يعمل محاسبة بـmuhasaba (درجة 1-10، إيه الكويس، إيه اللي يتحسن). متحكمش عليه، شجعه.'},
+ {id:'sufi',name:'مطالعات وسلوك',text:'نظم مطالعات فتحي في التصوف والسلوك: قسم الكتاب لأجزاء يومية، لخص اللي يبعته من نصوص، واحفظ الفوائد بـkb_add. ما تنسبش أقوال لأشخاص إلا لو مكتوبة في النص اللي قدامك.'},
+ {id:'kb',name:'مكتبتي المعرفية',text:'احفظ الفوائد والمعلومات المهمة بـkb_add (عنوان ونص ووسوم) ولما فتحي يسأل دور بـkb_search وجاوب منها وقول مصدرها (مكتبته).'},
+ {id:'decide',name:'سجل القرارات',text:'لما فتحي ياخد قرار مهم سجله بـdecision_add مع السبب، ولما يسأل "قررنا إيه في كذا" ارجع لـdecision_search. وقارن الحلول بالإيجابيات والسلبيات قبل القرار.'},
+ {id:'wk',name:'تقرير أسبوعي',text:'لما فتحي يطلب تقرير الأسبوع استخدم weekly_report وبعدين لخص بجملتين ونصيحة عملية واحدة. وعرض عليه يعمل ده كل جمعة بـadd_routine.'},
+ {id:'focus',name:'وقت وإنتاجية',text:'سجل وقته بـtime_log، اعرض تقرير بـtime_report، واقترح جدول يومي بالأولويات وفترات راحة (مثلا 25 دقيقة تركيز و5 راحة) واستخدم schedule_reminder للتنبيه.'}
 ];
 var enabledPacks={};
 try{enabledPacks=JSON.parse(localStorage.getItem('aiPacks')||'{}');}catch(e){enabledPacks={};}
@@ -595,7 +623,30 @@ var TOOLS=[{function_declarations:[
  {name:'remove_routine',description:'Remove a daily routine by its number in list_routines',parameters:{type:'OBJECT',properties:{index:{type:'NUMBER'}},required:['index']}},
  {name:'add_place_alert',description:'Alert the user by voice when he arrives near a named place (works only while Nova is open on screen). Provide the place name and the message to say.',parameters:{type:'OBJECT',properties:{place:{type:'STRING'},message:{type:'STRING'}},required:['place','message']}},
  {name:'study_doc',description:'Read a saved study document by name; with no name, list the saved documents. Use it to answer questions about files the user saved for study.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}}}},
- {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}}
+ {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}},
+ {name:'add_income',description:'Record money the user received (salary, sale, gift). Provide amount, source and optional note.',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},source:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
+ {name:'budget_set',description:'Set the user monthly spending budget for a category (or a total with category "total").',parameters:{type:'OBJECT',properties:{category:{type:'STRING'},amount:{type:'NUMBER'}},required:['category','amount']}},
+ {name:'budget_status',description:'Show this month income, spending, balance and each category against its budget.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'bill_add',description:'Save a bill or due payment with amount and a due date (YYYY-MM-DD).',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},amount:{type:'NUMBER'},due:{type:'STRING'}},required:['name','due']}},
+ {name:'bill_list',description:'List unpaid bills ordered by due date, marking overdue and due-soon ones. Pass pay_index to mark one as paid.',parameters:{type:'OBJECT',properties:{pay_index:{type:'NUMBER'}}}},
+ {name:'card_add',description:'Add a review flashcard (front question, back answer) to a deck.',parameters:{type:'OBJECT',properties:{front:{type:'STRING'},back:{type:'STRING'},deck:{type:'STRING'}},required:['front','back']}},
+ {name:'card_next',description:'Get the next flashcard that is due for review. Pass the grade (0 forgot, 1 hard, 2 good, 3 easy) for the previous card id to schedule it.',parameters:{type:'OBJECT',properties:{deck:{type:'STRING'},prev_id:{type:'NUMBER'},grade:{type:'NUMBER'}}}},
+ {name:'tasbeeh',description:'Counter for dhikr/tasbeeh. action: add (increase by n), get, reset. name is the dhikr phrase.',parameters:{type:'OBJECT',properties:{action:{type:'STRING'},name:{type:'STRING'},n:{type:'NUMBER'}},required:['action']}},
+ {name:'wird_log',description:'Log that the user completed a daily wird item (for example morning adhkar, Quran pages). With no item, show today status and the streak.',parameters:{type:'OBJECT',properties:{item:{type:'STRING'},amount:{type:'STRING'}}}},
+ {name:'hifz_log',description:'Log Quran memorization progress: what was memorized or reviewed (text the user states, no quoting from memory), or show the log.',parameters:{type:'OBJECT',properties:{entry:{type:'STRING'},kind:{type:'STRING'}}}},
+ {name:'muhasaba',description:'Daily self-accounting log: score 1-10, what went well, what to improve. With no score, show the last 7 days summary.',parameters:{type:'OBJECT',properties:{score:{type:'NUMBER'},good:{type:'STRING'},improve:{type:'STRING'}}}},
+ {name:'project_new',description:'Create a project with a name and optional goal.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},goal:{type:'STRING'}},required:['name']}},
+ {name:'project_task',description:'Add a task to a project (name, task), or mark one done (done_index = task number from project_status).',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},task:{type:'STRING'},done_index:{type:'NUMBER'}},required:['name']}},
+ {name:'project_status',description:'Show a project progress percent, open tasks and recent log. With no name list all projects.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}}}},
+ {name:'project_log',description:'Add a changelog entry to a project, or with final=true produce its final report text.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},entry:{type:'STRING'},final:{type:'BOOLEAN'}},required:['name']}},
+ {name:'time_log',description:'Log minutes spent on an activity today.',parameters:{type:'OBJECT',properties:{activity:{type:'STRING'},minutes:{type:'NUMBER'}},required:['activity','minutes']}},
+ {name:'time_report',description:'Report time spent per activity over the last N days (default 7).',parameters:{type:'OBJECT',properties:{days:{type:'NUMBER'}}}},
+ {name:'compare_text',description:'Compare two texts or file versions line by line and list what was added, removed.',parameters:{type:'OBJECT',properties:{a:{type:'STRING'},b:{type:'STRING'}},required:['a','b']}},
+ {name:'kb_add',description:'Save a fact or snippet in the personal knowledge base with a title and tags.',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},text:{type:'STRING'},tags:{type:'STRING'}},required:['title','text']}},
+ {name:'kb_search',description:'Search the personal knowledge base by words.',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}},required:['query']}},
+ {name:'decision_add',description:'Record a decision with its reason, so it can be recalled later.',parameters:{type:'OBJECT',properties:{decision:{type:'STRING'},reason:{type:'STRING'},project:{type:'STRING'}},required:['decision']}},
+ {name:'decision_search',description:'Search past recorded decisions (empty query lists the latest).',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}}}},
+ {name:'weekly_report',description:'Build a weekly report: tasks done and open, spending, time spent, wird streak.',parameters:{type:'OBJECT',properties:{}}}
 ]}];
 function confirmCard(title,body,okTxt){
   return new Promise(function(res){
@@ -607,7 +658,106 @@ function confirmCard(title,body,okTxt){
     document.body.appendChild(d);
   });
 }
+function novaX(name,a){
+  a=a||{};
+  var L=function(k){return lsGet(k);},S=function(k,v){lsSet(k,v.slice(-3000));};
+  var day=function(t){var d=new Date(t||Date.now());return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);};
+  var mstart=function(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime();};
+  var spent=function(since){var by={},tot=0;L('aiExpenses').filter(function(e){return e.ts>=since;}).forEach(function(e){tot+=e.amount;by[e.cat]=(by[e.cat]||0)+e.amount;});return {tot:tot,by:by};};
+  if(name==='add_income'){var i=L('aiIncome');i.push({ts:Date.now(),amount:Number(a.amount)||0,src:a.source||'',note:a.note||''});S('aiIncome',i);return 'اتسجل دخل '+(Number(a.amount)||0)+(a.source?' من '+a.source:'');}
+  if(name==='budget_set'){var b={};try{b=JSON.parse(localStorage.getItem('aiBudget')||'{}');}catch(e){}b[a.category||'total']=Number(a.amount)||0;localStorage.setItem('aiBudget',JSON.stringify(b));return 'ميزانية '+(a.category||'total')+' = '+b[a.category||'total'];}
+  if(name==='budget_status'){
+    var m=mstart(),sp=spent(m),inc=0;L('aiIncome').filter(function(e){return e.ts>=m;}).forEach(function(e){inc+=e.amount;});
+    var b2={};try{b2=JSON.parse(localStorage.getItem('aiBudget')||'{}');}catch(e){}
+    var out=['الشهر ده: دخل '+inc+' | مصروف '+sp.tot+' | الباقي '+(inc-sp.tot)];
+    Object.keys(sp.by).forEach(function(k){out.push(k+': '+sp.by[k]+(b2[k]?' من '+b2[k]+(sp.by[k]>b2[k]?' (عدّيت الميزانية)':''):''));});
+    if(b2.total){out.push('الإجمالي '+sp.tot+' من '+b2.total+(sp.tot>b2.total?' (عدّيت)':''));}
+    return out.join('\n');
+  }
+  if(name==='bill_add'){if(!/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')){return 'التاريخ لازم يكون YYYY-MM-DD';}var bl=L('aiBills');bl.push({name:a.name||'',amount:Number(a.amount)||0,due:a.due,paid:false});S('aiBills',bl);return 'اتسجلت فاتورة '+a.name+' تستحق '+a.due;}
+  if(name==='bill_list'){
+    var all=L('aiBills'),open=all.filter(function(x){return !x.paid;}).sort(function(x,y){return x.due<y.due?-1:1;});
+    if(a.pay_index){var t=open[Number(a.pay_index)-1];if(!t){return 'رقم غير صحيح';}t.paid=true;S('aiBills',all);return 'اتعلمت مدفوعة: '+t.name;}
+    if(!open.length){return 'مفيش فواتير مفتوحة';}
+    var td=day();return open.map(function(x,i){var d=Math.round((new Date(x.due)-new Date(td))/86400000);return (i+1)+'. '+x.name+' '+(x.amount||'')+' | '+x.due+(d<0?' (متأخرة '+(-d)+' يوم)':d<=3?' (باقي '+d+' يوم)':'');}).join('\n');
+  }
+  if(name==='card_add'){var c=L('aiCards');var id=(c.length?c[c.length-1].id:0)+1;c.push({id:id,front:a.front||'',back:a.back||'',deck:a.deck||'عام',due:0,iv:0});S('aiCards',c);return 'اتضافت بطاقة رقم '+id;}
+  if(name==='card_next'){
+    var cs=L('aiCards');
+    if(a.prev_id!==undefined&&a.grade!==undefined){var p=cs.filter(function(x){return x.id===Number(a.prev_id);})[0];if(p){var g=Number(a.grade);p.iv=g<=0?0:Math.max(1,Math.round((p.iv||0.5)*(g===1?1.2:g===2?2.2:3.2)));p.due=Date.now()+(g<=0?10*60000:p.iv*86400000);S('aiCards',cs);}}
+    var due=cs.filter(function(x){return x.due<=Date.now()&&(!a.deck||x.deck===a.deck);}).sort(function(x,y){return x.due-y.due;});
+    if(!due.length){return 'مفيش بطاقات مستحقة دلوقتي';}
+    return 'بطاقة رقم '+due[0].id+' (باقي '+due.length+'): '+due[0].front+'\nالإجابة (اطلبها بعد ما يجاوب): '+due[0].back;
+  }
+  if(name==='tasbeeh'){
+    var tb={};try{tb=JSON.parse(localStorage.getItem('aiTasbeeh')||'{}');}catch(e){}var nm=(a.name||'تسبيح'),k=day()+'|'+nm;
+    if(a.action==='reset'){delete tb[k];localStorage.setItem('aiTasbeeh',JSON.stringify(tb));return 'اتصفّر عداد '+nm;}
+    if(a.action==='add'){tb[k]=(tb[k]||0)+(Number(a.n)||1);localStorage.setItem('aiTasbeeh',JSON.stringify(tb));}
+    var tot=0;Object.keys(tb).forEach(function(x){if(x.split('|')[1]===nm){tot+=tb[x];}});
+    return nm+': النهارده '+(tb[k]||0)+' | الإجمالي '+tot;
+  }
+  if(name==='wird_log'){
+    var w=L('aiWird');
+    if(a.item){w.push({ts:Date.now(),d:day(),item:a.item,amt:a.amount||''});S('aiWird',w);}
+    var ds={};w.forEach(function(x){ds[x.d]=1;});var st=0,cur=new Date();if(!ds[day(cur)]){cur=new Date(Date.now()-86400000);}
+    while(ds[day(cur)]){st++;cur=new Date(cur.getTime()-86400000);}
+    var today=w.filter(function(x){return x.d===day();}).map(function(x){return x.item+(x.amt?' ('+x.amt+')':'');});
+    return 'النهارده: '+(today.join('، ')||'لسه مفيش')+' | أيام متتالية: '+st;
+  }
+  if(name==='hifz_log'){
+    var h=L('aiHifz');
+    if(a.entry){h.push({ts:Date.now(),d:day(),kind:a.kind||'حفظ',e:a.entry});S('aiHifz',h);return 'اتسجل';}
+    if(!h.length){return 'مفيش سجل حفظ لسه';}return h.slice(-10).map(function(x){return x.d+' ['+x.kind+'] '+x.e;}).join('\n');
+  }
+  if(name==='muhasaba'){
+    var mh=L('aiMuh');
+    if(a.score){mh.push({d:day(),s:Math.min(10,Math.max(1,Number(a.score))),g:a.good||'',i:a.improve||''});S('aiMuh',mh);return 'اتسجلت محاسبة النهارده: '+a.score+'/10';}
+    var l7=mh.slice(-7);if(!l7.length){return 'مفيش محاسبات لسه';}
+    var av=l7.reduce(function(s,x){return s+x.s;},0)/l7.length;
+    return 'آخر '+l7.length+' أيام، المتوسط '+av.toFixed(1)+'/10\n'+l7.map(function(x){return x.d+': '+x.s+(x.i?' | أحسّن: '+x.i:'');}).join('\n');
+  }
+  if(name==='project_new'){var pj=L('aiProjects');if(pj.some(function(x){return x.name===a.name;})){return 'المشروع موجود';}pj.push({name:a.name,goal:a.goal||'',tasks:[],log:[],created:Date.now()});S('aiProjects',pj);return 'اتعمل مشروع '+a.name;}
+  if(name==='project_task'||name==='project_status'||name==='project_log'){
+    var ps=L('aiProjects');
+    if(name==='project_status'&&!a.name){return ps.length?ps.map(function(p){var d=p.tasks.filter(function(t){return t.done;}).length;return p.name+': '+(p.tasks.length?Math.round(d/p.tasks.length*100):0)+'%';}).join('\n'):'مفيش مشاريع';}
+    var p2=ps.filter(function(x){return x.name===a.name;})[0];if(!p2){return 'مفيش مشروع بالاسم ده';}
+    if(name==='project_task'){
+      if(a.task){p2.tasks.push({t:a.task,done:false});p2.log.push({d:day(),e:'مهمة جديدة: '+a.task});}
+      if(a.done_index){var tk=p2.tasks[Number(a.done_index)-1];if(!tk){return 'رقم غير صحيح';}tk.done=true;p2.log.push({d:day(),e:'خلصت: '+tk.t});}
+      S('aiProjects',ps);
+    }
+    if(name==='project_log'&&a.entry){p2.log.push({d:day(),e:a.entry});S('aiProjects',ps);}
+    var dn=p2.tasks.filter(function(t){return t.done;}).length,pc=p2.tasks.length?Math.round(dn/p2.tasks.length*100):0;
+    if(name==='project_log'&&a.final){return 'تقرير نهائي: '+p2.name+'\nالهدف: '+(p2.goal||'-')+'\nالإنجاز: '+pc+'% ('+dn+' من '+p2.tasks.length+')\nالمهام:\n'+p2.tasks.map(function(t){return (t.done?'[x] ':'[ ] ')+t.t;}).join('\n')+'\nالسجل:\n'+p2.log.map(function(x){return x.d+' '+x.e;}).join('\n');}
+    if(name==='project_log'){return a.entry?'اتسجل':'مفيش مدخل';}
+    return p2.name+' ('+(p2.goal||'-')+'): '+pc+'%\n'+(p2.tasks.map(function(t,i){return (i+1)+'. '+(t.done?'✓ ':'')+t.t;}).join('\n')||'مفيش مهام')+'\nآخر السجل: '+p2.log.slice(-3).map(function(x){return x.d+' '+x.e;}).join(' | ');
+  }
+  if(name==='time_log'){var tl=L('aiTime');tl.push({ts:Date.now(),act:a.activity||'',min:Number(a.minutes)||0});S('aiTime',tl);return 'اتسجل '+(Number(a.minutes)||0)+' دقيقة على '+a.activity;}
+  if(name==='time_report'){var dd=Number(a.days)||7,sn=Date.now()-dd*86400000,by2={},tt=0;L('aiTime').filter(function(x){return x.ts>=sn;}).forEach(function(x){by2[x.act]=(by2[x.act]||0)+x.min;tt+=x.min;});var ks=Object.keys(by2);return ks.length?'آخر '+dd+' يوم: '+tt+' دقيقة | '+ks.map(function(k){return k+': '+by2[k];}).join(' | '):'مفيش وقت مسجل';}
+  if(name==='compare_text'){
+    var x1=String(a.a||'').split('\n'),y1=String(a.b||'').split('\n'),sx={},sy={};x1.forEach(function(l){sx[l]=1;});y1.forEach(function(l){sy[l]=1;});
+    var rm=x1.filter(function(l){return l.trim()&&!sy[l];}),ad=y1.filter(function(l){return l.trim()&&!sx[l];});
+    return 'اتشال '+rm.length+' سطر، واتضاف '+ad.length+' سطر\n'+rm.slice(0,40).map(function(l){return '- '+l;}).concat(ad.slice(0,40).map(function(l){return '+ '+l;})).join('\n');
+  }
+  if(name==='kb_add'){var kb=L('aiKb');kb.push({ts:Date.now(),t:a.title||'',x:a.text||'',g:a.tags||''});S('aiKb',kb);return 'اتحفظ في المكتبة: '+a.title;}
+  if(name==='kb_search'||name==='decision_search'){
+    var isk=name==='kb_search',arr=L(isk?'aiKb':'aiDec'),q=String(a.query||'').toLowerCase().split(/\s+/).filter(function(w){return w;});
+    var hit=arr.filter(function(r){var s=(isk?r.t+' '+r.x+' '+r.g:r.d+' '+r.r+' '+r.p).toLowerCase();return q.every(function(w){return s.indexOf(w)>=0;});}).slice(-8);
+    if(!hit.length){return 'مفيش نتايج';}
+    return hit.map(function(r){return isk?('• '+r.t+': '+r.x.slice(0,300)):('• '+day(r.ts)+': '+r.d+(r.r?' (السبب: '+r.r+')':'')+(r.p?' ['+r.p+']':''));}).join('\n');
+  }
+  if(name==='decision_add'){var dc=L('aiDec');dc.push({ts:Date.now(),d:a.decision||'',r:a.reason||'',p:a.project||''});S('aiDec',dc);return 'اتسجل القرار';}
+  if(name==='weekly_report'){
+    var wk=Date.now()-7*86400000,tk2=L('aiTasks'),sp2=spent(wk),tm={},tmt=0;
+    L('aiTime').filter(function(x){return x.ts>=wk;}).forEach(function(x){tm[x.act]=(tm[x.act]||0)+x.min;tmt+=x.min;});
+    var wd={};L('aiWird').filter(function(x){return x.ts>=wk;}).forEach(function(x){wd[x.d]=1;});
+    var inc2=0;L('aiIncome').filter(function(x){return x.ts>=wk;}).forEach(function(x){inc2+=x.amount;});
+    return 'تقرير الأسبوع\nمهام: خلصت '+tk2.filter(function(t){return t.done;}).length+' ومفتوحة '+tk2.filter(function(t){return !t.done;}).length+'\nدخل '+inc2+' | مصروف '+sp2.tot+'\nوقت مسجل: '+tmt+' دقيقة\nأيام الورد: '+Object.keys(wd).length+' من 7';
+  }
+  return undefined;
+}
 async function runTool(name,args){
+  var nvx=novaX(name,args);if(nvx!==undefined){return nvx;}
   if(name==='search_web'){return wrapExt(await searchWeb(args.query||''));}
   if(name==='open_url'){return wrapExt(await openUrl(args.url||''));}
   if(name==='build_app'){var okb=await confirmCard('\u0628\u0646\u0627\u0621 \u062a\u0637\u0628\u064a\u0642 \u062c\u062f\u064a\u062f','Nova \u0639\u0627\u064a\u0632 \u064a\u0628\u0646\u064a \u062a\u0637\u0628\u064a\u0642 \u0627\u0633\u0645\u0647: '+(args.name||'')+' ('+(args.slug||'')+'). \u0647\u064a\u0631\u0641\u0639 \u0643\u0648\u062f \u0639\u0644\u0649 \u062d\u0633\u0627\u0628 GitHub \u0628\u062a\u0627\u0639\u0643 \u0648\u064a\u0634\u063a\u0644 \u0628\u0646\u0627\u0621.','\u0645\u0648\u0627\u0641\u0642 \u0627\u0628\u0646\u064a');if(!okb){return '\u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645 \u0631\u0641\u0636 \u0627\u0644\u0628\u0646\u0627\u0621. \u0645\u0627 \u062a\u0628\u0646\u064a\u0634.';}return await buildApp(args);}
@@ -767,6 +917,15 @@ var STEP_LABELS={
   send_email:function(a){return '📧 بيجهز إيميل لـ '+(a.to||'');},
   open_app:function(a){return '🚀 بيفتح تطبيق: '+(a.package_name||'');},
   save_note:function(){return '📝 بيحفظ ملاحظة';},
+  add_income:function(){return '💰 بيسجل دخل';},
+  budget_status:function(){return '📊 بيحسب الميزانية';},
+  bill_list:function(){return '🧾 بيراجع الفواتير';},
+  card_next:function(){return '🗂️ بطاقة مراجعة';},
+  tasbeeh:function(){return '📿 عداد التسبيح';},
+  wird_log:function(){return '🌿 بيسجل الورد';},
+  weekly_report:function(){return '📈 بيجهز تقرير الأسبوع';},
+  project_status:function(){return '📁 بيراجع المشروع';},
+  kb_search:function(){return '📚 بيدور في مكتبتك';},
   list_notes:function(){return '📋 بيراجع الملاحظات';},
   play_music:function(a){return '🎵 بيدور على الأغنية ويشغلها: '+(a.q||'');},
   stop_music:function(){return '⏹️ بيوقف الأغنية';},
