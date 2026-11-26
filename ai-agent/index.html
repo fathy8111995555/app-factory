@@ -30,6 +30,34 @@ header b{font-size:17px}
 #memPage{position:fixed;inset:0;background:#0f172a;display:none;z-index:30;flex-direction:column}
 .dayItem{padding:12px 16px;border-bottom:1px solid #0f172a;cursor:pointer;color:#e2e8f0;font-size:14px}
 .dayItem:active{background:#334155}
+
+/* v23 Gemini-style look */
+body{background:#131314;color:#e3e3e3;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:transparent;padding:10px 12px}
+header b{font-size:19px;font-weight:600;background:linear-gradient(90deg,#4f8cff,#a56bff,#ff7a93);-webkit-background-clip:text;background-clip:text;color:transparent}
+header b::before{content:"\2726 ";}
+header button{color:#e3e3e3}
+#settings{background:#1e1f20;border-top:0;border-radius:20px;margin:0 10px}
+#settings input,#settings textarea,#settings select{background:#131314;border-color:#3c4043;border-radius:14px}
+#settings button{background:#3b5bdb}
+#chat{padding:8px 16px}
+.msg{max-width:100%;font-size:16px;line-height:1.75;border-radius:20px}
+.me{background:#282a2c;color:#e3e3e3;max-width:82%;margin-right:auto;margin-left:0;border-bottom-left-radius:20px;padding:10px 16px}
+.bot{background:transparent;padding:6px 2px;margin-left:0;margin-right:0;border-radius:0}
+.think{animation:pulse 1.3s ease-in-out infinite;color:#9aa0a6}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+#inputRow{background:#1e1f20;border-radius:28px;margin:6px 10px 10px;padding:4px 6px;gap:0}
+#input{background:transparent;border:0;outline:0;padding:12px 10px;font-size:16px;color:#e3e3e3}
+#inputRow button{background:transparent!important;border-radius:50%!important;padding:9px 7px!important;font-size:18px!important}
+#inputRow #sendBtn{background:linear-gradient(135deg,#4f8cff,#a56bff)!important;color:#fff;width:42px;height:42px;padding:0!important;font-size:20px!important;transform:scaleX(-1)}
+#drawer{background:#1e1f20;border-radius:24px 0 0 24px}
+.dayItem{border-bottom:0;border-radius:14px;margin:2px 8px}
+#memPage{background:#131314}
+#welcome{padding:40px 6px 10px}
+#welcome h1{font-size:30px;margin:0 0 4px;font-weight:600;background:linear-gradient(90deg,#4f8cff,#a56bff,#ff7a93);-webkit-background-clip:text;background-clip:text;color:transparent}
+#welcome h2{font-size:24px;margin:0 0 26px;font-weight:500;color:#5f6368}
+.chip{display:block;width:100%;text-align:start;background:#1e1f20;color:#e3e3e3;border:0;border-radius:18px;padding:14px 16px;margin:8px 0;font-size:15px}
+.chip:active{background:#2d2f31}
 </style>
 </head>
 <body>
@@ -134,7 +162,7 @@ header b{font-size:17px}
 <button id="camBtn" onclick="openCamera()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📷</button>
 <button id="studyBtn" onclick="toggleStudy()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📚</button>
 <button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
-<button id="sendBtn" onclick="send()">إرسال</button>
+<button id="sendBtn" onclick="send()">&#10148;</button>
 </div>
 <script>
 var MODEL='gemini-2.5-flash';
@@ -296,6 +324,7 @@ function addDayDivider(text,ts){
   chat.appendChild(d);
 }
 function addMsg(cls,text){
+  var w0=document.getElementById('welcome');if(w0){w0.remove();}
   var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
   chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
@@ -304,6 +333,19 @@ async function loadRecent(){
   HIST=all.slice(-40);
   chat.innerHTML='';
   HIST.forEach(function(m){if(m.role==='day'){addDayDivider(m.text,m.ts);}else{addMsg(m.role==='user'?'me':'bot',m.text);}});
+  var lastTs=0;HIST.forEach(function(m){if(m.role!=='day'&&m.ts>lastTs){lastTs=m.ts;}});
+  if(!lastTs||Date.now()-lastTs>1800000){showWelcome();}
+}
+function showWelcome(){
+  if(document.getElementById('welcome')){return;}
+  var w=document.createElement('div');w.id='welcome';
+  w.innerHTML='<h1>أهلا يا فتحي</h1><h2>أقدر أساعدك في إيه النهارده؟</h2>';
+  ['لخصلي يومي وفكرني بمواعيدي','ايه الطقس النهارده؟','فكرني بحاجة بعد ساعة','اشرحلي حاجة بشكل بسيط'].forEach(function(t){
+    var b=document.createElement('button');b.className='chip';b.textContent=t;
+    b.onclick=function(){document.getElementById('input').value=t;send();};
+    w.appendChild(b);
+  });
+  chat.appendChild(w);
 }
 
 /* ===== tools ===== */
@@ -1201,13 +1243,13 @@ async function send(){
     }
   }
   addMsg('me',shown);
-  var thinking=addMsg('bot','⏳ بيفكر');
-  var tdots=0,t0=Date.now();var tint=setInterval(function(){tdots=(tdots+1)%4;thinking.textContent='⏳ بيفكر'+'.'.repeat(tdots)+(Date.now()-t0>8000?' ('+Math.round((Date.now()-t0)/1000)+' ث)':'');},500);
+  var thinking=addMsg('bot','بيفكر');thinking.classList.add('think');
+  var tdots=0,t0=Date.now();var tint=setInterval(function(){tdots=(tdots+1)%4;thinking.textContent='بيفكر'+'.'.repeat(tdots)+(Date.now()-t0>8000?' ('+Math.round((Date.now()-t0)/1000)+' ث)':'');},500);
   busy=true;
   if(att){
     if(att.image){
       var dr=await describeImage(att.image,text);
-      if(!dr.ok){clearInterval(tint);thinking.textContent='خطأ: '+dr.err;busy=false;return;}
+      if(!dr.ok){clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+dr.err;busy=false;return;}
       text=text+'\n\n[وصف الصورة المرفقة "'+att.name+'" من Gemini: '+dr.text+']';
     }else{
       text=text+'\n\n[محتوى الملف المرفق "'+att.name+'"'+(att.cut?' (مقصوص)':'')+']:\n'+att.text;
@@ -1243,14 +1285,14 @@ async function send(){
       if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
     }
     if(reply===null){throw new Error(humanErr(lastErr));}
-    clearInterval(tint);thinking.textContent=reply||'(تم)';
+    clearInterval(tint);thinking.classList.remove('think');thinking.textContent=reply||'(تم)';
     if(reply&&voiceOn&&window.Android){speakReply(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
     maybeSummarize();
   }catch(e){
-    clearInterval(tint);thinking.textContent='خطأ: '+e.message;
+    clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+e.message;
   }
-  clearInterval(tint);
+  clearInterval(tint);thinking.classList.remove('think');
   busy=false;
 }
 
