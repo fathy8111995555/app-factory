@@ -37,6 +37,13 @@ public class NotificationReceiver extends BroadcastReceiver {
             if (title == null) { title = "\u0623\u0630\u0643\u0627\u0631\u0020\u0627\u0644\u0645\u0633\u0627\u0621"; }
             if (body == null || body.length() == 0) { body = EVENING[(int) (System.currentTimeMillis() % EVENING.length)]; }
         }
+        if ("morning_nudge".equals(kind)) {
+            if (body == null || body.length() == 0) { body = "\u0627\u0636\u063a\u0637 \u0639\u0644\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u0645\u0644\u062e\u0635 \u064a\u0648\u0645\u0643 \u0645\u0646 Nova"; }
+            try {
+                android.content.SharedPreferences p2 = c.getSharedPreferences("nova", 0);
+                if (p2.getBoolean("morning", false)) { MainActivity.scheduleMorningAlarm(c, p2.getInt("morning_min", 450)); }
+            } catch (Exception ignored) {}
+        }
         if (kind != null && kind.startsWith("adhkar")) {
             try {
                 android.content.SharedPreferences p = c.getSharedPreferences("nova", 0);
@@ -51,6 +58,12 @@ public class NotificationReceiver extends BroadcastReceiver {
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "alerts") : new Notification.Builder(c);
         b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true);
+        if ("morning_nudge".equals(kind)) {
+            try {
+                Intent li = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+                if (li != null) { b.setContentIntent(android.app.PendingIntent.getActivity(c, 7003, li, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE)); }
+            } catch (Exception ignored) {}
+        }
         nm.notify(id, b.build());
         if (speak && body != null && body.length() > 0) {
             final PendingResult pr = goAsync();
