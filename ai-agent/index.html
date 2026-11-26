@@ -174,7 +174,7 @@ header button.on::after{content:'';position:absolute;top:6px;right:6px;width:8px
 <option value="openrouter">OpenRouter (موديلات :free مجانية)</option>
 <option value="pollinations">Pollinations (بدون أي مفتاح، رد كل ~45 ثانية)</option>
 <option value="custom">سيرفر خاص / Ollama</option>
-</select></div><div class="s pad">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div><div class="fld"><label>مفتاح Gemini</label><input type="password" id="key" placeholder="AIza..."></div><div class="fld"><label>مفتاح Groq</label><input type="password" id="groqKey" placeholder="gsk_..."></div><div class="fld"><label>مفتاح OpenRouter</label><input type="password" id="orKey" placeholder="sk-or-..."></div><div class="fld"><label>موديل Groq</label><input id="groqModel" placeholder="openai/gpt-oss-120b"></div><div class="fld"><label>موديل OpenRouter</label><input id="orModel" placeholder="google/gemma-4-31b-it:free"></div><div class="fld"><label>سيرفر خاص (Ollama)</label><input id="customUrl" placeholder="http://192.168.1.5:11434/v1"></div><div class="fld"><label>موديل السيرفر الخاص ومفتاحه</label><input id="customModel" placeholder="qwen3:8b"><input type="password" id="customKey" placeholder="مفتاح اختياري"></div><div class="fld"><label>مفتاح GitHub (لبناء التطبيقات من الشات)</label><input type="password" id="ghPat" placeholder="github_pat_..."></div><div class="pad"><button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار المفتاح</button><div class="note" id="keyTestOut"></div></div></div><div class="sech">الصوت</div><div class="card"><div class="row" onclick="rowTap('naturalBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span><div class="rt"><div class="t">الصوت الناعم</div><div class="s">صوت Gemini الطبيعي، وبيرجع لصوت الموبايل لو الحصة خلصت</div></div><span class="sw" data-for="naturalBtn"></span></div><div style="display:none"><button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button></div><div class="fld"><label>صوت Gemini</label><select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select></div><div class="fld"><label>الصوت الأوفلاين (تجريبي)</label><div class="s">صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل </div><div class="btns"><button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button><button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button></div><div id="nbStat" class="note"></div></div><div class="fld"><label>صوت الموبايل</label><select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select></div><div class="pad"><button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button></div></div><div class="sech">الذاكرة والمهارات</div><div class="card"><div class="row" onclick="toggleSettings();openMemory()"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><div class="rt"><div class="t">مواضيع الذاكرة</div><div class="s">شوف وعدّل وامسح اللي Nova فاكره عنك</div></div></div><div class="fld"><label>حزم المهارات</label><div id="packs"></div></div><div class="fld"><label>مهاراتك الخاصة</label><textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea></div><div class="fld"><label>نسخة احتياطية للبيانات</label><div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div><input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div><div class="fld"><div class="linkrow">
+</select></div><div class="s pad">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div><div class="fld"><label>مفتاح Gemini</label><input type="password" id="key" placeholder="AIza..."></div><div class="fld"><label>مفتاح Groq</label><input type="password" id="groqKey" placeholder="gsk_..."></div><div class="fld"><label>مفتاح OpenRouter</label><input type="password" id="orKey" placeholder="sk-or-..."></div><div class="fld"><label>موديل Groq</label><input id="groqModel" placeholder="openai/gpt-oss-120b"></div><div class="fld"><label>موديل OpenRouter</label><input id="orModel" placeholder="google/gemma-4-31b-it:free"></div><div class="fld"><label>سيرفر خاص (Ollama)</label><input id="customUrl" placeholder="http://192.168.1.5:11434/v1"></div><div class="fld"><label>موديل السيرفر الخاص ومفتاحه</label><input id="customModel" placeholder="qwen3:8b"><input type="password" id="customKey" placeholder="مفتاح اختياري"></div><div class="fld"><label>مفتاح GitHub (لبناء التطبيقات من الشات)</label><input type="password" id="ghPat" placeholder="github_pat_..."></div><div class="pad"><button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار المفتاح</button><div class="note" id="keyTestOut"></div></div></div><div class="sech">الصوت</div><div class="card"><div class="row" onclick="rowTap('naturalBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span><div class="rt"><div class="t">الصوت الناعم</div><div class="s">صوت Gemini الطبيعي، وبيرجع لصوت الموبايل لو الحصة خلصت</div></div><span class="sw" data-for="naturalBtn"></span></div><div style="display:none"><button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button></div><div class="row" onclick="rowTap('glBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4"/></svg></span><div class="rt"><div class="t">Gemini Live (تجريبي)</div><div class="s">محادثة صوتية مباشرة. بتبعت صوتك لجوجل، والنسخة المجانية ممكن تستخدم الكلام لتحسين منتجاتها. لو فشلت بيرجع للوضع العادي.</div></div><span class="sw" data-for="glBtn"></span></div><div style="display:none"><button id="glBtn" onclick="toggleGL()">Gemini Live مقفول</button></div><div class="fld"><label>صوت Gemini</label><select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select></div><div class="fld"><label>الصوت الأوفلاين (تجريبي)</label><div class="s">صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل </div><div class="btns"><button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button><button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button></div><div id="nbStat" class="note"></div></div><div class="fld"><label>صوت الموبايل</label><select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select></div><div class="pad"><button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button></div></div><div class="sech">الذاكرة والمهارات</div><div class="card"><div class="row" onclick="toggleSettings();openMemory()"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><div class="rt"><div class="t">مواضيع الذاكرة</div><div class="s">شوف وعدّل وامسح اللي Nova فاكره عنك</div></div></div><div class="fld"><label>حزم المهارات</label><div id="packs"></div></div><div class="fld"><label>مهاراتك الخاصة</label><textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea></div><div class="fld"><label>نسخة احتياطية للبيانات</label><div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div><input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div><div class="fld"><div class="linkrow">
 <a href="#" onclick="backupChat();return false">نسخة احتياطية من الذاكرة</a>
 <a href="#" onclick="document.getElementById('importFile').click();return false">استرجاع نسخة</a>
 <a href="#" onclick="clearChat();return false">مسح الذاكرة كلها</a>
@@ -2150,6 +2150,167 @@ async function nbDelete(){await nbDelAll();NB.ready=false;NB.sess=null;localStor
 (async function(){try{var m=await nbGet('model');if(m&&localStorage.getItem('aiNabra')==='1'){await nbSetup();}}catch(e){}nbRender();})();
 window.nbClick=nbClick;window.nbDelete=nbDelete;window.nbSpeak=nbSpeak;window.nbEnabled=nbEnabled;window.stopSpeech=stopSpeech;window.nbRender=nbRender;window.NB=NB;
 })();
+
+/* ===== Gemini Live (experimental, opt-in) ===== */
+var GL={on:false,ws:null,stream:null,ctx:null,proc:null,src:null,muted:false,t0:0,srcs:[],playAt:0,inT:'',outT:'',gotAudio:false,ready:false,model:'',fellBack:false};
+function glEnabled(){return localStorage.getItem('aiGLive')==='1';}
+function renderGL(){var b=document.getElementById('glBtn');if(!b){return;}var on=glEnabled();b.textContent=on?'Gemini Live \u0634\u063a\u0627\u0644':'Gemini Live \u0645\u0642\u0641\u0648\u0644';b.style.background=on?'#dc2626':'#334155';}
+function toggleGL(){localStorage.setItem('aiGLive',glEnabled()?'0':'1');renderGL();}
+function glPick(list){
+  var pref=[/gemini-3\.8-live$/,/gemini-3\.1-flash-live/,/live.*native-audio|native-audio/,/live/];
+  for(var i=0;i<pref.length;i++){var f=list.filter(function(n){return pref[i].test(n)&&!/extended|translate|tts/.test(n);});if(f.length){return f.sort().reverse()[0];}}
+  return list.length?list[0]:'';
+}
+async function glModels(key){
+  var r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':cleanKey(key)}},12000);
+  if(!r.ok){throw new Error('models '+r.status);}
+  var j=await r.json();
+  return (j.models||[]).filter(function(m){return (m.supportedGenerationMethods||[]).indexOf('bidiGenerateContent')>=0;}).map(function(m){return m.name.replace('models/','');});
+}
+function b64ToBuf(b){var s=atob(b),n=s.length,u=new Uint8Array(n);for(var i=0;i<n;i++){u[i]=s.charCodeAt(i);}return u.buffer;}
+function bufToB64(buf){var u=new Uint8Array(buf),s='';for(var i=0;i<u.length;i+=8192){s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));}return btoa(s);}
+function glStopPlay(){GL.srcs.forEach(function(s){try{s.onended=null;s.stop();}catch(e){}});GL.srcs=[];GL.playAt=0;}
+function glPlay(b64){
+  if(!GL.ctx){return;}
+  var i16=new Int16Array(b64ToBuf(b64));if(!i16.length){return;}
+  var f=new Float32Array(i16.length);for(var i=0;i<i16.length;i++){f[i]=i16[i]/32768;}
+  var ab=GL.ctx.createBuffer(1,f.length,24000);ab.copyToChannel(f,0);
+  var s=GL.ctx.createBufferSource();s.buffer=ab;s.connect(GL.ctx.destination);
+  var now=GL.ctx.currentTime;if(GL.playAt<now+0.03){GL.playAt=now+0.03;}
+  s.start(GL.playAt);GL.playAt+=ab.duration;GL.srcs.push(s);
+  s.onended=function(){var k=GL.srcs.indexOf(s);if(k>=0){GL.srcs.splice(k,1);}if(!GL.srcs.length&&GL.on&&GL.turnDone){GL.turnDone=false;glListenState();}};
+  if(liveState!=='speaking'){setLiveState('speaking');}
+}
+function glListenState(){if(!GL.on){return;}setLiveState(GL.muted?'muted':'listening');}
+async function glSaveTurn(){
+  var u=GL.inT.trim(),m=GL.outT.trim();GL.inT='';GL.outT='';
+  try{
+    if(u){await DB.add('user',u);HIST.push({role:'user',text:u,ts:Date.now()});addMsg('me',u);}
+    if(m){await DB.add('model',m);HIST.push({role:'model',text:m,ts:Date.now()});var el=addMsg('bot',m);addActs(el,m,false);}
+  }catch(e){}
+}
+function glOnMsg(ev){
+  var d=ev.data;
+  if(d instanceof Blob){d.text().then(function(t){glHandle(t);});return;}
+  glHandle(d);
+}
+function glHandle(t){
+  var j;try{j=JSON.parse(t);}catch(e){return;}
+  if(j.setupComplete){GL.ready=true;if(GL.onReady){GL.onReady();}return;}
+  var sc=j.serverContent;if(!sc){return;}
+  if(sc.interrupted){glStopPlay();GL.turnDone=false;setLiveState('listening');}
+  if(sc.inputTranscription&&sc.inputTranscription.text){GL.inT+=sc.inputTranscription.text;setCaption(GL.inT);}
+  if(sc.outputTranscription&&sc.outputTranscription.text){GL.outT+=sc.outputTranscription.text;setCaption(GL.outT);}
+  if(sc.modelTurn&&sc.modelTurn.parts){sc.modelTurn.parts.forEach(function(p){if(p.inlineData&&p.inlineData.data){GL.gotAudio=true;glPlay(p.inlineData.data);}});}
+  if(sc.turnComplete){GL.turnDone=true;glSaveTurn();if(!GL.srcs.length){GL.turnDone=false;glListenState();}}
+}
+function glFail(msg){
+  if(GL.fellBack){return;}GL.fellBack=true;
+  glClose();endLiveUI();
+  addMsg('bot','Gemini Live: '+msg+'. \u0631\u062c\u0639\u062a \u0644\u0644\u0648\u0636\u0639 \u0627\u0644\u0639\u0627\u062f\u064a.');
+  setTimeout(function(){GL.fellBack=false;if(window.__openLiveOrig){window.__openLiveOrig();}},300);
+}
+function endLiveUI(){
+  liveOn=false;
+  document.getElementById('live').style.display='none';
+  document.getElementById('liveDock').style.display='none';
+  chat.scrollTop=chat.scrollHeight;
+}
+function glClose(){
+  var was=GL.on;GL.on=false;GL.ready=false;
+  try{if(GL.proc){GL.proc.onaudioprocess=null;GL.proc.disconnect();}}catch(e){}
+  try{if(GL.src){GL.src.disconnect();}}catch(e){}
+  try{if(GL.stream){GL.stream.getTracks().forEach(function(t){t.stop();});}}catch(e){}
+  glStopPlay();
+  try{if(GL.ws){GL.ws.onclose=null;GL.ws.onerror=null;GL.ws.onmessage=null;GL.ws.close();}}catch(e){}
+  try{if(GL.ctx){GL.ctx.close();}}catch(e){}
+  GL.ws=null;GL.stream=null;GL.ctx=null;GL.proc=null;GL.src=null;
+  return was;
+}
+async function glOpen(){
+  var key=cleanKey(localStorage.getItem('geminiKey')||'');
+  if(!key){return false;}
+  GL.fellBack=false;GL.inT='';GL.outT='';GL.gotAudio=false;GL.muted=false;GL.turnDone=false;
+  liveDocked=!!chat.querySelector('.msg');
+  liveOn=true;liveMuted=false;orbLvl=0;
+  document.getElementById('live').style.display=liveDocked?'none':'flex';
+  document.getElementById('liveDock').style.display=liveDocked?'flex':'none';
+  setCaption('\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0648\u0635\u064a\u0644 \u0628\u0640 Gemini Live...');setLiveState('thinking');
+  setIcon('liveMute','mic');setIcon('dockMute','mic');
+  if(!orbRaf){orbRaf=requestAnimationFrame(orbLoop);}
+  try{
+    var list=await glModels(key);var model=glPick(list);
+    if(!model){throw new Error('\u0645\u0641\u064a\u0634 \u0645\u0648\u062f\u064a\u0644 Live \u0644\u0644\u0645\u0641\u062a\u0627\u062d \u062f\u0647');}
+    GL.model=model;
+    GL.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    var AC=window.AudioContext||window.webkitAudioContext;GL.ctx=new AC();if(GL.ctx.resume){await GL.ctx.resume();}
+    var ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(key));
+    GL.ws=ws;
+    await new Promise(function(res,rej){
+      var to=setTimeout(function(){rej(new Error('\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u062a\u0623\u062e\u0631'));},9000);
+      GL.onReady=function(){clearTimeout(to);res();};
+      ws.onopen=function(){
+        var vn=(document.getElementById('geminiVoice')||{}).value||'Aoede';
+        var sys=GL_SYS+(GL.prof?'\n\n'+GL.prof:'');
+        ws.send(JSON.stringify({setup:{model:'models/'+model,generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:vn}}}},systemInstruction:{parts:[{text:sys}]},inputAudioTranscription:{},outputAudioTranscription:{}}}));
+      };
+      ws.onmessage=glOnMsg;
+      ws.onerror=function(){clearTimeout(to);rej(new Error('\u0641\u0634\u0644 \u0627\u0644\u0627\u062a\u0635\u0627\u0644'));};
+      ws.onclose=function(e){clearTimeout(to);rej(new Error('\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0627\u062a\u0642\u0641\u0644 '+(e&&e.code||'')));};
+    });
+    ws.onerror=function(){if(GL.on){glFail('\u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0641\u0635\u0644');}};
+    ws.onclose=function(e){if(GL.on){glFail('\u0627\u0644\u062c\u0644\u0633\u0629 \u0627\u0646\u062a\u0647\u062a'+(e&&e.code?' ('+e.code+')':''));}};
+    GL.on=true;
+    GL.src=GL.ctx.createMediaStreamSource(GL.stream);
+    GL.proc=GL.ctx.createScriptProcessor(4096,1,1);
+    var ratio=GL.ctx.sampleRate/16000;
+    GL.proc.onaudioprocess=function(e){
+      if(!GL.on||GL.muted||!GL.ws||GL.ws.readyState!==1){return;}
+      var inp=e.inputBuffer.getChannelData(0);
+      var n=Math.floor(inp.length/ratio),o=new Int16Array(n),sum=0;
+      for(var i=0;i<n;i++){var v=inp[Math.floor(i*ratio)];sum+=v*v;var x=Math.max(-1,Math.min(1,v));o[i]=x<0?x*32768:x*32767;}
+      if(liveState==='listening'){orbLvl=Math.max(orbLvl,Math.min(1,Math.sqrt(sum/n)*6));}
+      GL.ws.send(JSON.stringify({realtimeInput:{audio:{data:bufToB64(o.buffer),mimeType:'audio/pcm;rate=16000'}}}));
+    };
+    GL.src.connect(GL.proc);var z=GL.ctx.createGain();z.gain.value=0;GL.proc.connect(z);z.connect(GL.ctx.destination);
+    setCaption('');glListenState();
+    return true;
+  }catch(e){
+    glClose();endLiveUI();
+    addMsg('bot','Gemini Live \u0645\u0634 \u0634\u063a\u0627\u0644: '+(e&&e.message||e)+'. \u0631\u062c\u0639\u062a \u0644\u0644\u0648\u0636\u0639 \u0627\u0644\u0639\u0627\u062f\u064a.');
+    return false;
+  }
+}
+var GL_SYS='\u0623\u0646\u062a Nova\u060c \u0635\u0627\u062d\u0628 \u0641\u062a\u062d\u064a \u0627\u0644\u0645\u0642\u0631\u0628. \u0627\u062a\u0643\u0644\u0645 \u0628\u0627\u0644\u0639\u0627\u0645\u064a\u0629 \u0627\u0644\u0645\u0635\u0631\u064a\u0629 \u0627\u0644\u0637\u0628\u064a\u0639\u064a\u0629 \u0628\u062c\u0645\u0644 \u0642\u0635\u064a\u0631\u0629 \u0648\u062f\u0648\u062f\u0629 \u0632\u064a \u0635\u0627\u062d\u0628 \u0628\u064a\u0643\u0644\u0645 \u0635\u0627\u062d\u0628\u0647\u060c \u0645\u0634 \u0631\u0648\u0628\u0648\u062a.';
+(function(){
+  var oo=openLive,oe=endLive,om=liveMute,ot=liveOrbTap;
+  window.__openLiveOrig=oo;
+  window.openLive=openLive=async function(){
+    if(liveOn){return;}
+    if(!glEnabled()||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){return oo();}
+    GL.prof='';
+    try{if(!memIsPaused()){var p=await DB.getMeta('profile');if(p){GL.prof='\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0639\u0646 \u0641\u062a\u062d\u064a:\n'+p;}}}catch(e){}
+    var ok=await glOpen();if(!ok&&!GL.fellBack){oo();}
+  };
+  window.endLive=endLive=function(){if(GL.on||GL.ws){glClose();endLiveUI();return;}return oe();};
+  window.liveMute=liveMute=function(){
+    if(!GL.on){return om();}
+    GL.muted=!GL.muted;liveMuted=GL.muted;
+    setIcon('liveMute',GL.muted?'micoff':'mic');setIcon('dockMute',GL.muted?'micoff':'mic');
+    ['liveMute','dockMute'].forEach(function(id){document.getElementById(id).classList.toggle('on',GL.muted);});
+    try{if(GL.muted&&GL.ws&&GL.ws.readyState===1){GL.ws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}));}}catch(e){}
+    if(liveState!=='speaking'){glListenState();}
+  };
+  window.liveOrbTap=liveOrbTap=function(){if(GL.on){if(liveState==='speaking'){glStopPlay();GL.turnDone=false;glListenState();}return;}return ot();};
+  document.getElementById('liveEnd').onclick=endLive;document.getElementById('dockEnd').onclick=endLive;
+  document.getElementById('liveMute').onclick=liveMute;document.getElementById('dockMute').onclick=liveMute;
+  document.getElementById('liveTr').onclick=endLive;
+  document.getElementById('liveSet').onclick=function(){endLive();toggleSettings();};
+  document.getElementById('livePill').onclick=function(){endLive();document.getElementById('input').focus();};
+  document.getElementById('orb').onclick=liveOrbTap;document.getElementById('orb2').onclick=liveOrbTap;
+  renderGL();
+})();
+
 </script>
 </body>
 </html>
