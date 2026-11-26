@@ -799,7 +799,69 @@ function oaiTools(){
   return TOOLS[0].function_declarations.map(function(f){return {type:'function',function:{name:f.name,description:f.description,parameters:f.parameters}};});
 }
 var spokeThisReply=false;
+var sq=[],sqBuf='',sqActive=false,sqSpeaking=false,sqDone=false,sqStarted=false,tmSend=0,tmChunk=0,tmDisp=0,tmAudio=0;
+function sqReset(){sq=[];sqBuf='';sqActive=false;sqSpeaking=false;sqDone=false;sqStarted=false;}
+function sqBegin(){if(sqActive){return;}sq=[];sqBuf='';sqActive=true;sqSpeaking=false;sqDone=false;sqStarted=false;}
+function sqPump(){
+  if(!sq.length){return;}
+  var t=sq.splice(0).join(' ');sqSpeaking=true;
+  if(!sqStarted){sqStarted=true;spokeThisReply=true;tmDisp=Date.now();dbg();}
+  speakReply(t);
+}
+function sqPush(s){sq.push(s);if(!sqSpeaking){sqPump();}}
+function sqFeed(txt){
+  sqBuf+=txt;
+  var re=/[.!?\u061F\u2026\n]+(?=\s)/g,m,cut=-1;
+  while((m=re.exec(sqBuf))){var e=m.index+m[0].length;if(e>=14){cut=e;break;}}
+  if(cut>0){var s=sqBuf.slice(0,cut).trim();sqBuf=sqBuf.slice(cut);if(s){sqPush(s);sqFeed('');}}
+}
+function sqFinish(){
+  if(!sqActive){return;}
+  var rest=sqBuf.trim();sqBuf='';if(rest){sq.push(rest);}
+  sqDone=true;
+  if(!sqSpeaking){
+    if(sq.length){sqPump();}
+    else if(sqStarted){sqActive=false;if(window.__onSpeakDone){window.__onSpeakDone();}}
+    else{sqActive=false;}
+  }
+}
+window.__onSpeakStart=function(){if(!tmAudio){tmAudio=Date.now();dbg();}};
+async function readSSE(r){
+  var rd=r.body.getReader(),dec=new TextDecoder(),buf='',parts=[],got=false;
+  sqBegin();
+  try{
+    for(;;){
+      var x=await rd.read();if(x.done){break;}
+      buf+=dec.decode(x.value,{stream:true});
+      var idx;
+      while((idx=buf.indexOf('\n'))>=0){
+        var line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);
+        if(line.indexOf('data:')!==0){continue;}
+        var js=line.slice(5).trim();if(!js||js==='[DONE]'){continue;}
+        var ev;try{ev=JSON.parse(js);}catch(e){continue;}
+        var ps=(ev.candidates&&ev.candidates[0]&&ev.candidates[0].content&&ev.candidates[0].content.parts)||[];
+        for(var pi=0;pi<ps.length;pi++){
+          var p=ps[pi];
+          if(p.functionCall){got=true;parts.push(p);}
+          else if(p.text){
+            got=true;
+            if(!tmChunk){tmChunk=Date.now();dbg();}
+            var last=parts[parts.length-1];
+            if(last&&last.text!==undefined&&!last.functionCall){last.text+=p.text;}else{parts.push({text:p.text});}
+            sqFeed(p.text);
+          }
+        }
+      }
+    }
+  }catch(e){if(!got){throw e;}}
+  if(!got){throw new Error('empty stream');}
+  return {parts:parts};
+}
 async function chatGemini(sys,msgs,key){
+  try{return await chatGeminiInner(sys,msgs,key);}
+  finally{sqFinish();}
+}
+async function chatGeminiInner(sys,msgs,key){
   key=cleanKey(key);
   if(!modelsChecked){
     modelsChecked=true;
@@ -814,10 +876,10 @@ async function chatGemini(sys,msgs,key){
   var reply='';
   try{
   for(var round=0;round<5;round++){
-    var r=null,tx='';
+    var r=null,tx='',sres=null;
     for(var mi=0;mi<GMODELS.length;mi++){
       try{
-        r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+':generateContent',{
+        r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+(liveOn?':streamGenerateContent?alt=sse':':generateContent'),{
           method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
           body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:{maxOutputTokens:liveOn?400:1500}})
         },liveOn?6000:25000);
@@ -826,15 +888,17 @@ async function chatGemini(sys,msgs,key){
         if(fe&&fe.name==='AbortError'&&mi<GMODELS.length-1){addStep('⏱️ '+GMODELS[gmIdx]+' اتأخر، بجرب غيره');gmIdx=(gmIdx+1)%GMODELS.length;continue;}
         return {ok:false,err:'network '+(fe&&fe.name==='AbortError'?'انتهت المهلة':fe.message)};
       }
-      if(r.ok){try{localStorage.setItem(liveOn?'aiGoodLive':'aiGoodChat',GMODELS[gmIdx]);}catch(e){}break;}
+      if(r.ok){
+        if(liveOn){try{sres=await readSSE(r);}catch(se){if(mi<GMODELS.length-1){addStep('stream '+GMODELS[gmIdx]+' '+((se&&se.message)||'')+', بجرب غيره');gmIdx=(gmIdx+1)%GMODELS.length;continue;}return {ok:false,err:'stream '+((se&&se.message)||se)};}}
+        try{localStorage.setItem(liveOn?'aiGoodLive':'aiGoodChat',GMODELS[gmIdx]);}catch(e){}break;}
       tx=await r.text();
       if(spokeThisReply){return {ok:true,reply:reply};}
       if(/^(404|429|500|502|503|504)$/.test(String(r.status))||(r.status===400&&/model/i.test(tx))){gmIdx=(gmIdx+1)%GMODELS.length;if(mi<GMODELS.length-1){addStep('🔁 '+GMODELS[(gmIdx+GMODELS.length-1)%GMODELS.length]+': '+gerr(r.status,tx)+' | بجرب '+GMODELS[gmIdx]);continue;}}
       break;
     }
     if(!r.ok){return {ok:false,err:'Gemini '+gerr(r.status,tx)};}
-    var j=await r.json();
-    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    var parts;
+    if(sres){parts=sres.parts;}else{var j=await r.json();parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];}
     var calls=parts.filter(function(p){return p.functionCall;});
     var txt=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
     if(txt){reply=txt;}
@@ -919,7 +983,7 @@ function toggleNatural(){
   if(!naturalOn&&window.Android&&Android.stopSpeaking){stopSpeech();}
 }
 var speakWatch=null,nbSkip=false;
-window.stopSpeech=function(){if(window.Android&&Android.stopSpeaking){Android.stopSpeaking();}};
+window.stopSpeech=function(){sqReset();if(window.Android&&Android.stopSpeaking){Android.stopSpeaking();}};
 function speakReply(text){
   ttsOn=true;clearTimeout(ttsT);ttsT=setTimeout(function(){ttsOn=false;},90000);
   if(!window.Android){return;}
@@ -986,7 +1050,7 @@ function wakeResume(ms){
 }
 window.__onRms=function(v){if(liveOn&&liveState==='listening'){var t=Math.max(0,Math.min(1,(v+1)/9));if(t>orbLvl){orbLvl=t;}}};
 var livePT=null,dbgOn=localStorage.getItem('aiDebug')==='1',dbgErr='-',dbgRs=0;
-function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.display=(dbgOn&&(liveOn||wakeOn))?'block':'none';d.textContent='state='+(liveOn?liveState:(wakeOn?(ttsOn?'wake-speaking':busy?'wake-thinking':listening?'wake-listening':'wake-gap'):'idle'))+' err='+dbgErr+' restarts='+dbgRs+' model='+(GMODELS[gmIdx]||'-');}
+function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.display=(dbgOn&&(liveOn||wakeOn))?'block':'none';d.textContent='state='+(liveOn?liveState:(wakeOn?(ttsOn?'wake-speaking':busy?'wake-thinking':listening?'wake-listening':'wake-gap'):'idle'))+' err='+dbgErr+' restarts='+dbgRs+' model='+(GMODELS[gmIdx]||'-')+(tmSend?(' | chunk='+(tmChunk?(tmChunk-tmSend)+'ms':'-')+' say='+(tmDisp?(tmDisp-tmSend)+'ms':'-')+' audio='+(tmAudio?(tmAudio-tmSend)+'ms':'-')):'');}
 function toggleDbg(){dbgOn=!dbgOn;localStorage.setItem('aiDebug',dbgOn?'1':'0');var b=document.getElementById('dbgBtn');if(b){b.textContent=dbgOn?'إخفاء سطر التشخيص':'إظهار سطر التشخيص';}dbg();}
 window.__onPartial=function(t){
   if(liveOn&&liveState==='listening'){
@@ -1037,7 +1101,7 @@ window.__onVoiceError=function(code){
   }
   else{setMic(false);addMsg('bot','مسمعتش كويس، حاول تاني.');}
 };
-window.__onSpeakDone=function(){ttsOn=false;clearTimeout(speakWatch);if(liveOn){if(liveState==='speaking'){setTimeout(function(){if(liveOn&&liveState==='speaking'){liveListen();}},500);}return;}if(wakeOn){wakeResume(400);}};
+window.__onSpeakDone=function(){ttsOn=false;clearTimeout(speakWatch);if(sqActive){sqSpeaking=false;if(sq.length){sqPump();return;}if(!sqDone){return;}sqActive=false;}if(liveOn){if(liveState==='speaking'){setTimeout(function(){if(liveOn&&liveState==='speaking'){liveListen();}},500);}return;}if(wakeOn){wakeResume(400);}};
 renderWake();
 if(wakeOn){setTimeout(function(){if(wakeOn)startListening();},1000);}
 
@@ -1420,7 +1484,7 @@ async function send(){
     if(summary){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
     if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
     var baseMsgs=HIST.filter(function(m){return m.role!=='day';});
-    var reply=null,lastErr='';spokeThisReply=false;if(window.Android&&Android.stopSpeaking){try{stopSpeech();}catch(e){}}
+    var reply=null,lastErr='';spokeThisReply=false;sqReset();tmSend=Date.now();tmChunk=0;tmDisp=0;tmAudio=0;if(window.Android&&Android.stopSpeaking){try{stopSpeech();}catch(e){}}
     for(var pi=0;pi<order.length;pi++){
       var pv=order[pi];
       currentProv=pv;
@@ -1987,7 +2051,7 @@ async function nbSpeak(text){
       var a=await nbSynth(chunks[c],speed);
       if(my!==NB.gen){return;}
       lastEnd=nbPlay(a);
-      if(!started){started=true;clearTimeout(speakWatch);}
+      if(!started){started=true;clearTimeout(speakWatch);if(window.__onSpeakStart){window.__onSpeakStart();}}
       await new Promise(function(r){setTimeout(r,0);});
     }
   }
@@ -1996,6 +2060,7 @@ async function nbSpeak(text){
   setTimeout(function(){if(my===NB.gen&&window.__onSpeakDone){window.__onSpeakDone();}},wait);
 }
 function stopSpeech(){
+  if(window.sqReset){sqReset();}
   NB.gen++;
   NB.srcs.slice().forEach(function(s){try{s.stop();}catch(e){}});NB.srcs=[];NB.endT=0;
   if(window.Android&&Android.stopSpeaking){Android.stopSpeaking();}
