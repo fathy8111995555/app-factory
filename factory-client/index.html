@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="app-allow-remote" content="true">
+<title>صانع التطبيقات</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;padding:20px;margin:0;max-width:520px;margin:auto}
+h2{margin:0 0 4px}
+.sub{color:#94a3b8;font-size:13px;margin-bottom:16px}
+label{display:block;margin:14px 0 6px;color:#94a3b8;font-size:14px}
+input[type=text],input[type=password]{width:100%;padding:12px;border:1px solid #334155;border-radius:10px;background:#1e293b;color:#e2e8f0;font-size:15px;box-sizing:border-box}
+button{display:block;width:100%;padding:14px;margin:14px 0 0;border:0;border-radius:12px;background:#059669;color:#fff;font-size:16px}
+button.sec{background:#334155}
+#log{background:#1e293b;border-radius:10px;padding:12px;margin-top:16px;font-size:13px;white-space:pre-wrap;display:none}
+a{color:#38bdf8}
+.note{color:#94a3b8;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<h2>صانع التطبيقات</h2>
+<div class="sub">اختار ملف HTML، والمصنع على GitHub يبنيلك APK</div>
+
+<label>مفتاح GitHub (PAT)</label>
+<input type="password" id="token" placeholder="github_pat_...">
+<button class="sec" onclick="saveToken()">حفظ المفتاح</button>
+<div class="note">بيتخزن على موبايلك بس. اعمله من GitHub: Settings - Developer settings - Personal access tokens - Fine-grained - اختار مستودع app-factory بس - صلاحيات Contents: Read and write و Actions: Read and write.</div>
+
+<label>ملف التطبيق (HTML)</label>
+<input type="text" id="fileName" readonly placeholder="اختار ملف..." onclick="document.getElementById('fileInput').click()" style="cursor:pointer">
+<input type="file" id="fileInput" accept=".html,.htm" style="display:none">
+
+<label>أيقونة التطبيق (اختياري)</label>
+<input type="text" id="iconName" readonly placeholder="اختار صورة..." onclick="document.getElementById('iconInput').click()" style="cursor:pointer">
+<input type="file" id="iconInput" accept="image/*" style="display:none">
+<div class="note">لو مااخترتش، بيفضل آخر أيقونة مستخدمة.</div>
+
+<label>اسم التطبيق</label>
+<input type="text" id="appName" placeholder="تطبيقي">
+
+<label>اسم الحزمة (Package name)</label>
+<input type="text" id="pkg" placeholder="com.fathyoman.myapp" style="direction:ltr;text-align:left">
+<div class="note">نفس اسم الحزمة = تحديث فوق التطبيق القديم. اسم جديد = تطبيق منفصل.</div>
+
+<button id="buildBtn" onclick="startBuild()">ابني APK</button>
+<div id="log"></div>
+
+<script>
+var OWNER='fathyoman', REPO='app-factory', API='https://api.github.com';
+var fileInput=document.getElementById('fileInput');
+fileInput.addEventListener('change',function(){
+  if(fileInput.files[0]){
+    document.getElementById('fileName').value=fileInput.files[0].name;
+    if(!document.getElementById('appName').value){document.getElementById('appName').value=fileInput.files[0].name.replace(/\.[^.]+$/,'');}
+  }
+});
+document.getElementById('iconInput').addEventListener('change',function(){
+  var f=document.getElementById('iconInput').files[0];
+  if(f){document.getElementById('iconName').value=f.name;}
+});
+var saved=localStorage.getItem('ghToken');
+if(saved){document.getElementById('token').value=saved;}
+function saveToken(){
+  var t=document.getElementById('token').value.trim();
+  if(!t){alert('اكتب المفتاح الأول');return;}
+  localStorage.setItem('ghToken',t);
+  log('المفتاح اتحفظ على الجهاز.');
+}
+function log(m){
+  var l=document.getElementById('log');
+  l.style.display='block';
+  l.textContent+=m+'\n';
+  l.scrollTop=l.scrollHeight;
+}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function b64encode(buf){
+  var u=new Uint8Array(buf),s='',i;
+  for(i=0;i<u.length;i+=8192){s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));}
+  return btoa(s);
+}
+async function gh(path,opts){
+  var t=localStorage.getItem('ghToken')||'';
+  opts=opts||{};
+  opts.headers=Object.assign({'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},opts.headers||{});
+  var r=await fetch(API+path,opts);
+  if(!r.ok){var tx=await r.text();throw new Error('GitHub '+r.status+': '+tx.slice(0,150));}
+  var ct=r.headers.get('content-type')||'';
+  return ct.indexOf('json')>=0?r.json():r.arrayBuffer();
+}
+var building=false;
+async function startBuild(){
+  if(building){return;}
+  var t=localStorage.getItem('ghToken');
+  if(!t){alert('احفظ مفتاح GitHub الأول');return;}
+  if(!fileInput.files[0]){alert('اختار ملف HTML الأول');return;}
+  var appName=document.getElementById('appName').value.trim()||'My App';
+  var pkg=document.getElementById('pkg').value.trim()||('com.fathyoman.app'+Date.now().toString().slice(-6));
+  if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(pkg)){alert('اسم الحزمة غير صحيح (مثال: com.fathyoman.myapp)');return;}
+  building=true;
+  document.getElementById('buildBtn').textContent='جاري البناء...';
+  document.getElementById('log').textContent='';
+  try{
+    log('1/4 بيقرأ الملف...');
+    var buf=await fileInput.files[0].arrayBuffer();
+    var b64=b64encode(buf);
+    var sha;
+    try{var cur=await gh('/repos/'+OWNER+'/'+REPO+'/contents/app-content/index.html');sha=cur.sha;}catch(e){}
+    log('2/4 بيرفع الملف على GitHub...');
+    await gh('/repos/'+OWNER+'/'+REPO+'/contents/app-content/index.html',{method:'PUT',body:JSON.stringify({message:'build: '+appName,content:b64,sha:sha})});
+    var iconFile=document.getElementById('iconInput').files[0];
+    if(iconFile){
+      log('بيظبط الأيقونة...');
+      var ib64=await new Promise(function(res,rej){
+        var img=new Image();
+        img.onload=function(){
+          var c=document.createElement('canvas');c.width=c.height=512;
+          var x=c.getContext('2d');
+          var s2=Math.min(img.width,img.height);
+          x.drawImage(img,(img.width-s2)/2,(img.height-s2)/2,s2,s2,0,0,512,512);
+          res(c.toDataURL('image/png').split(',')[1]);
+        };
+        img.onerror=function(){rej(new Error('الصورة مش سليمة'));};
+        img.src=URL.createObjectURL(iconFile);
+      });
+      var isha;
+      try{var icur=await gh('/repos/'+OWNER+'/'+REPO+'/contents/app-content/icon.png');isha=icur.sha;}catch(e){}
+      await gh('/repos/'+OWNER+'/'+REPO+'/contents/app-content/icon.png',{method:'PUT',body:JSON.stringify({message:'icon: '+appName,content:ib64,sha:isha})});
+    }
+    var t0=new Date(Date.now()-20000).toISOString();
+    await gh('/repos/'+OWNER+'/'+REPO+'/actions/workflows/build.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{app_name:appName,package_name:pkg}})});
+    log('3/4 المصنع بيبني... (دقيقة لثلاث دقايق)');
+    var run=null;
+    for(var i=0;i<40;i++){
+      await sleep(15000);
+      var runs=await gh('/repos/'+OWNER+'/'+REPO+'/actions/workflows/build.yml/runs?per_page=5');
+      var cands=runs.workflow_runs.filter(function(x){return x.created_at>=t0;});
+      var mine=cands.find(function(x){return x.event==='workflow_dispatch';})||cands[0];
+      if(mine&&mine.status==='completed'){run=mine;break;}
+      log('... لسه بيبني ('+(i+1)+')');
+    }
+    if(!run){throw new Error('البناء خد وقت طويل - بص على صفحة Actions');}
+    if(run.conclusion!=='success'){throw new Error('البناء فشل: '+run.html_url);}
+    log('4/4 بينزل الـ APK...');
+    var arts=await gh('/repos/'+OWNER+'/'+REPO+'/actions/runs/'+run.id+'/artifacts');
+    var apk=arts.artifacts.find(function(a){return a.name.indexOf('apk')>=0;})||arts.artifacts[0];
+    if(!apk){throw new Error('مفيش artifact في البناء');}
+    var zip=await gh('/repos/'+OWNER+'/'+REPO+'/actions/artifacts/'+apk.id+'/zip');
+    var zb64=b64encode(zip);
+    if(window.Android&&Android.saveBlob){
+      Android.saveBlob(zb64,'application/zip');
+      log('تم! ملف الـ APK (مضغوط zip) في التنزيلات. فك الضغط وثبته.');
+    }else{
+      log('البناء نجح لكن الحفظ المباشر مش متاح هنا. نزله من: '+run.html_url);
+    }
+    log('رابط البناء: '+run.html_url);
+  }catch(e){
+    log('خطأ: '+e.message);
+  }
+  building=false;
+  document.getElementById('buildBtn').textContent='ابني APK';
+}
+</script>
+</body>
+</html>
