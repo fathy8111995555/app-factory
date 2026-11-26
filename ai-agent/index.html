@@ -96,7 +96,7 @@ header button.on::after{content:'';position:absolute;top:6px;right:6px;width:8px
 </style>
 </head>
 <body>
-<header><button id="menu" onclick="openDrawer()" style="background:none;border:0"></button><b>Nova</b><span><button id="wakeTop" onclick="toggleWake()" aria-label="keep mic on" style="background:none;border:0"></button><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0"></button><button id="gear" onclick="toggleSettings()" style="background:none;border:0"></button></span></header>
+<header><button id="menu" onclick="openDrawer()" style="background:none;border:0"></button><b>Nova</b><span><button id="voiceBtn" onclick="toggleVoice()" style="background:none;border:0"></button><button id="gear" onclick="toggleSettings()" style="background:none;border:0"></button></span></header>
 <div id="settings">
 <div class="note">مزود الذكاء الاصطناعي:</div>
 <select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
@@ -153,9 +153,7 @@ header button.on::after{content:'';position:absolute;top:6px;right:6px;width:8px
 <div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div>
 <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
 <button onclick="speakReply('أهلا يا فتحي، أنا نوفا. لو سامعني يبقى الصوت شغال.')" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">🔊 اختبار الصوت</button>
-<div class="note">نداء Nova بالصوت:</div>
-<button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
-<div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
+<button id="wakeBtn" style="display:none"></button>
 <div class="note">صوت Nova الناعم:</div>
 <button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button>
 <div class="note">بيقرأ الردود بصوت أنثوي طبيعي عن طريق الإنترنت: لو فيه مفتاح Gemini بيستخدم صوت Gemini الطبيعي (الحصة المجانية محدودة في اليوم)، ولو خلصت أو مفيش مفتاح بيستخدم الصوت الناعم المجاني، ولو النت فصل بيرجع لصوت الموبايل. بيشتغل مع 🔊 ومع وضع النداء.</div>
@@ -956,9 +954,10 @@ function loadDeviceVoices(){
     dv.value=localStorage.getItem('aiDeviceVoice')||'';
   }catch(e){}
 }
-var wakeOn=localStorage.getItem('aiWake')==='1';
+localStorage.setItem('aiWake','0');var wakeOn=false;
 var wakeFallback=null;
 function renderWake(){
+  return;
   var wt=document.getElementById('wakeTop');if(wt){wt.classList.toggle('on',wakeOn);}
   var b=document.getElementById('wakeBtn');
   b.textContent=wakeOn?'إيقاف نداء Nova':'تشغيل نداء Nova';
@@ -967,6 +966,7 @@ function renderWake(){
 var ttsOn=false,ttsT=null;
 function startListening(){if(window.Android&&Android.startVoiceInput&&!listening){Android.startVoiceInput();if(wakeOn){listening=true;var b=document.getElementById('micBtn');if(b&&!b.classList.contains('on')){setMic(true);}}else{setMic(true);}}}
 function toggleWake(){
+  wakeOn=false;return;
   if(liveOn){addStep('اقفل المحادثة الصوتية الأول عشان تشغل وضع النداء.');return;}
   wakeOn=!wakeOn;localStorage.setItem('aiWake',wakeOn?'1':'0');renderWake();
   if(wakeOn){
@@ -1563,7 +1563,7 @@ function endLive(){
   document.getElementById('livePill').onclick=function(){endLive();document.getElementById('input').focus();};
   document.getElementById('orb').onclick=liveOrbTap;document.getElementById('orb2').onclick=liveOrbTap;
 })();
-setIcon('wakeTop','ear');renderWake();
+renderWake();
 (function(){var b=document.getElementById('dbgBtn');if(b){b.textContent=dbgOn?'إخفاء سطر التشخيص':'إظهار سطر التشخيص';}})();
 </script>
 <script>
