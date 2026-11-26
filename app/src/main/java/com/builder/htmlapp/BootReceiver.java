@@ -10,6 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
             if (p.getBoolean("adhkar", false)) {
                 MainActivity.scheduleAdhkarAlarms(c, p.getInt("adhkar_m", 360), p.getInt("adhkar_e", 1020));
             }
+            if (p.getBoolean("quicktalk", false)) { MainActivity.postQuickTalk(c); }
             if (p.getBoolean("morning", false)) {
                 MainActivity.scheduleMorningAlarm(c, p.getInt("morning_min", 450));
             }
