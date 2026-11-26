@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private static final int WEB_PERMISSION_REQUEST = 1003;
     private static final int GEO_PERMISSION_REQUEST = 1004;
     private android.webkit.PermissionRequest pendingPermissionRequest;
+    private android.webkit.GeolocationPermissions.Callback pendingGeoCallback;
+    private String pendingGeoOrigin;
     private volatile boolean remoteContentSeen;
     private volatile boolean allowRemote;
     private String[] pendingNotification;
@@ -127,6 +129,7 @@ public class MainActivity extends Activity {
                 }
                 if (!needed.isEmpty()) {
                     pendingPermissionRequest = request;
+                    showToast("Allow camera/mic to run the test");
                     requestPermissions(needed.toArray(new String[0]), WEB_PERMISSION_REQUEST);
                     return;
                 }
@@ -136,10 +139,14 @@ public class MainActivity extends Activity {
                 boolean local = origin != null && origin.startsWith("file://") && isTrustedCaller();
                 boolean granted = Build.VERSION.SDK_INT < 23
                     || checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") == android.content.pm.PackageManager.PERMISSION_GRANTED;
-                callback.invoke(origin, local && granted, false);
                 if (local && !granted && Build.VERSION.SDK_INT >= 23) {
+                    pendingGeoCallback = callback;
+                    pendingGeoOrigin = origin;
+                    showToast("Allow location, then it will load");
                     requestPermissions(new String[]{"android.permission.ACCESS_FINE_LOCATION"}, GEO_PERMISSION_REQUEST);
+                    return;
                 }
+                callback.invoke(origin, local && granted, false);
             }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileCallback != null) { fileCallback.onReceiveValue(null); }
@@ -297,9 +304,15 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void keepScreenOn(boolean on) {
                 if (!isTrustedCaller()) { return; }
                 final boolean f = on;
-                w.post(new Runnable() { public void run() {
+                runOnUiThread(new Runnable() { public void run() {
+                    if (f) {
+                        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
                     w.setKeepScreenOn(f);
                 }});
+                showToast(f ? "Screen will stay on" : "Keep screen on off");
             }
             @JavascriptInterface public void setFullscreen(boolean on) {
                 if (!isTrustedCaller()) { return; }
@@ -430,15 +443,24 @@ public class MainActivity extends Activity {
             pendingNotification = null;
             return;
         }
+        if (requestCode == GEO_PERMISSION_REQUEST && pendingGeoCallback != null) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            pendingGeoCallback.invoke(pendingGeoOrigin, ok, false);
+            pendingGeoCallback = null;
+            pendingGeoOrigin = null;
+            showToast(ok ? "Location allowed" : "Location denied - the page cannot get your position");
+            return;
+        }
         if (requestCode == WEB_PERMISSION_REQUEST && pendingPermissionRequest != null) {
             boolean all = grantResults.length > 0;
             for (int r : grantResults) { if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) { all = false; } }
             if (all) { pendingPermissionRequest.grant(pendingPermissionRequest.getResources()); }
             else { pendingPermissionRequest.deny(); }
             pendingPermissionRequest = null;
-        } else {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+            showToast(all ? "Camera/mic allowed" : "Camera/mic denied - the page cannot use them");
+            return;
         }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_REQUEST) {
