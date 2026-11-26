@@ -907,7 +907,7 @@ function speakReply(text){
   if(Android.speak){Android.speak(text);}
 }
 renderNatural();
-var GVOICES=[['Achernar','ناعمة'],['Aoede','منعشة'],['Leda','شابة'],['Callirrhoe','هادية'],['Autonoe','مشرقة'],['Despina','سلسة'],['Erinome','واضحة'],['Laomedeia','مرحة'],['Kore','ثابتة'],['Zephyr','خفيفة']];
+var GVOICES=[['Achernar','ناعمة'],['Sulafat','دافية'],['Vindemiatrix','لطيفة'],['Achird','ودودة'],['Aoede','منعشة'],['Leda','شابة'],['Callirrhoe','هادية'],['Autonoe','مشرقة'],['Despina','سلسة'],['Erinome','واضحة'],['Laomedeia','مرحة'],['Kore','ثابتة'],['Zephyr','خفيفة']];
 (function(){
   var gv=document.getElementById('geminiVoice');
   GVOICES.forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[0]+' ('+v[1]+')';gv.appendChild(o);});
