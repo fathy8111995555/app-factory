@@ -66,6 +66,10 @@ header b{font-size:17px}
 <div class="note">صوت Nova الناعم:</div>
 <button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button>
 <div class="note">بيقرأ الردود بصوت أنثوي طبيعي عن طريق الإنترنت: لو فيه مفتاح Gemini بيستخدم صوت Gemini الطبيعي (الحصة المجانية محدودة في اليوم)، ولو خلصت أو مفيش مفتاح بيستخدم الصوت الناعم المجاني، ولو النت فصل بيرجع لصوت الموبايل. بيشتغل مع 🔊 ومع وضع النداء.</div>
+<div class="note">اختار صوت Gemini:</div>
+<select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select>
+<div class="note">اختار صوت الموبايل (بيشتغل لما الصوت الناعم مقفول أو النت فاصل):</div>
+<select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select>
 <div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
 <div id="packs"></div>
 <div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
@@ -132,7 +136,7 @@ var summary='';
 var sumCount=0;
 var ready=false;
 
-function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();renderGuard();}
+function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';updateStats();renderGuard();if(s.style.display==='block'){loadDeviceVoices();}}
 function guardOn(){return !!(window.Android&&Android.guardStatus&&Android.guardStatus()==='on');}
 function renderGuard(){
   var b=document.getElementById('guardBtn');if(!b){return;}
@@ -636,11 +640,32 @@ function toggleNatural(){
 function speakReply(text){
   if(!window.Android){return;}
   var gk=localStorage.getItem('geminiKey')||'';
-  if(naturalOn&&gk&&Android.speakGemini){Android.speakGemini(text,gk);return;}
+  if(naturalOn&&gk&&Android.speakGemini){Android.speakGemini(text,gk,localStorage.getItem('aiGeminiVoice')||'Achernar');return;}
   if(naturalOn&&Android.speakNatural){Android.speakNatural(text);return;}
   if(Android.speak){Android.speak(text);}
 }
 renderNatural();
+var GVOICES=[['Achernar','ناعمة'],['Aoede','منعشة'],['Leda','شابة'],['Callirrhoe','هادية'],['Autonoe','مشرقة'],['Despina','سلسة'],['Erinome','واضحة'],['Laomedeia','مرحة'],['Kore','ثابتة'],['Zephyr','خفيفة']];
+(function(){
+  var gv=document.getElementById('geminiVoice');
+  GVOICES.forEach(function(v){var o=document.createElement('option');o.value=v[0];o.textContent=v[0]+' ('+v[1]+')';gv.appendChild(o);});
+  gv.value=localStorage.getItem('aiGeminiVoice')||'Achernar';
+  gv.onchange=function(){localStorage.setItem('aiGeminiVoice',gv.value);};
+  document.getElementById('deviceVoice').onchange=function(){
+    var v=this.value;localStorage.setItem('aiDeviceVoice',v);
+    if(window.Android&&Android.setTtsVoice){Android.setTtsVoice(v);}
+  };
+})();
+function loadDeviceVoices(){
+  var dv=document.getElementById('deviceVoice');
+  if(dv.options.length>1){return;}
+  if(!window.Android||!Android.listArabicVoices){var o=document.createElement('option');o.textContent='(متاح بعد تحديث التطبيق وفتح الإعدادات تاني)';o.disabled=true;dv.appendChild(o);return;}
+  try{
+    var names=JSON.parse(Android.listArabicVoices()||'[]');
+    names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;dv.appendChild(o);});
+    dv.value=localStorage.getItem('aiDeviceVoice')||'';
+  }catch(e){}
+}
 var wakeOn=localStorage.getItem('aiWake')==='1';
 var wakeFallback=null;
 function renderWake(){
