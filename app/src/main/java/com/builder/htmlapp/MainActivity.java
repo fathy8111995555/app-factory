@@ -33,6 +33,8 @@ public class MainActivity extends Activity {
     private android.webkit.PermissionRequest pendingPermissionRequest;
     private volatile boolean remoteContentSeen;
     private volatile boolean allowRemote;
+    private String[] pendingNotification;
+    private volatile String currentUrl;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -86,6 +88,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                currentUrl = url;
                 if (url != null && url.startsWith("file:///android_asset/")) {
                     remoteContentSeen = false;
                     allowRemote = false;
@@ -187,15 +190,15 @@ public class MainActivity extends Activity {
             }
             @JavascriptInterface public void notify(String title, String body) {
                 if (!isTrustedCaller()) { return; }
-                ensureNotificationPermission();
-                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                if (Build.VERSION.SDK_INT >= 26) {
-                    NotificationChannel ch = new NotificationChannel("app", "App notifications", NotificationManager.IMPORTANCE_DEFAULT);
-                    nm.createNotificationChannel(ch);
+                if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    pendingNotification = new String[]{title, body};
+                    ensureNotificationPermission();
+                    showToast("Allow notifications, it will appear right after");
+                    return;
                 }
-                Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(MainActivity.this, "app") : new Notification.Builder(MainActivity.this);
-                b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true);
-                nm.notify((int) System.currentTimeMillis(), b.build());
+                postNotification(title, body);
+                showToast("Notification posted");
             }
             @JavascriptInterface public void saveBlob(String base64, String mimeType) {
                 if (!isTrustedCaller()) { return; }
@@ -327,6 +330,21 @@ public class MainActivity extends Activity {
         setContentView(w);
         addContentView(splashView, new android.view.ViewGroup.LayoutParams(-1, -1));
     }
+    private void postNotification(String title, String body) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel("alerts", "App alerts", NotificationManager.IMPORTANCE_HIGH);
+            nm.createNotificationChannel(ch);
+        }
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(MainActivity.this, "alerts") : new Notification.Builder(MainActivity.this);
+        b.setContentTitle(title).setContentText(body).setSmallIcon(android.R.drawable.ic_dialog_info).setAutoCancel(true);
+        nm.notify((int) System.currentTimeMillis(), b.build());
+    }
+    private void showToast(final String message) {
+        runOnUiThread(new Runnable() { public void run() {
+            Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+        }});
+    }
     private void ensureNotificationPermission() {
         if (Build.VERSION.SDK_INT >= 33
             && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -336,8 +354,7 @@ public class MainActivity extends Activity {
         }
     }
     private boolean isLocalPage() {
-        if (w == null) { return false; }
-        String u = w.getUrl();
+        String u = currentUrl;
         return u != null && u.startsWith("file:///android_asset/");
     }
     private boolean isTrustedCaller() {
@@ -393,6 +410,16 @@ public class MainActivity extends Activity {
         }
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == PERMISSION_REQUEST && pendingNotification != null) {
+            if (grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                postNotification(pendingNotification[0], pendingNotification[1]);
+                showToast("Notification posted");
+            } else {
+                showToast("Notifications are blocked - enable them in app settings");
+            }
+            pendingNotification = null;
+            return;
+        }
         if (requestCode == WEB_PERMISSION_REQUEST && pendingPermissionRequest != null) {
             boolean all = grantResults.length > 0;
             for (int r : grantResults) { if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) { all = false; } }
