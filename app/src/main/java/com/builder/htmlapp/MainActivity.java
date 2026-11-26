@@ -241,6 +241,35 @@ public class MainActivity extends Activity {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { showLock(); }});
             }
+            @JavascriptInterface public int appVersion() {
+                if (!isTrustedCaller()) { return 0; }
+                try {
+                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    long vc = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+                    return (int) vc;
+                } catch (Exception e) { return 0; }
+            }
+            @JavascriptInterface public void copyText(String text) {
+                if (!isTrustedCaller()) { return; }
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("text", text));
+                    showToast("Copied");
+                }
+            }
+            @JavascriptInterface public void setStatusBarColor(String color) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    final int c = android.graphics.Color.parseColor(color);
+                    runOnUiThread(new Runnable() { public void run() {
+                        getWindow().setStatusBarColor(c);
+                    }});
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void exitApp() {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() { finish(); }});
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
