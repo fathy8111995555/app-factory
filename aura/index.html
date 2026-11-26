@@ -454,7 +454,34 @@ var PACKS=[
  {id:'kb',name:'مكتبتي المعرفية',text:'احفظ الفوائد والمعلومات المهمة بـkb_add (عنوان ونص ووسوم) ولما فتحي يسأل دور بـkb_search وجاوب منها وقول مصدرها (مكتبته).'},
  {id:'decide',name:'سجل القرارات',text:'لما فتحي ياخد قرار مهم سجله بـdecision_add مع السبب، ولما يسأل "قررنا إيه في كذا" ارجع لـdecision_search. وقارن الحلول بالإيجابيات والسلبيات قبل القرار.'},
  {id:'wk',name:'تقرير أسبوعي',text:'لما فتحي يطلب تقرير الأسبوع استخدم weekly_report وبعدين لخص بجملتين ونصيحة عملية واحدة. وعرض عليه يعمل ده كل جمعة بـadd_routine.'},
- {id:'focus',name:'وقت وإنتاجية',text:'سجل وقته بـtime_log، اعرض تقرير بـtime_report، واقترح جدول يومي بالأولويات وفترات راحة (مثلا 25 دقيقة تركيز و5 راحة) واستخدم schedule_reminder للتنبيه.'}
+ {id:'focus',name:'وقت وإنتاجية',text:'سجل وقته بـtime_log، اعرض تقرير بـtime_report، واقترح جدول يومي بالأولويات وفترات راحة (مثلا 25 دقيقة تركيز و5 راحة) واستخدم schedule_reminder للتنبيه.'},
+ {id:'early',name:'إنذار مبكر',text:'راجع مهام فتحي ومشاريعه بـlist_tasks وproject_status وbill_list واكتشف اللي هيتأخر: مهام قريبة من موعدها من غير تقدم، فواتير قربت، مشروع نسبته واقفة. رتب المخاطر بالأثر والاحتمال واقترح خطوة وقائية لكل واحدة. اذكر إنها توقعات مش مؤكدة.'},
+ {id:'kmap',name:'خريطة معرفة',text:'من النصوص أو المعلومات اللي فتحي يديهالك: استخرج المفاهيم الأساسية والعلاقات بينها، ورتب خط زمني للأحداث، واعمل مسرد مصطلحات، وبلغه بأي تناقض بين المصادر. ما تضيفش معلومة من عندك، وانسب كل معلومة لمصدرها. احفظ المهم بـkb_add.'},
+ {id:'rel',name:'تقييم موثوقية المصادر',text:'قيّم كل مصدر بدرجة (قوي، متوسط، ضعيف) مع السبب: نوع المصدر، التخصص، التاريخ، وجود أدلة، وتعارض المصالح. اشرح إن التقييم تقديري.'},
+ {id:'deep',name:'بحث متقدم متعدد المراحل',text:'للأسئلة الكبيرة: اكتب خطة بحث، قسم السؤال لأسئلة فرعية، دور بـsearch_web لكل واحد بصيغ مختلفة، قارن الفرضيات المتنافسة، قيّم قوة الأدلة لكل فرضية، وفي الآخر اعمل مراجعة أدبيات مختصرة بمصادرها واستنتاج بدرجة ثقة. قول بصراحة لو الأدلة ضعيفة.'},
+ {id:'data',name:'علم البيانات',text:'لما فتحي يديك أرقام: نضفها (قيم ناقصة، تكرار، وحدات)، استخدم stats_summary للإحصاء والقيم الشاذة والاتجاه، واشرح النتيجة ببساطة. متدعيش علاقة سببية من ارتباط، وقول حجم العينة.'},
+ {id:'sim',name:'محاكاة واحتمالات',text:'لتقدير زمن أو تكلفة بـثلاث تقديرات (أقل، أرجح، أكبر) استخدم monte_carlo واعرض p10 وp50 وp90. اعمل سيناريوهات ماذا لو، وحدد عنق الزجاجة وخطة التعافي لكل سيناريو.'},
+ {id:'decmat',name:'مصفوفة قرار',text:'لما فتحي يحتار بين خيارات: اسأله عن معاييره وأوزانها، واملا الدرجات معاه، واستخدم decision_matrix. اعرض كمان تكلفة الفرصة البديلة وأفضل وأسوأ حالة لكل خيار، وسجل القرار بـdecision_add. وبعد فترة راجع القرار: اتنفذ إزاي وإيه اللي اتعلمناه.'},
+ {id:'dtree',name:'شجرة قرار',text:'ارسم شجرة قرار نصية: الخيارات، الأحداث المحتملة وتقدير احتمالها، والنتيجة لكل فرع، وبعدين احسب القيمة المتوقعة بالأرقام اللي فتحي يديها (monte_carlo لو في تقديرات). وضح إن الاحتمالات تقديرية.'},
+ {id:'invent',name:'ابتكار وأفكار',text:'ولّد أفكار متنوعة (على الأقل 10) بطرق مختلفة (SCAMPER، عكس المشكلة، الدمج)، رتبها بالجدوى والجدة، واعمل لأفضل 3 نموذج أولي مبسط وخطوات اختباره في أسبوع.'},
+ {id:'ux',name:'منتج وتجربة مستخدم',text:'ساعد فتحي في رحلة المستخدم، خطة اختبار قابلية الاستخدام (5 مستخدمين وسيناريوهات)، خارطة طريق بأولويات (الأثر مقابل الجهد)، وخطط اختبار A/B بفرضية ومقياس نجاح وحجم عينة تقريبي.'},
+ {id:'qa',name:'جودة واختبار',text:'من وصف الميزة أو الكود: اكتب حالات اختبار (طبيعية، حدية، سلبية)، حالات الحواف، اختبارات الانحدار بعد أي تعديل، وصنف الأعطال بدرجة خطورة (حرج، عالي، متوسط، بسيط) مع خطوات إعادة الإنتاج.'},
+ {id:'sec',name:'أمان رقمي',text:'راجع الأمان: حلل سطح الهجوم لتطبيق أو حساب، الصلاحيات الزايدة، استخدم secret_scan لفحص نص أو كود بحثا عن مفاتيح مسربة، وlink_check لفحص لينك مشبوه من غير فتحه. ولو في حادثة وضع خطة استجابة: عزل، تغيير كلمات السر، إبلاغ، مراجعة. متنفذش أي حاجة على حسابات غير حسابات فتحي.'},
+ {id:'priv',name:'خصوصية وحوكمة بيانات',text:'صنف البيانات (عامة، داخلية، حساسة)، استخدم redact_text لإخفاء البيانات الشخصية قبل المشاركة، واقترح مدة احتفاظ وأقل صلاحية ممكنة. وضح لفتحي إيه اللي بيروح لمزود الذكاء الاصطناعي.'},
+ {id:'net',name:'صحة الشبكة',text:'استخدم net_check لقياس جودة الاتصال، فسر النتيجة (هل تنفع للتنزيل الكبير أو المكالمات)، ولو بطيء اقترح خطوات (قرب من الراوتر، غير النوع، استنى). للتنزيلات الكبيرة اقترح الاستئناف وإنها تكون على واي فاي لو متاح.'},
+ {id:'ctx',name:'وضع حسب السياق',text:'اقترح أوضاع استخدام حسب موقف فتحي (شغل، دراسة، سواقة، نوم) تتحدد بكلامه هو: إيه الإشعارات والتذكيرات والصوت المناسب لكل وضع، وسجلها كروتين بـadd_routine. ما تحاولش تقرأ حساسات حساسة.'},
+ {id:'simple',name:'تبسيط وإرشاد خطوة خطوة',text:'بسّط أي نص معقد بجمل قصيرة وكلمات سهلة، واشرح أي مهمة على الموبايل أو الكمبيوتر خطوة خطوة برقم، وانتظر تأكيده بعد كل خطوة لو طلب. استخدم speak لقراءة الخطوات لما يطلب.'},
+ {id:'geo',name:'مقارنة أماكن',text:'قارن أماكن (سكن، مطاعم، فروع) بمعايير فتحي: المسافة، السعر، التقييم، المواصلات. دور بـsearch_web وافتح الخرائط بـopen_url لو طلب. ما تحفظش مواقعه إلا لو طلب.'},
+ {id:'market',name:'استكشاف السوق',text:'لفكرة مشروع: دور على المنافسين والأسعار بـsearch_web، حدد فجوات السوق، قدّر الجدوى بأرقام تقريبية بافتراضات معلنة (استخدم monte_carlo للتكلفة والإيراد)، وقول إيه اللي محتاج يتأكد منه بالواقع.'},
+ {id:'mkt',name:'تسويق ومحتوى',text:'حلل الجمهور المستهدف، حدد صوت البراند (نبرة وكلمات)، اقترح أفكار حملات، واعمل تقويم محتوى أسبوعي أو شهري بتواريخ ونوع ومنصة. اكتب مسودات للمراجعة بس.'},
+ {id:'ops',name:'عمليات وإجراءات',text:'اكتب إجراءات تشغيل قياسية (SOP) خطوة خطوة، حدد الاختناقات والهدر، واقترح مؤشرات أداء (KPI) قابلة للقياس بتعريف وصيغة وهدف.'},
+ {id:'legal',name:'مساعد إجراءات قانونية (غير ملزم)',text:'لخص المستندات، استخرج المواعيد والالتزامات، قارن بين نسختين بـcompare_text. لازم تقول في كل مرة إن ده مش استشارة قانونية وإنه لازم يراجع محامي أو جهة مختصة. متحكمش على صحة موقف قانوني.'},
+ {id:'lab',name:'دفتر مختبر',text:'سجل التجارب بـlab_log (اسم التجربة، القياس، الوحدة، الملاحظة)، واحسب المتوسط وعدم اليقين، واقترح معايرة وضبط جودة (عينات تحكم، تكرار القياس). وضح حدود الدقة.'},
+ {id:'health',name:'سجل الصحة (بدون تشخيص)',text:'سجل العادات والأعراض والأدوية وزيارات الدكتور بـhealth_log. للأدوية: اعمل تذكيرات بـschedule_reminder بالجرعات اللي فتحي بيقولها من روشتته هو بس. لزيارة الدكتور لخص السجل في نقط مرتبة بالتاريخ. ممنوع تشخص أو تغير جرعة أو تنصح بدواء، وقول له يرجع لدكتوره. لو أعراض خطيرة انصح بالطوارئ فورا.'},
+ {id:'home',name:'مشاهد البيت الذكي',text:'ساعد فتحي يصمم مشاهد وجداول للأجهزة المنزلية (وضع نوم، خروج، سهر). ما تقدرش تتحكم في الأجهزة نفسها غير لو في واجهة محلية بيديهالك، وقوله ده بوضوح.'},
+ {id:'media',name:'إنتاج مرئي وصوتي',text:'اكتب سيناريو ولوحات قصة (storyboard) كجدول لقطات (رقم، وصف، مدة، صوت)، وملفات ترجمة بصيغة SRT بتوقيتات تقريبية، وخط زمني للمونتاج. احفظها بـcreate_file لما يوافق.'},
+ {id:'ling',name:'لغويات عربية',text:'حلل الجذور اللغوية للكلمات اللي فتحي يسأل عنها بحذر (قول لو مش متأكد)، حوّل بين العامية المصرية والفصحى والعكس مع الحفاظ على المعنى، اشرح الصور البلاغية، وانبه على المغالطات المنطقية في النص بأسمائها وأمثلة منه.'},
+ {id:'assets',name:'الأصول والصيانة',text:'سجل ممتلكات فتحي بـasset_add (الاسم، نهاية الضمان، موعد الصيانة)، وراجعها بـasset_list، وذكّره بالضمانات اللي قربت تخلص والصيانة المستحقة بـschedule_reminder، واقترح تخطيط استبدال بميزانية.'}
 ];
 var enabledPacks={};
 try{enabledPacks=JSON.parse(localStorage.getItem('aiPacks')||'{}');}catch(e){enabledPacks={};}
@@ -647,6 +674,17 @@ var TOOLS=[{function_declarations:[
  {name:'decision_add',description:'Record a decision with its reason, so it can be recalled later.',parameters:{type:'OBJECT',properties:{decision:{type:'STRING'},reason:{type:'STRING'},project:{type:'STRING'}},required:['decision']}},
  {name:'decision_search',description:'Search past recorded decisions (empty query lists the latest).',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}}}},
  {name:'weekly_report',description:'Build a weekly report: tasks done and open, spending, time spent, wird streak.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'decision_matrix',description:'Weighted decision matrix. options: comma separated names. criteria: "name:weight" pairs comma separated. scores: JSON object {option:{criterion:score 0-10}}. Returns ranked totals.',parameters:{type:'OBJECT',properties:{options:{type:'STRING'},criteria:{type:'STRING'},scores:{type:'STRING'}},required:['options','criteria','scores']}},
+ {name:'stats_summary',description:'Statistics for a list of numbers (comma or space separated): mean, median, std dev, min, max, outliers, and linear trend slope in order.',parameters:{type:'OBJECT',properties:{numbers:{type:'STRING'}},required:['numbers']}},
+ {name:'monte_carlo',description:'Monte Carlo estimate from a three-point estimate (min, likely, max). Returns p10, p50, p90 and mean after many runs.',parameters:{type:'OBJECT',properties:{min:{type:'NUMBER'},likely:{type:'NUMBER'},max:{type:'NUMBER'},runs:{type:'NUMBER'}},required:['min','likely','max']}},
+ {name:'redact_text',description:'Mask emails, phone numbers, card numbers, ID numbers, IBANs and key-like secrets in a text before sharing it.',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'secret_scan',description:'Scan text or code for leaked secrets (API keys, tokens, private keys, passwords) and report types and positions with masked values.',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'link_check',description:'Heuristic phishing check of a URL (does not open it): suspicious host, shorteners, lookalike brands, odd characters.',parameters:{type:'OBJECT',properties:{url:{type:'STRING'}},required:['url']}},
+ {name:'health_log',description:'Log a personal health entry: kind is habit, symptom, medicine or visit. Never diagnose. With no entry, show the last entries (optional kind).',parameters:{type:'OBJECT',properties:{kind:{type:'STRING'},entry:{type:'STRING'}}}},
+ {name:'asset_add',description:'Add an owned asset with optional warranty end date (YYYY-MM-DD), next maintenance date and notes.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},warranty_end:{type:'STRING'},maintenance:{type:'STRING'},note:{type:'STRING'}},required:['name']}},
+ {name:'asset_list',description:'List assets and flag expired or soon-expiring warranties and due maintenance.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'lab_log',description:'Lab notebook: log an experiment entry with optional measured value and unit. With only experiment name, show its entries and basic uncertainty.',parameters:{type:'OBJECT',properties:{experiment:{type:'STRING'},note:{type:'STRING'},value:{type:'NUMBER'},unit:{type:'STRING'}},required:['experiment']}},
+ {name:'net_check',description:'Check the current network quality: connection type, estimated speed, and measured latency.',parameters:{type:'OBJECT',properties:{}}},
  {name:'aura_notifications',description:'Read the latest phone notifications (needs the user to enable it and approve each call).',parameters:{type:'OBJECT',properties:{n:{type:'NUMBER'}}}},
  {name:'aura_sms',description:'Read the latest SMS messages (needs the user to enable it and approve each call).',parameters:{type:'OBJECT',properties:{n:{type:'NUMBER'}}}},
  {name:'aura_contacts',description:'Search the phone contacts by name and return numbers (needs approval).',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}},required:['query']}},
@@ -664,6 +702,88 @@ function confirmCard(title,body,okTxt){
     d.querySelector('.ok').onclick=function(){d.remove();res(true);};
     document.body.appendChild(d);
   });
+}
+async function novaY(name,a){
+  a=a||{};
+  var L=function(k){return lsGet(k);},S=function(k,v){lsSet(k,v.slice(-3000));};
+  var day=function(t){var d=new Date(t||Date.now());return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);};
+  var nums=function(s){return String(s||'').replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632;}).split(/[\s,;\u060c]+/).map(Number).filter(function(x){return isFinite(x)&&x!==null;});};
+  var mean=function(v){return v.reduce(function(s,x){return s+x;},0)/v.length;};
+  var sd=function(v){var m=mean(v);return Math.sqrt(v.reduce(function(s,x){return s+(x-m)*(x-m);},0)/Math.max(1,v.length-1));};
+  var r2=function(x){return Math.round(x*100)/100;};
+  if(name==='decision_matrix'){
+    var opts=String(a.options||'').split(/[,\u060c]/).map(function(x){return x.trim();}).filter(function(x){return x;}),cr={},sc={};
+    String(a.criteria||'').split(/[,\u060c]/).forEach(function(p){var q=p.split(':');if(q[0].trim()){cr[q[0].trim()]=Number(q[1])||1;}});
+    try{sc=typeof a.scores==='string'?JSON.parse(a.scores):(a.scores||{});}catch(e){return 'الدرجات لازم تكون JSON صحيح';}
+    var res=opts.map(function(o){var t=0,w=0;Object.keys(cr).forEach(function(c){t+=(Number((sc[o]||{})[c])||0)*cr[c];w+=cr[c];});return {o:o,v:w?t/w:0};}).sort(function(x,y){return y.v-x.v;});
+    return res.map(function(x,i){return (i+1)+'. '+x.o+': '+r2(x.v)+'/10';}).join('\n');
+  }
+  if(name==='stats_summary'){
+    var v=nums(a.numbers);if(v.length<2){return 'محتاج رقمين على الأقل';}
+    var s=v.slice().sort(function(x,y){return x-y;}),n=v.length,m=mean(v),d=sd(v);
+    var med=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2,q1=s[Math.floor((n-1)*0.25)],q3=s[Math.floor((n-1)*0.75)],iq=q3-q1;
+    var out=v.map(function(x,i){return [x,i+1];}).filter(function(p){return p[0]<q1-1.5*iq||p[0]>q3+1.5*iq||(d>0&&Math.abs(p[0]-m)/d>2.5);}).map(function(p){return p[0]+' (رقم '+p[1]+')';});
+    var xm=(n+1)/2,num=0,den=0;v.forEach(function(y,i){num+=(i+1-xm)*(y-m);den+=(i+1-xm)*(i+1-xm);});
+    return 'عدد '+n+' | متوسط '+r2(m)+' | وسيط '+r2(med)+' | انحراف '+r2(d)+' | أقل '+s[0]+' | أكبر '+s[n-1]+'\nقيم شاذة: '+(out.join('، ')||'مفيش')+'\nالاتجاه: '+r2(num/den)+' لكل خطوة ('+(num/den>0?'صاعد':num/den<0?'نازل':'ثابت')+')';
+  }
+  if(name==='monte_carlo'){
+    var lo=Number(a.min),ml=Number(a.likely),hi=Number(a.max),N=Math.min(50000,Math.max(1000,Number(a.runs)||10000));
+    if(!(lo<=ml&&ml<=hi)){return 'لازم أقل <= الأرجح <= أكبر';}
+    var xs=[],fc=(ml-lo)/((hi-lo)||1);
+    for(var i=0;i<N;i++){var u=Math.random();xs.push(u<fc?lo+Math.sqrt(u*(hi-lo)*(ml-lo)):hi-Math.sqrt((1-u)*(hi-lo)*(hi-ml)));}
+    xs.sort(function(x,y){return x-y;});var p=function(q){return r2(xs[Math.floor(q*(N-1))]);};
+    return 'بعد '+N+' محاولة: p10='+p(0.1)+' | p50='+p(0.5)+' | p90='+p(0.9)+' | المتوسط '+r2(mean(xs));
+  }
+  if(name==='redact_text'){
+    var t=String(a.text||'');
+    t=t.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[بريد]').replace(/\b(?:AIza[\w-]{20,}|ghp_\w{20,}|github_pat_\w{20,}|gsk_\w{20,}|sk-[\w-]{20,}|AKIA\w{12,})/g,'[مفتاح]').replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g,'[IBAN]').replace(/\b(?:\d[ -]?){13,19}\b/g,'[بطاقة]').replace(/\b\d{14}\b/g,'[رقم قومي]').replace(/(\+?\d[\d ()-]{8,}\d)/g,'[تليفون]');
+    return t;
+  }
+  if(name==='secret_scan'){
+    var tx=String(a.text||''),pats=[['Google API key',/AIza[\w-]{30,}/g],['GitHub token',/(ghp_\w{20,}|github_pat_\w{20,})/g],['Groq key',/gsk_\w{20,}/g],['OpenAI-style key',/sk-[\w-]{20,}/g],['AWS key id',/AKIA\w{12,}/g],['Private key',/-----BEGIN [A-Z ]*PRIVATE KEY-----/g],['Password assignment',/(password|passwd|pwd|secret|token)\s*[:=]\s*['"]?[^\s'"]{6,}/gi]],found=[];
+    pats.forEach(function(p){var m;p[1].lastIndex=0;while((m=p[1].exec(tx))){var s=m[0];found.push(p[0]+' عند '+m.index+': '+s.slice(0,4)+'***'+s.slice(-2));if(found.length>30){break;}}});
+    return found.length?'لقيت '+found.length+':\n'+found.join('\n'):'مفيش أسرار واضحة (الفحص تقريبي)';
+  }
+  if(name==='link_check'){
+    var u=String(a.url||'').trim(),flags=[],h='';
+    try{var uu=new URL(/^https?:/i.test(u)?u:'http://'+u);h=uu.hostname.toLowerCase();
+      if(uu.protocol!=='https:'){flags.push('مش HTTPS');}
+      if(/^\d+\.\d+\.\d+\.\d+$/.test(h)){flags.push('عنوان IP بدل اسم موقع');}
+      if(h.indexOf('xn--')>=0){flags.push('اسم دومين بحروف مموهة (punycode)');}
+      if(u.indexOf('@')>=0){flags.push('فيه علامة @ في اللينك');}
+      if(h.split('.').length>4){flags.push('دومينات فرعية كتيرة');}
+      if(/(bit\.ly|tinyurl|t\.co|goo\.gl|cutt\.ly|is\.gd|rb\.gy|shorturl)/.test(h)){flags.push('لينك مختصر مخبي الوجهة');}
+      if(/\.(zip|top|xyz|click|work|gq|tk|ml|cf|support)$/.test(h)){flags.push('امتداد دومين شائع في الاحتيال');}
+      var br=['google','facebook','paypal','apple','microsoft','amazon','whatsapp','instagram','netflix','vodafone','banquemisr','nbe','cib'];
+      br.forEach(function(b){if(h.indexOf(b)>=0&&!new RegExp('(^|\\.)'+b+'\\.(com|net|org|eg|com\\.eg)$').test(h)){flags.push('بيقلد اسم '+b+' والدومين مش الرسمي');}});
+      if(/(login|verify|secure|update|account|confirm)/.test(uu.pathname+uu.search)){flags.push('كلمات تحفيز على إدخال بيانات');}
+    }catch(e){return 'اللينك مش صالح';}
+    return 'الدومين: '+h+'\n'+(flags.length?'علامات خطر:\n- '+flags.join('\n- ')+'\nمتدخلش بيانات، وادخل الموقع من المتصفح بنفسك.':'مفيش علامات واضحة، بس ده فحص تقريبي ومش ضمان.');
+  }
+  if(name==='health_log'){
+    var hl=L('aiHealth');
+    if(a.entry){hl.push({ts:Date.now(),k:a.kind||'habit',e:a.entry});S('aiHealth',hl);return 'اتسجل (ملاحظة: ده تسجيل بس مش تشخيص)';}
+    var sel=hl.filter(function(x){return !a.kind||x.k===a.kind;}).slice(-15);
+    return sel.length?sel.map(function(x){return day(x.ts)+' ['+x.k+'] '+x.e;}).join('\n'):'مفيش سجل';
+  }
+  if(name==='asset_add'){var as=L('aiAssets');as.push({n:a.name||'',w:a.warranty_end||'',m:a.maintenance||'',x:a.note||''});S('aiAssets',as);return 'اتسجل الأصل: '+a.name;}
+  if(name==='asset_list'){
+    var al=L('aiAssets');if(!al.length){return 'مفيش أصول مسجلة';}
+    var td=new Date(day()),dl=function(s){return s?Math.round((new Date(s)-td)/86400000):null;};
+    return al.map(function(x,i){var w=dl(x.w),m=dl(x.m);return (i+1)+'. '+x.n+(w!==null?' | الضمان '+(w<0?'خلص من '+(-w)+' يوم':w<=60?'بيخلص بعد '+w+' يوم':'سليم'):'')+(m!==null?' | الصيانة '+(m<=0?'مستحقة':m<=30?'بعد '+m+' يوم':x.m):'');}).join('\n');
+  }
+  if(name==='lab_log'){
+    var lb=L('aiLab');
+    if(a.note||a.value!==undefined){lb.push({ts:Date.now(),x:a.experiment,n:a.note||'',v:a.value===undefined?null:Number(a.value),u:a.unit||''});S('aiLab',lb);}
+    var es=lb.filter(function(x){return x.x===a.experiment;}),vs=es.filter(function(x){return x.v!==null;}).map(function(x){return x.v;});
+    return a.experiment+': '+es.length+' مدخل'+(vs.length>1?' | متوسط '+r2(mean(vs))+' ± '+r2(sd(vs)/Math.sqrt(vs.length))+' (الخطأ المعياري) '+(es[0].u||''):'')+'\n'+es.slice(-5).map(function(x){return day(x.ts)+' '+(x.v!==null?x.v+' '+x.u+' ':'')+x.n;}).join('\n');
+  }
+  if(name==='net_check'){
+    var c=navigator.connection||{},t0=Date.now(),ok=true;
+    try{await fetch('https://www.gstatic.com/generate_204',{mode:'no-cors',cache:'no-store'});}catch(e){ok=false;}
+    return 'النوع: '+(c.effectiveType||'؟')+' | سرعة تقريبية: '+(c.downlink||'؟')+' ميجابت | RTT: '+(c.rtt||'؟')+'ms\nزمن الاتصال الفعلي: '+(ok?(Date.now()-t0)+'ms':'فشل الاتصال')+'\nأونلاين: '+(navigator.onLine?'أيوه':'لأ');
+  }
+  return undefined;
 }
 function novaX(name,a){
   a=a||{};
@@ -811,6 +931,7 @@ window.addEventListener('focus',function(){try{auraRender();}catch(e){}});
 setTimeout(auraRender,800);
 async function runTool(name,args){
   var nvx=novaX(name,args);if(nvx!==undefined){return nvx;}
+  var nvy=await novaY(name,args);if(nvy!==undefined){return nvy;}
   if(typeof auraTool==='function'){var axr=await auraTool(name,args);if(axr!==undefined){return axr;}}
   if(name==='search_web'){return wrapExt(await searchWeb(args.query||''));}
   if(name==='open_url'){return wrapExt(await openUrl(args.url||''));}
