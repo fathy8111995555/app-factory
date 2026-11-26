@@ -72,3 +72,5 @@ third-party HTML you do not trust inside the app, even with these guards.
 - `Android.retryLoad()` / `Android.goHome()` - reload the failed URL / return to the app home. Used by the built-in Arabic error page the wrapper now shows when the main page fails to load (network down, missing asset); you can also call them yourself.
 - `Android.openAppSettings()` - opens this app's system settings page (the right place to send the user when they permanently denied a permission).
 - `Android.shareImage(base64Png, filename)` - saves a PNG to the gallery and opens the share sheet (great for sharing generated cards). Reliable on Android 10+; on older phones without storage permission it shows a "Share failed" toast.
+- `Android.speak(text)` - reads text aloud with the device text-to-speech (Arabic voice preferred, falls back to the device default with a toast if Arabic is not installed). First call takes a second while the voice loads. `Android.stopSpeaking()` stops it.
+- `Android.getNetworkInfo()` - returns JSON like `{"connected":true,"type":"wifi"}` (wifi / cellular / other / none). Handy before big downloads.
