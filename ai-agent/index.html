@@ -73,6 +73,10 @@ header b{font-size:17px}
 <button id="morningBtn" onclick="toggleMorning()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل ملخص الصبح</button>
 </div>
 <div class="note">الإشعار بمنبه نظام (بطارية صفر تقريبا). التطبيق نفسه لازم يتفتح عشان يجيب الطقس ويقراه، ومفيش وصول لتقويمك.</div>
+<div class="note">زرار التكلم السريع: إشعار ثابت، تضغط عليه والتطبيق يفتح ويسمعك علطول (من غير ما التطبيق يفضل يسمع بالبطارية):</div>
+<button id="qtBtn" onclick="toggleQT()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل زرار التكلم السريع</button>
+<div class="note">تنبيه الصلاة بالصوت (قبل الأذان بـ 10 دقايق، بيتجدد كل ما تفتح التطبيق وبيغطي 3 أيام):</div>
+<button id="prayBtn" onclick="togglePray()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه الصلاة</button>
 <div class="note">نداء Nova بالصوت:</div>
 <button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
 <div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
@@ -115,7 +119,7 @@ header b{font-size:17px}
 <div id="inputRow">
 <input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
 <button id="attachBtn" onclick="document.getElementById('attachFile').click()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📎</button>
-<input type="file" id="attachFile" accept="image/*,.txt,.md,.csv,.json,.html,.xml,.js,.css,.py,.log,text/*" style="display:none">
+<input type="file" id="attachFile" accept="image/*,.pdf,application/pdf,.txt,.md,.csv,.json,.html,.xml,.js,.css,.py,.log,text/*" style="display:none">
 <button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
@@ -207,6 +211,14 @@ var PACKS=[
  {id:'awrad',name:'رفيق الأوراد',text:'ساعد فتحي في ورده اليومي: ذكّره بالأذكار المأثورة المعروفة فقط (أذكار الصباح والمساء والتسبيح)، والتزم بالنصوص الصحيحة المشهورة من غير أي اختلاق، واقترح أوقات التذكير.'},
  {id:'translator',name:'مترجم فوري',text:'لما فتحي يقول "ترجم" أو يطلب ترجمة: ترجم الجملة للإنجليزي (أو للعربي لو طلب)، رد بالترجمة بس من غير شرح، واقراها بصوت بأداة speak.'},
  {id:'reader',name:'قارئ المقالات',text:'لما فتحي يبعت لينك أو يقول "اقراهولي": افتح الصفحة بأداة open_url، لخص أهم النقاط في 3 أسطر بالعربي، واقرا الملخص بصوت بأداة speak.'},
+ {id:'quiz',name:'مراجعة وحفظ',text:'لما فتحي يديك آية أو درس أو معلومة يحفظها: قسمها لأجزاء صغيرة، اقراها بصوت واضح بأداة speak، واسأله يعيد عليك، وصحح له من النص اللي هو إداهولك بس. متضيفش آيات أو أحاديث من عندك، ولو مش متأكد قوله يراجع المصحف أو مصدر موثوق.'},
+ {id:'diary',name:'مذكرات صوتية',text:'لما فتحي يقول إنه عايز يسجل مذكراته أو يومه: خليه يتكلم، ورتب كلامه كنص مرتب بتاريخ النهاردة واحفظه بأداة save_note تبدأ بكلمة "مذكرات".'},
+ {id:'pdf',name:'قراءة PDF',text:'لما فتحي يرفق PDF ويقول اقراه: لخصه أو اقرا الجزء اللي طلبه بأداة speak على أجزاء قصيرة. لو النص المستخرج ناقص قوله.'},
+ {id:'tutor',name:'مدرب لغة',text:'اتكلم مع فتحي بالإنجليزي البسيط، صحح أخطاءه بلطف بعد كل رسالة (الصح بين قوسين)، واسأله سؤال يكمل الحوار. استخدم speak لجملتك الإنجليزي.'},
+ {id:'teacher',name:'شخصية: مدرس',text:'اتصرف كمدرس صبور: اشرح بخطوات وأمثلة بسيطة واسأل أسئلة صغيرة للتأكد من الفهم.'},
+ {id:'coder',name:'شخصية: مبرمج',text:'اتصرف كمبرمج خبير: اجابات عملية قصيرة مع كود لما يفيد، وسأل عن التفاصيل الناقصة.'},
+ {id:'coach',name:'شخصية: مدرب',text:'اتصرف كمدرب تحفيزي واقعي: اسأل عن الهدف، قسمه لخطوات صغيرة، وتابع معاه.'},
+ {id:'expense',name:'مصاريفي',text:'لما فتحي يقول صرفت فلوس على حاجة: سجلها بأداة add_expense. ولما يسأل عن مصاريفه استخدم expenses_summary وقول الإجمالي لكل فئة.'},
  {id:'eng',name:'معلم إنجليزي',text:'علّم فتحي الإنجليزي خطوة بخطوة: صحح جمله بلطف، اده 3 كلمات جديدة كل مرة مع مثال، وتمرين قصير.'}
 ];
 var enabledPacks={};
@@ -299,6 +311,10 @@ var TOOLS=[{function_declarations:[
  {name:'stop_music',description:'Stop the currently playing music',parameters:{type:'OBJECT',properties:{}}},
  {name:'morning_summary',description:'Get today date, weather (from the phone location, or Tanta if unavailable) and the saved notes, to give the user a short morning summary',parameters:{type:'OBJECT',properties:{}}},
  {name:'whatsapp_summary',description:'Read the WhatsApp notifications currently showing on the phone (sender and message preview, WhatsApp only) so you can summarize them. Use only when the user asks about his WhatsApp messages. Needs notification access that the user grants once.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'flashlight',description:'Turn the phone flashlight on or off',parameters:{type:'OBJECT',properties:{on:{type:'BOOLEAN'}},required:['on']}},
+ {name:'set_volume',description:'Set the phone media volume to a percent 0-100',parameters:{type:'OBJECT',properties:{percent:{type:'NUMBER'}},required:['percent']}},
+ {name:'add_expense',description:'Record an expense the user spent (amount in EGP unless said otherwise, a category and optional note)',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},category:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
+ {name:'expenses_summary',description:'Summarize recorded expenses for the last N days (default 7), totals per category',parameters:{type:'OBJECT',properties:{days:{type:'NUMBER'}}}},
  {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}}
 ]}];
 async function runTool(name,args){
@@ -312,6 +328,20 @@ async function runTool(name,args){
     var mimes={txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',html:'text/html',xml:'text/xml',js:'text/javascript',css:'text/css',py:'text/x-python'};
     try{Android.saveBlob(btoa(unescape(encodeURIComponent(args.content||''))),mimes[ext]||'text/plain');return 'اتحفظ الملف "'+nm+'" في التنزيلات';}
     catch(e){return 'خطأ في حفظ الملف: '+e.message;}
+  }
+  if(name==='add_expense'){
+    var ex=[];try{ex=JSON.parse(localStorage.getItem('aiExpenses')||'[]');}catch(e){}
+    ex.push({ts:Date.now(),amount:Number(args.amount)||0,cat:args.category||'عام',note:args.note||''});
+    localStorage.setItem('aiExpenses',JSON.stringify(ex.slice(-2000)));
+    return 'اتسجل '+(Number(args.amount)||0)+' ('+(args.category||'عام')+')';
+  }
+  if(name==='expenses_summary'){
+    var ex2=[];try{ex2=JSON.parse(localStorage.getItem('aiExpenses')||'[]');}catch(e){}
+    var days=Number(args.days)||7,since=Date.now()-days*86400000,tot=0,by={};
+    ex2.filter(function(e){return e.ts>=since;}).forEach(function(e){tot+=e.amount;by[e.cat]=(by[e.cat]||0)+e.amount;});
+    var keys=Object.keys(by);
+    if(!keys.length){return 'مفيش مصاريف مسجلة في آخر '+days+' يوم';}
+    return 'آخر '+days+' يوم: الإجمالي '+tot+' | '+keys.map(function(k){return k+': '+by[k];}).join(' | ');
   }
   if(name==='morning_summary'){return await morningInfo();}
   if(!window.Android){return 'الجسر غير متاح';}
@@ -353,6 +383,8 @@ async function runTool(name,args){
       if(!arr.length){return 'مفيش إشعارات واتساب ظاهرة دلوقتي (ممكن تكون اتمسحت أو واتساب مكتم).';}
       return wrapExt(arr.slice(0,40));
     }
+    if(name==='flashlight'){if(!Android.flashlight){return 'محتاج تحديث التطبيق';}var fr=Android.flashlight(!!args.on);return fr==='ok'?'تم':'مقدرتش أتحكم في الفلاش ('+fr+')';}
+    if(name==='set_volume'){if(!Android.setVolume){return 'محتاج تحديث التطبيق';}var vr=Android.setVolume(Math.round(Number(args.percent)||0));return vr==='ok'?'تم':'مقدرتش أضبط الصوت';}
     if(name==='open_app'&&Android.openApp){Android.openApp(args.package_name||'');return 'فتحت التطبيق (لو متسطب)';}
     if(name==='play_music'&&Android.playMusic){var r=Android.playMusic(args.q||'');if(r==='NEED_PERMISSION'){return 'محتاج إذن الوصول للأغاني: فتحي لازم يسمح للتطبيق بالوصول للموسيقى وبعدين جرب تاني';}if(r){return 'شغّلت: '+r;}return 'ملقتش أغنية بالاسم ده على الموبايل';}
     if(name==='stop_music'&&Android.stopMusic){Android.stopMusic();return 'وقفت الأغنية';}
@@ -444,6 +476,10 @@ var STEP_LABELS={
   stop_music:function(){return '⏹️ بيوقف الأغنية';},
   morning_summary:function(){return '☀️ بيجهز ملخص الصبح';},
   whatsapp_summary:function(){return '💬 بيقرا إشعارات واتساب الحالية';},
+  flashlight:function(a){return a.on?'🔦 بيشغل الفلاش':'🔦 بيطفي الفلاش';},
+  set_volume:function(a){return '🔊 بيضبط الصوت '+a.percent+'%';},
+  add_expense:function(a){return '💸 بيسجل مصروف: '+a.amount;},
+  expenses_summary:function(){return '📊 بيحسب المصاريف';},
   build_app:function(a){return '🏗️ بيبني تطبيق جديد: '+(a.name||'');}
 };
 
@@ -808,6 +844,13 @@ document.getElementById('attachFile').addEventListener('change',function(ev){
     };
     img.onerror=function(){addMsg('bot','معرفتش أفتح الصورة دي.');clearAttach();};
     img.src=url;
+  }else if((f.type==='application/pdf')||/\.pdf$/i.test(f.name||'')){
+    c.textContent='📎 بقرا الـ PDF...';c.style.display='block';
+    pdfText(f).then(function(t){
+      if(!t.trim()){addMsg('bot','الـ PDF ده مفيهوش نص قابل للقراءة (ممكن يكون صور ممسوحة).');clearAttach();return;}
+      pendingAttach={name:f.name||'file.pdf',text:t.slice(0,30000),cut:t.length>30000};
+      c.textContent='📎 PDF: '+pendingAttach.name+' (اكتب سؤالك أو دوس إرسال للتلخيص)';
+    }).catch(function(e){addMsg('bot','معرفتش أقرا الـ PDF: محتاج نت عشان أحمل القارئ. ('+(e&&e.message||e)+')');clearAttach();});
   }else{
     var rd=new FileReader();
     rd.onload=function(){
@@ -885,6 +928,64 @@ async function autoMorning(){
 }
 setInterval(autoMorning,30000);
 setTimeout(autoMorning,4000);
+
+
+/* ===== quick talk, prayer alerts, pdf ===== */
+var qtOn=localStorage.getItem('aiQT')==='1';
+function renderQT(){var b=document.getElementById('qtBtn');b.textContent=qtOn?'إيقاف زرار التكلم السريع (شغال)':'تشغيل زرار التكلم السريع';b.style.background=qtOn?'#dc2626':'#334155';}
+function toggleQT(){
+  if(!window.Android||!Android.quickTalk){addMsg('bot','محتاج تحديث التطبيق.');return;}
+  qtOn=!qtOn;localStorage.setItem('aiQT',qtOn?'1':'0');Android.quickTalk(qtOn);renderQT();
+  addMsg('bot',qtOn?'اتفعل. هتلاقي إشعار ثابت اسمه Nova، دوس عليه وتكلم.':'زرار التكلم السريع اتقفل.');
+}
+renderQT();
+window.__quickTalk=function(){if(!listening){try{toggleMic();}catch(e){}}};
+setTimeout(function(){try{if(window.Android&&Android.consumeQuickTalk&&Android.consumeQuickTalk()){window.__quickTalk();}}catch(e){}},2500);
+var prayOn=localStorage.getItem('aiPray')==='1';
+var PNAMES=[['Fajr','الفجر'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']];
+function renderPray(){var b=document.getElementById('prayBtn');b.textContent=prayOn?'إيقاف تنبيه الصلاة (شغال)':'تشغيل تنبيه الصلاة';b.style.background=prayOn?'#dc2626':'#334155';}
+async function schedulePrayer(){
+  if(!prayOn||!window.Android||!Android.scheduleReminder){return 'no';}
+  var pos=await getPos();if(!pos){pos={lat:30.79,lon:31.0};}
+  var count=0;
+  for(var d=0;d<3;d++){
+    var dt=new Date(Date.now()+d*86400000);
+    var ds=('0'+dt.getDate()).slice(-2)+'-'+('0'+(dt.getMonth()+1)).slice(-2)+'-'+dt.getFullYear();
+    try{
+      var r=await nativeFetch('https://api.aladhan.com/v1/timings/'+ds+'?latitude='+pos.lat.toFixed(3)+'&longitude='+pos.lon.toFixed(3)+'&method=5');
+      if(!r.ok){continue;}
+      var t=JSON.parse(r.body).data.timings;
+      for(var i=0;i<PNAMES.length;i++){
+        var hm=(t[PNAMES[i][0]]||'').split(' ')[0].split(':');
+        var when=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate(),parseInt(hm[0],10),parseInt(hm[1],10)-10,0).getTime();
+        var delay=when-Date.now();
+        if(delay>5000){Android.scheduleReminder(8000+d*10+i,'باقي 10 دقايق على أذان '+PNAMES[i][1],'باقي عشر دقايق على أذان '+PNAMES[i][1],delay,true);count++;}
+      }
+    }catch(e){}
+  }
+  return count;
+}
+async function togglePray(){
+  if(!window.Android||!Android.scheduleReminder){addMsg('bot','محتاج تحديث التطبيق.');return;}
+  prayOn=!prayOn;localStorage.setItem('aiPray',prayOn?'1':'0');renderPray();
+  if(prayOn){var n=await schedulePrayer();addMsg('bot',(n&&n!=='no')?('اتجدولت '+n+' تنبيه صلاة (3 أيام قدام) بالصوت، مواقيت الهيئة المصرية حسب موقعك أو طنطا. افتح التطبيق كل يومين تلات عشان تتجدد.'):'معرفتش أجيب المواقيت (محتاج نت). جرب تاني.');}
+  else{addMsg('bot','تنبيه الصلاة اتقفل. التنبيهات المجدولة قبل كده ممكن تيجي لحد ما تخلص (3 أيام بالكتير).');}
+}
+renderPray();
+setTimeout(function(){if(prayOn){schedulePrayer();}},6000);
+function loadScript(u){return new Promise(function(res,rej){var s=document.createElement('script');s.src=u;s.onload=res;s.onerror=function(){rej(new Error('offline'));};document.head.appendChild(s);});}
+async function pdfText(file){
+  if(!window.pdfjsLib){await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');}
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  var buf=await file.arrayBuffer();
+  var pdf=await pdfjsLib.getDocument({data:buf,disableWorker:true}).promise;
+  var out='';
+  for(var p=1;p<=Math.min(pdf.numPages,40)&&out.length<30000;p++){
+    var pg=await pdf.getPage(p);var tc=await pg.getTextContent();
+    out+=tc.items.map(function(i){return i.str;}).join(' ')+'\n';
+  }
+  return out;
+}
 
 /* ===== chat ===== */
 var busy=false;
