@@ -41,6 +41,8 @@ public class MainActivity extends Activity {
     private volatile String failedUrl;
     private android.speech.tts.TextToSpeech tts;
     private android.media.MediaPlayer mp;
+    private android.media.MediaPlayer sp;
+    private volatile boolean spCancel;
     private android.speech.SpeechRecognizer sr;
     private boolean pendingVoice;
     private int fetchSeq;
@@ -369,33 +371,32 @@ public class MainActivity extends Activity {
             }
             @JavascriptInterface public void speak(final String text) {
                 if (!isTrustedCaller()) { return; }
-                runOnUiThread(new Runnable() { public void run() {
-                    if (tts == null) {
-                        showToast("Loading voice...");
-                        tts = new android.speech.tts.TextToSpeech(MainActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() {
-                            public void onInit(int status) {
-                                if (status == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
-                                    int r = tts.setLanguage(new java.util.Locale("ar"));
-                                    if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                                        showToast("Arabic voice not installed - using device voice");
-                                    }
-                                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
-                                        public void onStart(String id) {}
-                                        public void onDone(String id) { speakDone(); }
-                                        public void onError(String id) { speakDone(); }
-                                    });
-                                    tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
-                                } else { showToast("Voice not available on this device"); }
-                            }
-                        });
-                    } else {
-                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
+                speakInternal(text);
+            }
+            @JavascriptInterface public void speakNatural(final String text) {
+                if (!isTrustedCaller()) { return; }
+                spCancel = false;
+                new Thread(new Runnable() { public void run() {
+                    java.util.List<String> chunks = chunkText(text, 180);
+                    for (int ci = 0; ci < chunks.size(); ci++) {
+                        if (spCancel) { return; }
+                        try {
+                            speakChunkOnline(chunks.get(ci));
+                        } catch (Exception e) {
+                            if (!spCancel) { speakInternal(text); }
+                            return;
+                        }
                     }
-                }});
+                    speakDone();
+                }}).start();
             }
             @JavascriptInterface public void stopSpeaking() {
                 if (!isTrustedCaller()) { return; }
-                runOnUiThread(new Runnable() { public void run() { if (tts != null) { tts.stop(); } }});
+                spCancel = true;
+                runOnUiThread(new Runnable() { public void run() {
+                    if (tts != null) { tts.stop(); }
+                    if (sp != null) { try { sp.stop(); } catch (Exception e) {} sp.release(); sp = null; }
+                }});
             }
             @JavascriptInterface public String playMusic(String q) {
                 if (!isTrustedCaller()) { return null; }
@@ -763,6 +764,94 @@ public class MainActivity extends Activity {
         String r = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ")
             .replace("\u2028", " ").replace("\u2029", " ");
         return "\"" + r + "\"";
+    }
+    private void speakInternal(final String text) {
+        runOnUiThread(new Runnable() { public void run() {
+            if (tts == null) {
+                showToast("Loading voice...");
+                tts = new android.speech.tts.TextToSpeech(MainActivity.this, new android.speech.tts.TextToSpeech.OnInitListener() {
+                    public void onInit(int status) {
+                        if (status == android.speech.tts.TextToSpeech.SUCCESS && tts != null) {
+                            int r = tts.setLanguage(new java.util.Locale("ar"));
+                            if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                                showToast("Arabic voice not installed - using device voice");
+                            }
+                            tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                                public void onStart(String id) {}
+                                public void onDone(String id) { speakDone(); }
+                                public void onError(String id) { speakDone(); }
+                            });
+                            tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
+                        } else { showToast("Voice not available on this device"); }
+                    }
+                });
+            } else {
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
+            }
+        }});
+    }
+    private java.util.List<String> chunkText(String text, int max) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        String t = text == null ? "" : text.trim();
+        while (t.length() > max) {
+            int cut = t.lastIndexOf(' ', max);
+            if (cut < 40) { cut = max; }
+            out.add(t.substring(0, cut));
+            t = t.substring(cut).trim();
+        }
+        if (t.length() > 0) { out.add(t); }
+        return out;
+    }
+    private void speakChunkOnline(String ch) throws Exception {
+        String url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + java.net.URLEncoder.encode(ch, "UTF-8");
+        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15)");
+        conn.setConnectTimeout(8000);
+        conn.setReadTimeout(8000);
+        if (conn.getResponseCode() != 200) { throw new Exception("http " + conn.getResponseCode()); }
+        java.io.InputStream in = conn.getInputStream();
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096]; int r;
+        while ((r = in.read(buf)) != -1) { bos.write(buf, 0, r); }
+        in.close();
+        conn.disconnect();
+        if (bos.size() < 200) { throw new Exception("empty"); }
+        final java.io.File f = java.io.File.createTempFile("nova", ".mp3", getCacheDir());
+        java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
+        fos.write(bos.toByteArray());
+        fos.close();
+        final Object lock = new Object();
+        final boolean[] done = new boolean[]{false};
+        final boolean[] failed = new boolean[]{false};
+        runOnUiThread(new Runnable() { public void run() {
+            if (spCancel) { synchronized (lock) { done[0] = true; lock.notifyAll(); } return; }
+            if (sp != null) { try { sp.stop(); } catch (Exception e) {} sp.release(); sp = null; }
+            sp = new android.media.MediaPlayer();
+            try {
+                sp.setDataSource(f.getAbsolutePath());
+                sp.prepare();
+                sp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                    public void onCompletion(android.media.MediaPlayer m) { synchronized (lock) { done[0] = true; lock.notifyAll(); } }
+                });
+                sp.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() {
+                    public boolean onError(android.media.MediaPlayer m, int what, int extra) {
+                        synchronized (lock) { failed[0] = true; done[0] = true; lock.notifyAll(); }
+                        return true;
+                    }
+                });
+                sp.start();
+            } catch (Exception e) {
+                synchronized (lock) { failed[0] = true; done[0] = true; lock.notifyAll(); }
+            }
+        }});
+        synchronized (lock) {
+            long until = System.currentTimeMillis() + 30000;
+            while (!done[0] && System.currentTimeMillis() < until) {
+                try { lock.wait(1000); } catch (InterruptedException ie) { break; }
+            }
+        }
+        f.delete();
+        if (!done[0] || failed[0]) { throw new Exception("playback"); }
     }
     private void speakDone() {
         if (w == null) { return; }
