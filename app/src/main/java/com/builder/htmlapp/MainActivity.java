@@ -482,6 +482,53 @@ public class MainActivity extends Activity {
                 } }).start();
                 return id;
             }
+            @JavascriptInterface public void sendSms(final String number, final String text) {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + (number == null ? "" : number)));
+                        i.putExtra("sms_body", text == null ? "" : text);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception e) { showToast("No SMS app found"); }
+                }});
+            }
+            @JavascriptInterface public void sendWhatsApp(final String phone, final String text) {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        String digits = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+                        String u = "https://wa.me/" + digits + "?text=" + java.net.URLEncoder.encode(text == null ? "" : text, "UTF-8");
+                        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception e) { showToast("WhatsApp is not installed"); }
+                }});
+            }
+            @JavascriptInterface public void sendEmail(final String to, final String subject, final String body) {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        Intent i = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + (to == null ? "" : to)));
+                        i.putExtra(Intent.EXTRA_SUBJECT, subject == null ? "" : subject);
+                        i.putExtra(Intent.EXTRA_TEXT, body == null ? "" : body);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } catch (Exception e) { showToast("No email app found"); }
+                }});
+            }
+            @JavascriptInterface public void openApp(String pkg) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (i != null) {
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                    } else {
+                        showToast("App not installed");
+                    }
+                } catch (Exception e) { showToast("Could not open app"); }
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
