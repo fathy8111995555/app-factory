@@ -7,10 +7,12 @@ public class BootReceiver extends BroadcastReceiver {
         if (i == null || !"android.intent.action.BOOT_COMPLETED".equals(i.getAction())) { return; }
         try {
             android.content.SharedPreferences p = c.getSharedPreferences("nova", 0);
-            if (!p.getBoolean("adhkar", false)) { return; }
-            int m = p.getInt("adhkar_m", 360);
-            int e = p.getInt("adhkar_e", 1020);
-            MainActivity.scheduleAdhkarAlarms(c, m, e);
+            if (p.getBoolean("adhkar", false)) {
+                MainActivity.scheduleAdhkarAlarms(c, p.getInt("adhkar_m", 360), p.getInt("adhkar_e", 1020));
+            }
+            if (p.getBoolean("morning", false)) {
+                MainActivity.scheduleMorningAlarm(c, p.getInt("morning_min", 450));
+            }
         } catch (Exception ignored) {}
     }
 }
