@@ -918,6 +918,7 @@ function toggleNatural(){
 }
 var speakWatch=null;
 function speakReply(text){
+  ttsOn=true;clearTimeout(ttsT);ttsT=setTimeout(function(){ttsOn=false;},90000);
   if(!window.Android){return;}
   clearTimeout(speakWatch);
   if(liveOn){setLiveState('speaking');}
@@ -957,7 +958,8 @@ function renderWake(){
   b.textContent=wakeOn?'إيقاف نداء Nova':'تشغيل نداء Nova';
   b.style.background=wakeOn?'#dc2626':'#334155';
 }
-function startListening(){if(window.Android&&Android.startVoiceInput&&!listening){Android.startVoiceInput();setMic(true);}}
+var ttsOn=false,ttsT=null;
+function startListening(){if(window.Android&&Android.startVoiceInput&&!listening){Android.startVoiceInput();if(wakeOn){listening=true;var b=document.getElementById('micBtn');if(b&&!b.classList.contains('on')){setMic(true);}}else{setMic(true);}}}
 function toggleWake(){
   if(liveOn){addStep('اقفل المحادثة الصوتية الأول عشان تشغل وضع النداء.');return;}
   wakeOn=!wakeOn;localStorage.setItem('aiWake',wakeOn?'1':'0');renderWake();
@@ -972,11 +974,13 @@ function toggleWake(){
 }
 function wakeResume(ms){
   if(wakeFallback){clearTimeout(wakeFallback);}
-  wakeFallback=setTimeout(function(){wakeFallback=null;if(wakeOn)startListening();},ms||800);
+  wakeFallback=setTimeout(function wk(){wakeFallback=null;if(!wakeOn){return;}
+    if(busy||ttsOn||liveOn){wakeFallback=setTimeout(wk,800);dbg();return;}
+    startListening();dbg();},ms||800);
 }
 window.__onRms=function(v){if(liveOn&&liveState==='listening'){var t=Math.max(0,Math.min(1,(v+1)/9));if(t>orbLvl){orbLvl=t;}}};
 var livePT=null,dbgOn=localStorage.getItem('aiDebug')==='1',dbgErr='-',dbgRs=0;
-function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.display=(dbgOn&&liveOn)?'block':'none';d.textContent='state='+liveState+' err='+dbgErr+' restarts='+dbgRs+' model='+(GMODELS[gmIdx]||'-');}
+function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.display=(dbgOn&&(liveOn||wakeOn))?'block':'none';d.textContent='state='+(liveOn?liveState:(wakeOn?(ttsOn?'wake-speaking':busy?'wake-thinking':listening?'wake-listening':'wake-gap'):'idle'))+' err='+dbgErr+' restarts='+dbgRs+' model='+(GMODELS[gmIdx]||'-');}
 function toggleDbg(){dbgOn=!dbgOn;localStorage.setItem('aiDebug',dbgOn?'1':'0');var b=document.getElementById('dbgBtn');if(b){b.textContent=dbgOn?'إخفاء سطر التشخيص':'إظهار سطر التشخيص';}dbg();}
 window.__onPartial=function(t){
   if(liveOn&&liveState==='listening'){
@@ -997,7 +1001,7 @@ window.__onVoice=function(text){
     if(text&&text.trim()){liveSend(text.trim());}else{setTimeout(liveListen,300);}
     return;
   }
-  setMic(false);
+  if(wakeOn){listening=false;}else{setMic(false);}
   if(wakeOn){
     var t=(text||'').trim();
     var m=t.match(/^(نوفا|نوفه|nova)(?:[\s،,.\-:]+|$)(.*)$/i);
@@ -1020,11 +1024,14 @@ window.__onVoiceError=function(code){
     else{setTimeout(liveListen,code===7||code===6?250:800);}
     return;
   }
-  setMic(false);
-  if(wakeOn){wakeResume(1500);}
-  else{addMsg('bot','مسمعتش كويس، حاول تاني.');}
+  if(wakeOn){
+    listening=false;dbgErr=code;dbgRs++;dbg();
+    if(code===9){wakeOn=false;localStorage.setItem('aiWake','0');renderWake();setMic(false);addMsg('bot','وضع النداء وقف: الميكروفون مش مسموح. فعّل الصلاحية وجرب تاني.');return;}
+    wakeResume(code===7||code===6?700:1500);
+  }
+  else{setMic(false);addMsg('bot','مسمعتش كويس، حاول تاني.');}
 };
-window.__onSpeakDone=function(){clearTimeout(speakWatch);if(liveOn){if(liveState==='speaking'){setTimeout(function(){if(liveOn&&liveState==='speaking'){liveListen();}},500);}return;}if(wakeOn){wakeResume(400);}};
+window.__onSpeakDone=function(){ttsOn=false;clearTimeout(speakWatch);if(liveOn){if(liveState==='speaking'){setTimeout(function(){if(liveOn&&liveState==='speaking'){liveListen();}},500);}return;}if(wakeOn){wakeResume(400);}};
 renderWake();
 if(wakeOn){setTimeout(function(){if(wakeOn)startListening();},1000);}
 
