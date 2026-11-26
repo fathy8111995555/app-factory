@@ -63,7 +63,9 @@ public class MainActivity extends Activity {
         + "var l=document.querySelector('meta[name=app-lock]');"
         + "if(l&&l.content==='true')Android.lockApp();"
         + "var r=document.querySelector('meta[name=app-allow-remote]');"
-        + "if(r&&r.content==='true')Android.allowRemoteContent();})();";
+        + "if(r&&r.content==='true')Android.allowRemoteContent();"
+        + "var o=document.querySelector('meta[name=app-orientation]');"
+        + "if(o)Android.setOrientation(o.content);})();";
     @Override protected void onCreate(Bundle s) {
         super.onCreate(s);
         w = new WebView(this);
@@ -269,6 +271,40 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void exitApp() {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { finish(); }});
+            }
+            @JavascriptInterface public String deviceInfo() {
+                if (!isTrustedCaller()) { return ""; }
+                return Build.MODEL + " / Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
+            }
+            @JavascriptInterface public void openInBrowser(String url) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void setNavBarColor(String color) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    final int c = android.graphics.Color.parseColor(color);
+                    runOnUiThread(new Runnable() { public void run() {
+                        getWindow().setNavigationBarColor(c);
+                    }});
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void setOrientation(String mode) {
+                if (!isTrustedCaller()) { return; }
+                final String m = mode == null ? "" : mode;
+                runOnUiThread(new Runnable() { public void run() {
+                    if (m.equals("portrait")) {
+                        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    } else if (m.equals("landscape")) {
+                        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    } else {
+                        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                    }
+                }});
             }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
