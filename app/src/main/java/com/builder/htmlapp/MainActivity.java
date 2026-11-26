@@ -378,12 +378,12 @@ public class MainActivity extends Activity {
                 spCancel = false;
                 new Thread(new Runnable() { public void run() { speakNaturalChain(text); }}).start();
             }
-            @JavascriptInterface public void speakGemini(final String text, final String key) {
+            @JavascriptInterface public void speakGemini(final String text, final String key, final String voice) {
                 if (!isTrustedCaller()) { return; }
                 spCancel = false;
                 new Thread(new Runnable() { public void run() {
                     try {
-                        byte[] wav = geminiTts(text, key);
+                        byte[] wav = geminiTts(text, key, (voice == null || voice.length() == 0) ? "Achernar" : voice);
                         if (wav == null || wav.length < 100) { throw new Exception("no audio"); }
                         playBytesSync(wav);
                         speakDone();
@@ -391,6 +391,39 @@ public class MainActivity extends Activity {
                         speakNaturalChain(text);
                     }
                 }}).start();
+            }
+            @JavascriptInterface public void setTtsVoice(final String name) {
+                if (!isTrustedCaller()) { return; }
+                try { getSharedPreferences("nova", 0).edit().putString("ttsVoice", name == null ? "" : name).apply(); } catch (Exception e) {}
+                runOnUiThread(new Runnable() { public void run() { applyTtsVoice(); }});
+            }
+            @JavascriptInterface public String listArabicVoices() {
+                if (!isTrustedCaller()) { return "[]"; }
+                final String[] out = new String[]{"[]"};
+                final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                runOnUiThread(new Runnable() { public void run() {
+                    try {
+                        if (tts != null) {
+                            java.util.Set<android.speech.tts.Voice> vs = tts.getVoices();
+                            if (vs != null) {
+                                StringBuilder b = new StringBuilder("[");
+                                boolean first = true;
+                                for (android.speech.tts.Voice v : vs) {
+                                    if (v.getLocale() != null && v.getLocale().getLanguage() != null && v.getLocale().getLanguage().startsWith("ar") && !v.isNetworkConnectionRequired()) {
+                                        if (!first) { b.append(","); }
+                                        b.append("\"").append(v.getName().replace("\"", "")).append("\"");
+                                        first = false;
+                                    }
+                                }
+                                b.append("]");
+                                out[0] = b.toString();
+                            }
+                        }
+                    } catch (Exception e) {}
+                    latch.countDown();
+                }});
+                try { latch.await(3, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) {}
+                return out[0];
             }
             @JavascriptInterface public void stopSpeaking() {
                 if (!isTrustedCaller()) { return; }
@@ -827,16 +860,16 @@ public class MainActivity extends Activity {
         }
         return null;
     }
-    private byte[] geminiTts(String text, String key) {
+    private byte[] geminiTts(String text, String key, String voice) {
         String t = jsJson(text);
         try {
-            String body = "{\"model\":\"gemini-3.8-flash-tts\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"Achernar\"}]}}";
+            String body = "{\"model\":\"gemini-3.8-flash-tts\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"" + jsJson(voice) + "\"}]}}";
             byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/interactions", body, key);
             String b64 = extractAudioB64(new String(resp, "UTF-8"));
             if (b64 != null) { return android.util.Base64.decode(b64, android.util.Base64.DEFAULT); }
         } catch (Exception e) {}
         try {
-            String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + t + "\"}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":\"Achernar\"}}}}}";
+            String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + t + "\"}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":\"" + jsJson(voice) + "\"}}}}}";
             byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent", body, key);
             String b64 = extractAudioB64(new String(resp, "UTF-8"));
             if (b64 != null) {
@@ -881,6 +914,20 @@ public class MainActivity extends Activity {
         fos.close();
         try { playFileSync(f); } finally { f.delete(); }
     }
+    private String prefTtsVoice() {
+        try { return getSharedPreferences("nova", 0).getString("ttsVoice", ""); } catch (Exception e) { return ""; }
+    }
+    private void applyTtsVoice() {
+        try {
+            String name = prefTtsVoice();
+            if (name.length() == 0 || tts == null) { return; }
+            java.util.Set<android.speech.tts.Voice> vs = tts.getVoices();
+            if (vs == null) { return; }
+            for (android.speech.tts.Voice v : vs) {
+                if (name.equals(v.getName())) { tts.setVoice(v); return; }
+            }
+        } catch (Exception e) {}
+    }
     private void speakInternal(final String text) {
         runOnUiThread(new Runnable() { public void run() {
             if (tts == null) {
@@ -897,11 +944,13 @@ public class MainActivity extends Activity {
                                 public void onDone(String id) { speakDone(); }
                                 public void onError(String id) { speakDone(); }
                             });
+                            applyTtsVoice();
                             tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
                         } else { showToast("Voice not available on this device"); }
                     }
                 });
             } else {
+                applyTtsVoice();
                 tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
             }
         }});
