@@ -682,6 +682,36 @@ public class MainActivity extends Activity {
                     scheduleAdhkarAlarms(MainActivity.this, morningMin, eveningMin);
                 } catch (Exception ignored) {}
             }
+            @JavascriptInterface public void scheduleMorning(int minutes) {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    getSharedPreferences("nova", 0).edit().putBoolean("morning", true).putInt("morning_min", minutes).apply();
+                    scheduleMorningAlarm(MainActivity.this, minutes);
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public void cancelMorning() {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    getSharedPreferences("nova", 0).edit().putBoolean("morning", false).apply();
+                    android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(ALARM_SERVICE);
+                    Intent mi = new Intent(MainActivity.this, NotificationReceiver.class);
+                    am.cancel(android.app.PendingIntent.getBroadcast(MainActivity.this, 7003, mi, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE));
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public String waAccessState() {
+                if (!isTrustedCaller()) { return "no"; }
+                return WaListener.connected() ? "on" : "off";
+            }
+            @JavascriptInterface public void openNotificationAccess() {
+                if (!isTrustedCaller()) { return; }
+                runOnUiThread(new Runnable() { public void run() {
+                    try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (Exception ignored) {}
+                }});
+            }
+            @JavascriptInterface public String readWhatsApp() {
+                if (!isTrustedCaller()) { return "ERROR"; }
+                return WaListener.readWhatsApp();
+            }
             @JavascriptInterface public void cancelAdhkar() {
                 if (!isTrustedCaller()) { return; }
                 try {
@@ -1056,6 +1086,9 @@ public class MainActivity extends Activity {
         scheduleAdhkarOne(c, 7001, morningMin, "adhkar_m", "\u0623\u0630\u0643\u0627\u0631 \u0627\u0644\u0635\u0628\u0627\u062d");
         scheduleAdhkarOne(c, 7002, eveningMin, "adhkar_e", "\u0623\u0630\u0643\u0627\u0631 \u0627\u0644\u0645\u0633\u0627\u0621");
     }
+    public static void scheduleMorningAlarm(android.content.Context c, int minutesOfDay) {
+        scheduleAdhkarOne(c, 7003, minutesOfDay, "morning_nudge", "\u0635\u0628\u0627\u062d \u0627\u0644\u062e\u064a\u0631 \u064a\u0627 \u0641\u062a\u062d\u064a");
+    }
     private static void scheduleAdhkarOne(android.content.Context c, int id, int minutesOfDay, String kind, String title) {
         try {
             java.util.Calendar cal = java.util.Calendar.getInstance();
@@ -1067,7 +1100,7 @@ public class MainActivity extends Activity {
             i.putExtra("id", id);
             i.putExtra("title", title);
             i.putExtra("kind", kind);
-            i.putExtra("speak", true);
+            i.putExtra("speak", !"morning_nudge".equals(kind));
             android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(c, id, i, android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
             android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(ALARM_SERVICE);
             try {
