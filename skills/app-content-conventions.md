@@ -69,3 +69,6 @@ third-party HTML you do not trust inside the app, even with these guards.
 
 - Arabic text is normal UTF-8. If a commit turns it into mojibake, recommit before building.
 - Store small data in `localStorage`; never whole photos (they are compressed, but still).
+- `Android.retryLoad()` / `Android.goHome()` - reload the failed URL / return to the app home. Used by the built-in Arabic error page the wrapper now shows when the main page fails to load (network down, missing asset); you can also call them yourself.
+- `Android.openAppSettings()` - opens this app's system settings page (the right place to send the user when they permanently denied a permission).
+- `Android.shareImage(base64Png, filename)` - saves a PNG to the gallery and opens the share sheet (great for sharing generated cards). Reliable on Android 10+; on older phones without storage permission it shows a "Share failed" toast.
