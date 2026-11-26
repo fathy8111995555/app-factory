@@ -77,6 +77,11 @@ header b{font-size:17px}
 <button id="qtBtn" onclick="toggleQT()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل زرار التكلم السريع</button>
 <div class="note">تنبيه الصلاة بالصوت (قبل الأذان بـ 10 دقايق، بيتجدد كل ما تفتح التطبيق وبيغطي 3 أيام):</div>
 <button id="prayBtn" onclick="togglePray()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه الصلاة</button>
+<div class="note">تنبيه البطارية الضعيفة بالصوت (لما النظام يقول البطارية ضعيفة، حوالي 15%، وكمان 20% وأنت فاتح التطبيق):</div>
+<button id="batBtn" onclick="toggleBat()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل تنبيه البطارية</button>
+<div class="note">نسخة احتياطية لبياناتك (ملاحظات، مصاريف، مهام، روتين، أماكن، مراجع المذاكرة). مفاتيحك ما بتتحفظش فيها:</div>
+<div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div>
+<input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
 <div class="note">نداء Nova بالصوت:</div>
 <button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
 <div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
@@ -115,11 +120,14 @@ header b{font-size:17px}
 </div>
 </div>
 <div id="chat"></div>
+<div id="camBox" style="display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;align-items:center;justify-content:center"><video id="camVid" autoplay playsinline muted style="max-width:100%;max-height:75%"></video><div style="margin-top:12px"><button onclick="snapCam()" style="background:#059669;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px">📸 صوّر</button> <button onclick="closeCam()" style="background:#dc2626;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px">إغلاق</button></div></div>
 <div id="attachChip" style="display:none;padding:6px 12px;background:#1e293b;color:#94a3b8;font-size:13px"></div>
 <div id="inputRow">
 <input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
 <button id="attachBtn" onclick="document.getElementById('attachFile').click()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📎</button>
 <input type="file" id="attachFile" accept="image/*,.pdf,application/pdf,.txt,.md,.csv,.json,.html,.xml,.js,.css,.py,.log,text/*" style="display:none">
+<button id="camBtn" onclick="openCamera()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📷</button>
+<button id="studyBtn" onclick="toggleStudy()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">📚</button>
 <button id="micBtn" onclick="toggleMic()" style="background:#334155;color:#fff;border:0;border-radius:12px;padding:12px 14px;font-size:16px">🎤</button>
 <button id="sendBtn" onclick="send()">إرسال</button>
 </div>
@@ -219,6 +227,9 @@ var PACKS=[
  {id:'coder',name:'شخصية: مبرمج',text:'اتصرف كمبرمج خبير: اجابات عملية قصيرة مع كود لما يفيد، وسأل عن التفاصيل الناقصة.'},
  {id:'coach',name:'شخصية: مدرب',text:'اتصرف كمدرب تحفيزي واقعي: اسأل عن الهدف، قسمه لخطوات صغيرة، وتابع معاه.'},
  {id:'expense',name:'مصاريفي',text:'لما فتحي يقول صرفت فلوس على حاجة: سجلها بأداة add_expense. ولما يسأل عن مصاريفه استخدم expenses_summary وقول الإجمالي لكل فئة.'},
+ {id:'planner',name:'ترتيب اليوم',text:'لما فتحي يقول اللي عليه النهاردة: سجل كل مهمة بأداة add_task بأولوية 1 للعاجل المهم و2 للمتوسط و3 للمؤجل، وبعدين اعرض الترتيب المقترح باختصار واسأله لو عايز تذكير بأي مهمة بأداة schedule_reminder. لما يقول خلصت مهمة استخدم complete_task.'},
+ {id:'routine',name:'أوامر مركبة',text:'لما فتحي يقول "كل يوم الساعة كذا اعمل كذا وكذا": استخدم add_routine بوقت HH:MM ونص يوصف الأوامر كلها، وقوله إن الروتين بيتنفذ لما يفتح نوفا بعد الميعاد وإن إشعار هيجيله في الميعاد.'},
+ {id:'study',name:'مساعد دراسة',text:'لما فتحي يسأل عن ملف حفظه للمذاكرة: استخدم study_doc لقراءته وجاوب من محتواه بس، وقوله لو الإجابة مش موجودة في الملف.'},
  {id:'eng',name:'معلم إنجليزي',text:'علّم فتحي الإنجليزي خطوة بخطوة: صحح جمله بلطف، اده 3 كلمات جديدة كل مرة مع مثال، وتمرين قصير.'}
 ];
 var enabledPacks={};
@@ -315,6 +326,14 @@ var TOOLS=[{function_declarations:[
  {name:'set_volume',description:'Set the phone media volume to a percent 0-100',parameters:{type:'OBJECT',properties:{percent:{type:'NUMBER'}},required:['percent']}},
  {name:'add_expense',description:'Record an expense the user spent (amount in EGP unless said otherwise, a category and optional note)',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},category:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
  {name:'expenses_summary',description:'Summarize recorded expenses for the last N days (default 7), totals per category',parameters:{type:'OBJECT',properties:{days:{type:'NUMBER'}}}},
+ {name:'add_task',description:'Add a task to the user day planner with priority 1 (high) to 3 (low) and an optional due text',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},priority:{type:'NUMBER'},due:{type:'STRING'}},required:['title']}},
+ {name:'list_tasks',description:'List open tasks ordered by priority',parameters:{type:'OBJECT',properties:{}}},
+ {name:'complete_task',description:'Mark a task done by its number in list_tasks',parameters:{type:'OBJECT',properties:{index:{type:'NUMBER'}},required:['index']}},
+ {name:'add_routine',description:'Create a daily routine: every day at HH:MM (24h) Nova runs the given instruction (e.g. morning summary then read tasks). The routine runs when the app is opened after that time, and a notification fires at the time.',parameters:{type:'OBJECT',properties:{time:{type:'STRING'},prompt:{type:'STRING'}},required:['time','prompt']}},
+ {name:'list_routines',description:'List the daily routines',parameters:{type:'OBJECT',properties:{}}},
+ {name:'remove_routine',description:'Remove a daily routine by its number in list_routines',parameters:{type:'OBJECT',properties:{index:{type:'NUMBER'}},required:['index']}},
+ {name:'add_place_alert',description:'Alert the user by voice when he arrives near a named place (works only while Nova is open on screen). Provide the place name and the message to say.',parameters:{type:'OBJECT',properties:{place:{type:'STRING'},message:{type:'STRING'}},required:['place','message']}},
+ {name:'study_doc',description:'Read a saved study document by name; with no name, list the saved documents. Use it to answer questions about files the user saved for study.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}}}},
  {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}}
 ]}];
 async function runTool(name,args){
@@ -343,6 +362,14 @@ async function runTool(name,args){
     if(!keys.length){return 'مفيش مصاريف مسجلة في آخر '+days+' يوم';}
     return 'آخر '+days+' يوم: الإجمالي '+tot+' | '+keys.map(function(k){return k+': '+by[k];}).join(' | ');
   }
+  if(name==='add_task'){var ts=lsGet('aiTasks');ts.push({title:args.title||'',p:Math.min(3,Math.max(1,Number(args.priority)||2)),due:args.due||'',done:false});lsSet('aiTasks',ts);return 'اتضافت المهمة';}
+  if(name==='list_tasks'){var tl=openTasks();if(!tl.length){return 'مفيش مهام مفتوحة';}return tl.map(function(t,i){return (i+1)+'. ['+['','عالية','متوسطة','منخفضة'][t.p]+'] '+t.title+(t.due?' (لحد '+t.due+')':'');}).join('\n');}
+  if(name==='complete_task'){var tl2=openTasks();var tk=tl2[(Number(args.index)||0)-1];if(!tk){return 'رقم غير صحيح';}tk.done=true;lsSet('aiTasks',lsGet('aiTasks').map(function(t){return (t.title===tk.title&&!t.done)?tk:t;}));return 'اتقفلت: '+tk.title;}
+  if(name==='add_routine'){var rt=lsGet('aiRoutines');if(!/^\d{1,2}:\d{2}$/.test(args.time||'')){return 'الوقت لازم يكون بصيغة HH:MM';}rt.push({time:args.time,prompt:args.prompt||'',done:''});lsSet('aiRoutines',rt);scheduleRoutineAlarms();return 'اتضاف الروتين الساعة '+args.time+'. بيتنفذ لما تفتح نوفا بعد الميعاد، وبييجيلك إشعار في الميعاد.';}
+  if(name==='list_routines'){var rl=lsGet('aiRoutines');if(!rl.length){return 'مفيش روتين';}return rl.map(function(r,i){return (i+1)+'. '+r.time+' : '+r.prompt;}).join('\n');}
+  if(name==='remove_routine'){var rl2=lsGet('aiRoutines');var ri=(Number(args.index)||0)-1;if(!rl2[ri]){return 'رقم غير صحيح';}cancelRoutineAlarms();rl2.splice(ri,1);lsSet('aiRoutines',rl2);scheduleRoutineAlarms();return 'اتمسح';}
+  if(name==='add_place_alert'){return await addPlaceAlert(args.place||'',args.message||'');}
+  if(name==='study_doc'){var dl=lsGet('aiDocs');if(!args.name){return dl.length?('المراجع المحفوظة: '+dl.map(function(d){return d.name;}).join(' | ')):'مفيش مراجع محفوظة. فعّل 📚 وارفق ملف.';}var dd=dl.filter(function(d){return d.name.indexOf(args.name)>=0;})[0];return dd?wrapExt({name:dd.name,text:dd.text.slice(0,24000)}):'المرجع ده مش موجود';}
   if(name==='morning_summary'){return await morningInfo();}
   if(!window.Android){return 'الجسر غير متاح';}
   try{
@@ -480,6 +507,14 @@ var STEP_LABELS={
   set_volume:function(a){return '🔊 بيضبط الصوت '+a.percent+'%';},
   add_expense:function(a){return '💸 بيسجل مصروف: '+a.amount;},
   expenses_summary:function(){return '📊 بيحسب المصاريف';},
+  add_task:function(a){return '✅ بيضيف مهمة: '+(a.title||'');},
+  list_tasks:function(){return '📋 بيراجع المهام';},
+  complete_task:function(){return '✔️ بيقفل مهمة';},
+  add_routine:function(a){return '🔁 بيضيف روتين يومي '+(a.time||'');},
+  list_routines:function(){return '🔁 بيراجع الروتين';},
+  remove_routine:function(){return '🗑️ بيمسح روتين';},
+  add_place_alert:function(a){return '📍 بيجهز تنبيه وصول: '+(a.place||'');},
+  study_doc:function(a){return '📚 بيفتح مرجع المذاكرة';},
   build_app:function(a){return '🏗️ بيبني تطبيق جديد: '+(a.name||'');}
 };
 
@@ -848,6 +883,7 @@ document.getElementById('attachFile').addEventListener('change',function(ev){
     c.textContent='📎 بقرا الـ PDF...';c.style.display='block';
     pdfText(f).then(function(t){
       if(!t.trim()){addMsg('bot','الـ PDF ده مفيهوش نص قابل للقراءة (ممكن يكون صور ممسوحة).');clearAttach();return;}
+      if(studyMode){saveStudyDoc(f.name||'file.pdf',t);addMsg('bot','اتحفظ كمرجع مذاكرة: '+(f.name||'file.pdf')+'. اسألني عنه.');clearAttach();return;}
       pendingAttach={name:f.name||'file.pdf',text:t.slice(0,30000),cut:t.length>30000};
       c.textContent='📎 PDF: '+pendingAttach.name+' (اكتب سؤالك أو دوس إرسال للتلخيص)';
     }).catch(function(e){addMsg('bot','معرفتش أقرا الـ PDF: محتاج نت عشان أحمل القارئ. ('+(e&&e.message||e)+')');clearAttach();});
@@ -857,6 +893,7 @@ document.getElementById('attachFile').addEventListener('change',function(ev){
       var t=String(rd.result||'');
       if(t.indexOf('\u0000')>=0){addMsg('bot','الملف ده مش نصي (مثلا PDF أو Word). أنا بقرا النصوص والصور بس دلوقتي.');clearAttach();return;}
       var cut=t.length>30000;
+      if(studyMode){saveStudyDoc(f.name||'file',t);addMsg('bot','اتحفظ كمرجع مذاكرة: '+(f.name||'file')+'. اسألني عنه.');clearAttach();return;}
       pendingAttach={name:f.name||'file',text:t.slice(0,30000),cut:cut};
       c.textContent='📎 ملف: '+pendingAttach.name+(cut?' (اتقص لأول 30 ألف حرف)':'')+' (اكتب سؤالك أو دوس إرسال للتلخيص)';c.style.display='block';
     };
@@ -900,6 +937,7 @@ async function morningInfo(){
     }else{out+=' الطقس مش متاح دلوقتي (مفيش نت).';}
   }catch(e){out+=' الطقس مش متاح دلوقتي.';}
   var notes=[];try{notes=JSON.parse(localStorage.getItem('aiNotes')||'[]');}catch(e){}
+  var otl=openTasks();if(otl.length){out+=' مهامك المفتوحة بالأولوية: '+otl.slice(0,6).map(function(t,i){return (i+1)+') '+t.title;}).join(' | ')+'.';}
   out+=notes.length?(' ملاحظاتك المحفوظة (آخر '+Math.min(5,notes.length)+'): '+notes.slice(-5).map(function(n,i){return (i+1)+') '+n.text;}).join(' | ')):' مفيش ملاحظات محفوظة.';
   out+=' (مفيش وصول لتقويمك أو مهامك الخارجية، قول ده لفتحي لو سأل.)';
   return out;
@@ -986,6 +1024,132 @@ async function pdfText(file){
   }
   return out;
 }
+
+
+/* ===== v19: tasks, routines, places, study, camera, backup, battery ===== */
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'[]');}catch(e){return [];}}
+function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v));}
+function openTasks(){return lsGet('aiTasks').filter(function(t){return !t.done;}).sort(function(a,b){return a.p-b.p;});}
+function routineAlarmId(i,d){return 9000+i*3+d;}
+function scheduleRoutineAlarms(){
+  if(!window.Android||!Android.scheduleReminder){return;}
+  var rt=lsGet('aiRoutines');
+  rt.forEach(function(r,i){
+    var hm=r.time.split(':');
+    for(var d=0;d<3;d++){
+      var dt=new Date();dt.setDate(dt.getDate()+d);dt.setHours(parseInt(hm[0],10),parseInt(hm[1],10),0,0);
+      var delay=dt.getTime()-Date.now();
+      if(delay>5000){Android.scheduleReminder(routineAlarmId(i,d),'روتين Nova',r.prompt,delay,false);}
+    }
+  });
+}
+function cancelRoutineAlarms(){
+  if(!window.Android||!Android.scheduleReminder){return;}
+  var n=lsGet('aiRoutines').length;
+  for(var i=0;i<n;i++){for(var d=0;d<3;d++){Android.scheduleReminder(routineAlarmId(i,d),'x','x',31536000000,false);}}
+}
+async function checkRoutines(){
+  if(busy||!ready){return;}
+  var rt=lsGet('aiRoutines');if(!rt.length){return;}
+  var d=new Date();var key=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  for(var i=0;i<rt.length;i++){
+    var hm=rt[i].time.split(':');
+    if(rt[i].done!==key&&d.getHours()*60+d.getMinutes()>=parseInt(hm[0],10)*60+parseInt(hm[1],10)){
+      rt[i].done=key;lsSet('aiRoutines',rt);
+      document.getElementById('input').value='[روتين يومي] '+rt[i].prompt;
+      send();return;
+    }
+  }
+}
+setInterval(checkRoutines,30000);setTimeout(checkRoutines,5000);setTimeout(scheduleRoutineAlarms,7000);
+/* places */
+var placeWatch=null;
+function distM(a,b,c,d){var R=6371000,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;var s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(s));}
+async function addPlaceAlert(place,msg){
+  var r=await nativeFetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(place));
+  var j=null;try{j=JSON.parse(r.body);}catch(e){}
+  if(!j||!j.length){return 'معرفتش ألاقي المكان ده على الخريطة. جرب اسم أوضح.';}
+  var pl=lsGet('aiPlaces');pl.push({name:place,lat:parseFloat(j[0].lat),lon:parseFloat(j[0].lon),msg:msg,done:false});lsSet('aiPlaces',pl);
+  startPlaceWatch();
+  return 'اتسجل التنبيه عند '+place+' ('+j[0].display_name.slice(0,60)+'). بيشتغل بس وإنت فاتح نوفا على الشاشة، ومرة واحدة.';
+}
+function startPlaceWatch(){
+  if(placeWatch!==null||!navigator.geolocation){return;}
+  if(!lsGet('aiPlaces').some(function(p){return !p.done;})){return;}
+  placeWatch=navigator.geolocation.watchPosition(function(pos){
+    var pl=lsGet('aiPlaces'),ch=false;
+    pl.forEach(function(p){
+      if(!p.done&&distM(pos.coords.latitude,pos.coords.longitude,p.lat,p.lon)<300){p.done=true;ch=true;
+        addMsg('bot','📍 وصلت '+p.name+': '+p.msg);
+        if(window.Android&&Android.notify){Android.notify('وصلت '+p.name,p.msg);}
+        speakReply(p.msg);}
+    });
+    if(ch){lsSet('aiPlaces',pl);}
+  },function(){},{enableHighAccuracy:false,maximumAge:30000});
+}
+setTimeout(startPlaceWatch,5000);
+/* study mode */
+var studyMode=false;
+function toggleStudy(){studyMode=!studyMode;var b=document.getElementById('studyBtn');b.style.background=studyMode?'#059669':'#334155';addMsg('bot',studyMode?'وضع المذاكرة شغال: أي ملف نصي أو PDF هترفقه (📎) هيتحفظ كمرجع واسأل عنه بعدين. دوس 📚 تاني تقفله.':'وضع المذاكرة اتقفل.');}
+function saveStudyDoc(name,text){
+  var dl=lsGet('aiDocs').filter(function(d){return d.name!==name;});
+  dl.push({name:name,text:text.slice(0,30000)});
+  while(JSON.stringify(dl).length>1500000&&dl.length>1){dl.shift();}
+  lsSet('aiDocs',dl);
+}
+/* camera */
+var camStream=null;
+async function openCamera(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){addMsg('bot','الكاميرا مش متاحة هنا.');return;}
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    var v=document.getElementById('camVid');v.srcObject=camStream;
+    document.getElementById('camBox').style.display='flex';
+  }catch(e){addMsg('bot','معرفتش أفتح الكاميرا: '+(e&&e.message||e)+' (اسمح للتطبيق بالكاميرا من إعدادات الموبايل).');}
+}
+function closeCam(){if(camStream){camStream.getTracks().forEach(function(t){t.stop();});camStream=null;}document.getElementById('camBox').style.display='none';}
+function snapCam(){
+  var v=document.getElementById('camVid');if(!v.videoWidth){return;}
+  var sc=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+  var cv=document.createElement('canvas');cv.width=Math.round(v.videoWidth*sc);cv.height=Math.round(v.videoHeight*sc);
+  cv.getContext('2d').drawImage(v,0,0,cv.width,cv.height);
+  pendingAttach={name:'camera.jpg',image:cv.toDataURL('image/jpeg',0.85).split(',')[1]};
+  closeCam();
+  var c=document.getElementById('attachChip');c.textContent='📷 صورة من الكاميرا (اكتب سؤالك: إيه ده؟ أو دوس إرسال للشرح)';c.style.display='block';
+}
+/* backup */
+var BKEYS=['aiNotes','aiExpenses','aiTasks','aiRoutines','aiPlaces','aiDocs'];
+function backupData(){
+  var o={app:'nova-data',version:1,ts:Date.now(),data:{}};
+  BKEYS.forEach(function(k){o.data[k]=lsGet(k);});
+  if(window.Android&&Android.saveBlob){Android.saveBlob(btoa(unescape(encodeURIComponent(JSON.stringify(o)))),'application/json');addMsg('bot','نسخة البيانات اتحفظت في التنزيلات (ملاحظات، مصاريف، مهام، روتين، أماكن، مراجع). مفاتيحك مش فيها.');}
+  else{addMsg('bot','النسخ الاحتياطي متاح من التطبيق بس.');}
+}
+document.getElementById('restoreFile').addEventListener('change',function(ev){
+  var f=ev.target.files&&ev.target.files[0];if(!f){return;}
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{var o=JSON.parse(String(rd.result||''));if(o.app!=='nova-data'||!o.data){throw new Error('not nova');}
+      BKEYS.forEach(function(k){if(Array.isArray(o.data[k])){lsSet(k,o.data[k]);}});
+      addMsg('bot','اتسترجعت البيانات من النسخة.');scheduleRoutineAlarms();startPlaceWatch();
+    }catch(e){addMsg('bot','الملف ده مش نسخة بيانات Nova صالحة.');}
+    ev.target.value='';
+  };
+  rd.readAsText(f);
+});
+/* battery */
+var batOn=localStorage.getItem('aiBat')==='1',batWarned=false;
+function renderBat(){var b=document.getElementById('batBtn');b.textContent=batOn?'إيقاف تنبيه البطارية (شغال)':'تشغيل تنبيه البطارية';b.style.background=batOn?'#dc2626':'#334155';}
+function toggleBat(){
+  if(!window.Android||!Android.setBatteryAlert){addMsg('bot','محتاج تحديث التطبيق.');return;}
+  batOn=!batOn;localStorage.setItem('aiBat',batOn?'1':'0');Android.setBatteryAlert(batOn);renderBat();
+  addMsg('bot',batOn?'اتفعل. هقولك بصوت لما النظام يبلغ إن البطارية ضعيفة (حوالي 15%)، ولما توصل 20% وأنت فاتح نوفا. أندرويد بيحدد الـ15% بنفسه، وشاومي ممكن يمنع التنبيه وهو مقفول.':'تنبيه البطارية اتقفل.');
+}
+renderBat();
+if(navigator.getBattery){navigator.getBattery().then(function(b){
+  function chk(){if(batOn&&!b.charging&&b.level<=0.2&&!batWarned){batWarned=true;addMsg('bot','🔋 البطارية '+Math.round(b.level*100)+'%، وصّل الشاحن.');speakReply('البطارية '+Math.round(b.level*100)+' في المية، وصّل الشاحن');}if(b.level>0.25||b.charging){batWarned=false;}}
+  b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);setInterval(chk,60000);
+}).catch(function(){});}
 
 /* ===== chat ===== */
 var busy=false;
