@@ -63,6 +63,9 @@ header b{font-size:17px}
 <div class="note">نداء Nova بالصوت:</div>
 <button id="wakeBtn" onclick="toggleWake()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تشغيل نداء Nova</button>
 <div class="note">وهو شغال والتطبيق مفتوح، المايك بيسمع كلمة "نوفا" وبعدين ينفذ اللي بعدها ويرد بصوت عالي. المايك بيفضل شغال فده بيأثر في البطارية، وبيقف لما تقفل التطبيق أو النظام يوقفه.</div>
+<div class="note">صوت Nova الناعم:</div>
+<button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button>
+<div class="note">بيقرأ الردود بصوت أنثوي ناعم عن طريق الإنترنت، وبيشتغل مع زرار الصوت 🔊 ومع وضع النداء. محتاج نت، ولو الخدمة وقعت بيرجع لوحده لصوت الموبايل العادي.</div>
 <div class="note">حزم المهارات (فعّل اللي يعجبك):</div>
 <div id="packs"></div>
 <div class="note">مهاراتك الخاصة (تعليمات إضافية بيقرأها كل مرة):</div>
@@ -287,7 +290,7 @@ async function runTool(name,args){
   if(!window.Android){return 'الجسر غير متاح';}
   try{
     if(name==='notify'&&Android.notify){Android.notify(args.title||'Nova',args.body||'');return 'تم';}
-    if(name==='speak'&&Android.speak){Android.speak(args.text||'');return 'تم';}
+    if(name==='speak'){if(naturalOn&&Android.speakNatural){Android.speakNatural(args.text||'');}else if(Android.speak){Android.speak(args.text||'');}return 'تم';}
     if(name==='toast'&&Android.toast){Android.toast(args.text||'');return 'تم';}
     if(name==='schedule_reminder'&&Android.scheduleNotification){Android.scheduleNotification(Date.now()%100000,args.title||'تذكير',args.body||'',Math.round((args.seconds||60)*1000));return 'اتجدول';}
     if(name==='open_link'&&Android.openInBrowser){Android.openInBrowser(args.url||'');return 'اتفتح';}
@@ -620,6 +623,17 @@ function toggleMic(){
   if(listening){Android.stopVoiceInput();setMic(false);}
   else{Android.startVoiceInput();setMic(true);}
 }
+var naturalOn=localStorage.getItem('aiNatural')!=='0';
+function renderNatural(){
+  var b=document.getElementById('naturalBtn');
+  b.textContent=naturalOn?'الصوت الناعم شغال':'الصوت الناعم مقفول';
+  b.style.background=naturalOn?'#059669':'#334155';
+}
+function toggleNatural(){
+  naturalOn=!naturalOn;localStorage.setItem('aiNatural',naturalOn?'1':'0');renderNatural();
+  if(!naturalOn&&window.Android&&Android.stopSpeaking){Android.stopSpeaking();}
+}
+renderNatural();
 var wakeOn=localStorage.getItem('aiWake')==='1';
 var wakeFallback=null;
 function renderWake(){
@@ -726,7 +740,7 @@ async function send(){
     }
     if(reply===null){throw new Error('كل المزودين فشلوا. آخر خطأ: '+lastErr);}
     thinking.textContent=reply||'(تم)';
-    if(reply&&voiceOn&&window.Android&&Android.speak){Android.speak(reply);}
+    if(reply&&voiceOn&&window.Android){if(naturalOn&&Android.speakNatural){Android.speakNatural(reply);}else if(Android.speak){Android.speak(reply);}}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});}
     maybeSummarize();
   }catch(e){
