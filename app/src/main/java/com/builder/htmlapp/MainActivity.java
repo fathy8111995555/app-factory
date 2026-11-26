@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private volatile String currentUrl;
     private volatile String failedUrl;
     private android.speech.tts.TextToSpeech tts;
+    private android.media.MediaPlayer mp;
     private android.speech.SpeechRecognizer sr;
     private boolean pendingVoice;
     private int fetchSeq;
@@ -378,6 +379,11 @@ public class MainActivity extends Activity {
                                     if (r == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || r == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
                                         showToast("Arabic voice not installed - using device voice");
                                     }
+                                    tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                                        public void onStart(String id) {}
+                                        public void onDone(String id) { speakDone(); }
+                                        public void onError(String id) { speakDone(); }
+                                    });
                                     tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
                                 } else { showToast("Voice not available on this device"); }
                             }
@@ -390,6 +396,48 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void stopSpeaking() {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { if (tts != null) { tts.stop(); } }});
+            }
+            @JavascriptInterface public String playMusic(String q) {
+                if (!isTrustedCaller()) { return null; }
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.READ_MEDIA_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    final String[] perms = new String[]{"android.permission.READ_MEDIA_AUDIO"};
+                    runOnUiThread(new Runnable() { public void run() { requestPermissions(perms, 9401); }});
+                    return "NEED_PERMISSION";
+                }
+                android.database.Cursor c = null;
+                try {
+                    c = getContentResolver().query(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        new String[]{android.provider.MediaStore.Audio.Media._ID, android.provider.MediaStore.Audio.Media.TITLE, android.provider.MediaStore.Audio.Media.ARTIST},
+                        "(" + android.provider.MediaStore.Audio.Media.TITLE + " LIKE ? OR " + android.provider.MediaStore.Audio.Media.ARTIST + " LIKE ?)",
+                        new String[]{"%" + q + "%", "%" + q + "%"}, null);
+                    long bestId = -1; String bestTitle = null; int bestScore = -1;
+                    if (c != null) {
+                        String ql = q.toLowerCase(java.util.Locale.ROOT);
+                        int n = 0;
+                        while (c.moveToNext() && n < 200) {
+                            n++;
+                            String title = c.getString(1);
+                            String artist = c.getString(2);
+                            if (title == null) { continue; }
+                            String tl = title.toLowerCase(java.util.Locale.ROOT);
+                            String al = artist == null ? "" : artist.toLowerCase(java.util.Locale.ROOT);
+                            int score = tl.equals(ql) ? 3 : (tl.startsWith(ql) ? 2 : 1);
+                            if (score > bestScore) { bestScore = score; bestId = c.getLong(0); bestTitle = title; }
+                        }
+                    }
+                    if (bestId < 0) { return null; }
+                    android.net.Uri uri = android.content.ContentUris.withAppendedId(android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, bestId);
+                    if (mp != null) { try { mp.stop(); } catch (Exception e) {} mp.release(); mp = null; }
+                    mp = android.media.MediaPlayer.create(MainActivity.this, uri);
+                    if (mp == null) { return null; }
+                    mp.start();
+                    return bestTitle;
+                } catch (Exception e) { return null; }
+                finally { if (c != null) { c.close(); } }
+            }
+            @JavascriptInterface public void stopMusic() {
+                if (!isTrustedCaller()) { return; }
+                if (mp != null) { try { mp.stop(); } catch (Exception e) {} mp.release(); mp = null; }
             }
             @JavascriptInterface public String getNetworkInfo() {
                 if (!isTrustedCaller()) { return "{}"; }
@@ -715,6 +763,10 @@ public class MainActivity extends Activity {
         String r = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", " ").replace("\n", " ")
             .replace("\u2028", " ").replace("\u2029", " ");
         return "\"" + r + "\"";
+    }
+    private void speakDone() {
+        if (w == null) { return; }
+        w.post(new Runnable() { public void run() { w.evaluateJavascript("window.__onSpeakDone && window.__onSpeakDone()", null); }});
     }
     private void voiceCallback(final String text, final int error) {
         if (w == null) { return; }
