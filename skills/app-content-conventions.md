@@ -30,6 +30,10 @@
 | `Android.copyText(text)` | Copy to clipboard, with a "Copied" toast |
 | `Android.setStatusBarColor('#0f172a')` | Tint the status bar to match the app theme |
 | `Android.exitApp()` | Close the app |
+| `Android.deviceInfo()` | "MODEL / Android X (SDK N)" - handy for bug reports |
+| `Android.openInBrowser(url)` | Open a URL in the external browser |
+| `Android.setNavBarColor('#0f172a')` | Tint the navigation bar |
+| `Android.setOrientation('portrait'\|'landscape'\|'auto')` | Lock or free screen orientation. Also as meta: `<meta name="app-orientation" content="portrait">` |
 | `Android.saveBlob(base64, mime)` | Internal: blob downloads land in Downloads |
 
 Guard pattern: `if (window.Android && Android.vibrate) { Android.vibrate(300); }`
