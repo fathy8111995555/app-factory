@@ -43,7 +43,7 @@ public class GuardService extends Service {
 
     public int onStartCommand(Intent i, int flags, int startId) {
         prefs().edit().putBoolean("on", true).apply();
-        startForeground(1001, notif(1001, "\u0645\u0633\u0627\u0639\u062f\u064a - \u0627\u0644\u062d\u0627\u0631\u0633", "\u0628\u064a\u0631\u0627\u0642\u0628 \u0623\u064a \u062a\u0637\u0628\u064a\u0642 \u062c\u062f\u064a\u062f \u0628\u064a\u0646\u0632\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644", false));
+        startForeground(1001, notif(1001, "Nova - \u0627\u0644\u062d\u0627\u0631\u0633", "\u0628\u064a\u0631\u0627\u0642\u0628 \u0623\u064a \u062a\u0637\u0628\u064a\u0642 \u062c\u062f\u064a\u062f \u0628\u064a\u0646\u0632\u0644 \u0639\u0644\u0649 \u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644", false));
         if (h == null) { h = new Handler(); }
         h.removeCallbacks(tick);
         if (!prefs().contains("pkgs")) { snapshot(); }
