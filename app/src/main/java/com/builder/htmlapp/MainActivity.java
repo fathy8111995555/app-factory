@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     private android.media.MediaPlayer mp;
     private android.media.MediaPlayer sp;
     private volatile boolean spCancel;
+    private volatile int spGen = 0;
+    private volatile boolean ttsStyleOk = true;
     private android.speech.SpeechRecognizer sr;
     private boolean pendingVoice;
     private int fetchSeq;
@@ -404,14 +406,41 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void speakGemini(final String text, final String key, final String voice) {
                 if (!isTrustedCaller()) { return; }
                 spCancel = false;
+                final int myGen = ++spGen;
+                final String vz = (voice == null || voice.length() == 0) ? "Achernar" : voice;
                 new Thread(new Runnable() { public void run() {
                     try {
-                        byte[] wav = geminiTts(text, key, (voice == null || voice.length() == 0) ? "Achernar" : voice);
-                        if (wav == null || wav.length < 100) { throw new Exception("no audio"); }
-                        playBytesSync(wav);
-                        speakDone();
+                        final java.util.List<String> parts = splitSentences(text);
+                        if (parts.isEmpty()) { speakDone(); return; }
+                        final java.util.concurrent.LinkedBlockingQueue<byte[]> q = new java.util.concurrent.LinkedBlockingQueue<byte[]>();
+                        final byte[] failMark = new byte[0];
+                        new Thread(new Runnable() { public void run() {
+                            for (int pi = 0; pi < parts.size(); pi++) {
+                                if (spCancel || myGen != spGen) { return; }
+                                byte[] wv = null;
+                                try { wv = geminiTts(parts.get(pi), key, vz); } catch (Exception e) {}
+                                if (wv == null || wv.length < 100) { q.offer(failMark); return; }
+                                q.offer(wv);
+                            }
+                        }}).start();
+                        for (int pi = 0; pi < parts.size(); pi++) {
+                            byte[] wv = null;
+                            while (wv == null) {
+                                if (spCancel || myGen != spGen) { return; }
+                                wv = q.poll(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+                            }
+                            if (wv.length == 0) {
+                                if (pi == 0) { throw new Exception("no audio"); }
+                                StringBuilder rest = new StringBuilder();
+                                for (int ri = pi; ri < parts.size(); ri++) { rest.append(parts.get(ri)).append(" "); }
+                                if (!(spCancel || myGen != spGen)) { speakInternal(rest.toString().trim()); }
+                                return;
+                            }
+                            playBytesSync(wv);
+                        }
+                        if (!(spCancel || myGen != spGen)) { speakDone(); }
                     } catch (Exception e) {
-                        speakNaturalChain(text);
+                        if (!(spCancel || myGen != spGen)) { speakNaturalChain(text); }
                     }
                 }}).start();
             }
@@ -455,6 +484,7 @@ public class MainActivity extends Activity {
             @JavascriptInterface public void stopSpeaking() {
                 if (!isTrustedCaller()) { return; }
                 spCancel = true;
+                spGen++;
                 runOnUiThread(new Runnable() { public void run() {
                     if (tts != null) { tts.stop(); }
                     if (sp != null) { try { sp.stop(); } catch (Exception e) {} sp.release(); sp = null; }
@@ -1006,11 +1036,15 @@ public class MainActivity extends Activity {
         if (tm == null || tm.length() == 0 || !tm.matches("[A-Za-z0-9._-]+")) { tm = "gemini-3.8-flash-tts"; }
         String tm2 = tm.equals("gemini-3.8-flash-tts") ? "gemini-2.5-flash-preview-tts" : tm;
         try {
-            String body = "{\"model\":\"" + tm + "\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"" + jsJson(voice) + "\"}]}}";
+            String ann = ttsStyleOk ? ",\"annotations\":[{\"type\":\"speech_metadata\",\"style\":\"warm, soft and natural, like a friendly Egyptian woman chatting with a close friend, relaxed pacing with small natural pauses\"}]" : "";
+            String body = "{\"model\":\"" + tm + "\",\"input\":[{\"type\":\"user_input\",\"content\":[{\"type\":\"text\",\"text\":\"" + t + "\"" + ann + "}]}],\"response_format\":{\"type\":\"audio\"},\"generation_config\":{\"speech_config\":[{\"voice\":\"" + jsJson(voice) + "\"}]}}";
             byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/interactions", body, key);
             String b64 = extractAudioB64(new String(resp, "UTF-8"));
             if (b64 != null) { return android.util.Base64.decode(b64, android.util.Base64.DEFAULT); }
-        } catch (Exception e) {}
+            if (ttsStyleOk) { ttsStyleOk = false; return geminiTts(text, key, voice); }
+        } catch (Exception e) {
+            if (ttsStyleOk) { ttsStyleOk = false; return geminiTts(text, key, voice); }
+        }
         try {
             String body = "{\"contents\":[{\"parts\":[{\"text\":\"" + t + "\"}]}],\"generationConfig\":{\"responseModalities\":[\"AUDIO\"],\"speechConfig\":{\"voiceConfig\":{\"prebuiltVoiceConfig\":{\"voiceName\":\"" + jsJson(voice) + "\"}}}}}";
             byte[] resp = httpPostJson("https://generativelanguage.googleapis.com/v1beta/models/" + tm2 + ":generateContent", body, key);
@@ -1097,6 +1131,28 @@ public class MainActivity extends Activity {
                 tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "tts-1");
             }
         }});
+    }
+    private java.util.List<String> splitSentences(String text) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        String t = text == null ? "" : text.replace("*", "").replace("#", "").replace("`", "").trim();
+        StringBuilder cur = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            cur.append(c);
+            boolean end = c == '.' || c == '!' || c == '?' || c == '\u061F' || c == '\n';
+            int minLen = out.isEmpty() ? 25 : 60;
+            if ((end && cur.length() >= minLen) || cur.length() >= 230) {
+                String s = cur.toString().trim();
+                if (s.length() > 0) { out.add(s); }
+                cur.setLength(0);
+            }
+        }
+        String last = cur.toString().trim();
+        if (last.length() > 0) {
+            if (!out.isEmpty() && last.length() < 20) { out.set(out.size() - 1, out.get(out.size() - 1) + " " + last); }
+            else { out.add(last); }
+        }
+        return out;
     }
     private java.util.List<String> chunkText(String text, int max) {
         java.util.List<String> out = new java.util.ArrayList<String>();
