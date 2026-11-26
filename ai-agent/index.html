@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="app-allow-remote" content="true">
+<title>مساعدي</title>
+<style>
+body{font-family:sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;flex-direction:column;height:100vh}
+header{padding:12px 16px;background:#1e293b;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:17px}
+#settings{display:none;padding:12px 16px;background:#1e293b;border-top:1px solid #334155}
+#settings input,#settings textarea{width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;box-sizing:border-box;font-size:14px}
+#settings button,#sendBtn{background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px}
+#chat{flex:1;overflow-y:auto;padding:12px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;margin:8px 0;white-space:pre-wrap;line-height:1.6;font-size:15px}
+.me{background:#059669;margin-right:auto;border-bottom-left-radius:4px}
+.bot{background:#1e293b;margin-left:auto;border-bottom-right-radius:4px}
+#inputRow{display:flex;gap:8px;padding:10px;background:#1e293b}
+#input{flex:1;padding:12px;border:1px solid #334155;border-radius:12px;background:#0f172a;color:#e2e8f0;font-size:15px}
+.note{color:#94a3b8;font-size:12px;margin:4px 0}
+.linkrow{display:flex;gap:12px;margin-top:6px}
+.linkrow a{color:#38bdf8;font-size:13px}
+</style>
+</head>
+<body>
+<header><b>مساعدي</b><button id="gear" onclick="toggleSettings()" style="background:none;border:0;font-size:20px">⚙️</button></header>
+<div id="settings">
+<div class="note">مفتاح Gemini (بيتخزن على موبايلك بس):</div>
+<input type="password" id="key" placeholder="AIza...">
+<div class="note">مهارات مساعدك (تعليمات إضافية بيقرأها كل مرة):</div>
+<textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea>
+<button onclick="saveSettings()">حفظ</button>
+<div class="linkrow"><a href="#" onclick="clearChat();return false">مسح المحادثة</a></div>
+</div>
+<div id="chat"></div>
+<div id="inputRow">
+<input id="input" placeholder="اكتب رسالتك..." onkeydown="if(event.key==='Enter')send()">
+<button id="sendBtn" onclick="send()">إرسال</button>
+</div>
+<script>
+var MODEL='gemini-flash-latest';
+var chat=document.getElementById('chat');
+document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
+document.getElementById('skills').value=localStorage.getItem('aiSkills')||'';
+var history=[];
+try{history=JSON.parse(localStorage.getItem('aiHistory')||'[]');}catch(e){history=[];}
+function toggleSettings(){var s=document.getElementById('settings');s.style.display=s.style.display==='block'?'none':'block';}
+function saveSettings(){
+  localStorage.setItem('geminiKey',document.getElementById('key').value.trim());
+  localStorage.setItem('aiSkills',document.getElementById('skills').value.trim());
+  addMsg('bot','اتحفظ.');
+}
+function clearChat(){history=[];localStorage.setItem('aiHistory','[]');chat.innerHTML='';addMsg('bot','المحادثة اتمسحت. ابدأ من جديد.');}
+function addMsg(cls,text){
+  var d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
+}
+history.forEach(function(m){if(m.parts&&m.parts[0]&&m.parts[0].text){addMsg(m.role==='user'?'me':'bot',m.parts[0].text);}});
+var TOOLS=[{function_declarations:[
+ {name:'notify',description:'Show an Android notification to the user right now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'}},required:['title','body']}},
+ {name:'speak',description:'Read text aloud using the device Arabic text-to-speech',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'toast',description:'Show a short on-screen toast message',parameters:{type:'OBJECT',properties:{text:{type:'STRING'}},required:['text']}},
+ {name:'schedule_reminder',description:'Schedule an Android notification after a number of seconds from now',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},body:{type:'STRING'},seconds:{type:'NUMBER'}},required:['title','body','seconds']}}
+]}];
+function runTool(name,args){
+  if(!window.Android){return 'الجسر غير متاح';}
+  try{
+    if(name==='notify'&&Android.notify){Android.notify(args.title||'مساعدي',args.body||'');return 'تم';}
+    if(name==='speak'&&Android.speak){Android.speak(args.text||'');return 'تم';}
+    if(name==='toast'&&Android.toast){Android.toast(args.text||'');return 'تم';}
+    if(name==='schedule_reminder'&&Android.scheduleNotification){Android.scheduleNotification(Date.now()%100000,args.title||'تذكير',args.body||'',Math.round((args.seconds||60)*1000));return 'اتجدول';}
+    return 'أداة غير معروفة';
+  }catch(e){return 'خطأ: '+e.message;}
+}
+var busy=false;
+async function send(){
+  if(busy){return;}
+  var key=localStorage.getItem('geminiKey');
+  if(!key){toggleSettings();addMsg('bot','الصق مفتاح Gemini هنا الأول واضغط حفظ. اعمله مجانا من Google AI Studio.');return;}
+  var inp=document.getElementById('input');
+  var text=inp.value.trim();
+  if(!text){return;}
+  inp.value='';
+  addMsg('me',text);
+  history.push({role:'user',parts:[{text:text}]});
+  var thinking=addMsg('bot','...');
+  busy=true;
+  try{
+    var sys='أنت "مساعدي"، مساعد عربي ذكي على موبايل فتحي. رد بالعربي باختصار ووضوح. عندك أدوات على الموبايل (إشعارات، نطق، تنبيهات مجدولة) استخدمها لما تناسب الطلب. '+ (localStorage.getItem('aiSkills')||'');
+    var reply='';
+    for(var round=0;round<3;round++){
+      var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key),{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:history,tools:TOOLS,generationConfig:{maxOutputTokens:800}})
+      });
+      if(!r.ok){var tx=await r.text();throw new Error('Gemini '+r.status+': '+tx.slice(0,120));}
+      var j=await r.json();
+      var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+      var fc=parts.find(function(p){return p.functionCall;});
+      var txt=parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
+      if(txt){reply=txt;}
+      history.push({role:'model',parts:parts});
+      if(!fc){break;}
+      var result=runTool(fc.functionCall.name,fc.functionCall.args||{});
+      history.push({role:'user',parts:[{functionResponse:{name:fc.functionCall.name,response:{result:result}}}]});
+    }
+    thinking.textContent=reply||'(تم)';
+    if(history.length>40){history=history.slice(history.length-40);}
+    localStorage.setItem('aiHistory',JSON.stringify(history));
+  }catch(e){
+    thinking.textContent='خطأ: '+e.message;
+  }
+  busy=false;
+}
+if(!history.length){addMsg('bot','أهلا! أنا مساعدي. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
+</script>
+</body>
+</html>
