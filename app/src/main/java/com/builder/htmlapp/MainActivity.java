@@ -529,6 +529,25 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception e) { showToast("Could not open app"); }
             }
+            @JavascriptInterface public void guardStart() {
+                if (!isTrustedCaller()) { return; }
+                ensureNotificationPermission();
+                try {
+                    Intent i = new Intent(MainActivity.this, GuardService.class);
+                    if (Build.VERSION.SDK_INT >= 26) { startForegroundService(i); } else { startService(i); }
+                    showToast("Guard started");
+                } catch (Exception e) { showToast("Guard failed to start"); }
+            }
+            @JavascriptInterface public void guardStop() {
+                if (!isTrustedCaller()) { return; }
+                try { stopService(new Intent(MainActivity.this, GuardService.class)); } catch (Exception ignored) {}
+                getSharedPreferences("guard", 0).edit().putBoolean("on", false).apply();
+                showToast("Guard stopped");
+            }
+            @JavascriptInterface public String guardStatus() {
+                if (!isTrustedCaller()) { return "off"; }
+                return getSharedPreferences("guard", 0).getBoolean("on", false) ? "on" : "off";
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
