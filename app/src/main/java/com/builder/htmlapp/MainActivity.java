@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     private android.speech.SpeechRecognizer sr;
     private boolean pendingVoice;
+    private int fetchSeq;
     private static final String IMG_SHRINK_JS =
         "(function(){if(window.__imgShrink)return;window.__imgShrink=1;"
         + "var orig=FileReader.prototype.readAsDataURL;"
@@ -442,6 +443,45 @@ public class MainActivity extends Activity {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { if (sr != null) { try { sr.cancel(); } catch (Exception ignored) {} } }});
             }
+            @JavascriptInterface public int fetchUrl(final String url) {
+                if (!isTrustedCaller()) { return -1; }
+                final int id;
+                synchronized (this) { id = ++fetchSeq; }
+                if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+                    fetchCallback(id, false, "Only http/https URLs are allowed");
+                    return id;
+                }
+                new Thread(new Runnable() { public void run() {
+                    boolean ok = false;
+                    String result;
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(15000);
+                        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Mobile Safari/537.36");
+                        c.setInstanceFollowRedirects(true);
+                        c.connect();
+                        int code = c.getResponseCode();
+                        java.io.InputStream in = (code >= 200 && code < 400) ? c.getInputStream() : c.getErrorStream();
+                        StringBuilder sb = new StringBuilder();
+                        if (in != null) {
+                            java.io.BufferedReader rd = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8"));
+                            char[] buf = new char[4096];
+                            int n; int total = 0;
+                            while ((n = rd.read(buf)) != -1 && total < 400000) { sb.append(buf, 0, n); total += n; }
+                            rd.close();
+                        }
+                        ok = code >= 200 && code < 300;
+                        if (!ok && sb.length() == 0) { sb.append("HTTP ").append(code); }
+                        result = sb.toString();
+                        c.disconnect();
+                    } catch (Exception e) {
+                        result = "Fetch failed: " + e.getClass().getSimpleName();
+                    }
+                    fetchCallback(id, ok, result);
+                } }).start();
+                return id;
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
@@ -598,6 +638,17 @@ public class MainActivity extends Activity {
             sr.startListening(i);
             showToast("Listening...");
         } catch (Exception e) { showToast("Voice input failed"); }
+    }
+    private void fetchCallback(final int id, final boolean ok, final String body) {
+        if (w == null) { return; }
+        final String f = "window.__onFetch && window.__onFetch(" + id + "," + (ok ? "true" : "false") + "," + jsQuoteBig(body) + ")";
+        w.post(new Runnable() { public void run() { w.evaluateJavascript(f, null); }});
+    }
+    private String jsQuoteBig(String s) {
+        if (s == null) { return "\"\""; }
+        String r = s.replace("\\", "\\\\").replace("\"", "\\"").replace("\r", " ").replace("\n", " ")
+            .replace("\u2028", " ").replace("\u2029", " ");
+        return "\"" + r + "\"";
     }
     private void voiceCallback(final String text, final int error) {
         if (w == null) { return; }
