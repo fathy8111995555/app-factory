@@ -397,6 +397,34 @@ public class MainActivity extends Activity {
                     return "{\"connected\":true,\"type\":\"" + t + "\"}";
                 } catch (Exception e) { return "{}"; }
             }
+            @JavascriptInterface public void installApk(String b64, String name) {
+                if (!isTrustedCaller()) { return; }
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    showToast("Allow install from this app, then try again");
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                    return;
+                }
+                try {
+                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    String safe = (name == null || name.length() == 0) ? "app.apk" : name.replaceAll("[^A-Za-z0-9._-]", "_");
+                    if (Build.VERSION.SDK_INT < 29) { showToast("Install needs Android 10+"); return; }
+                    android.content.ContentValues v = new android.content.ContentValues();
+                    v.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safe);
+                    v.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive");
+                    v.put(android.provider.MediaStore.Downloads.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (uri == null) { showToast("Save failed"); return; }
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    os.write(data); os.close();
+                    v.clear(); v.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(uri, v, null, null);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(uri, "application/vnd.android.package-archive");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    final Intent fi = i;
+                    runOnUiThread(new Runnable() { public void run() { try { startActivity(fi); } catch (Exception e) { showToast("Install failed"); } }});
+                } catch (Exception e) { showToast("Install failed"); }
+            }
             @JavascriptInterface public void allowRemoteContent() {
                 if (!isLocalPage()) { return; }
                 allowRemote = true;
