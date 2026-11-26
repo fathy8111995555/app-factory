@@ -88,6 +88,30 @@ async function gh(path,opts){
   var ct=r.headers.get('content-type')||'';
   return ct.indexOf('json')>=0?r.json():r.arrayBuffer();
 }
+async function unzipFirstApk(buf){
+  var u=new Uint8Array(buf),dv=new DataView(buf),e=-1,i;
+  for(i=u.length-22;i>=0&&i>u.length-65558;i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0){throw new Error('zip غير سليم');}
+  var n=dv.getUint16(e+10,true),off=dv.getUint32(e+16,true);
+  for(var k=0;k<n;k++){
+    if(dv.getUint32(off,true)!==0x02014b50){throw new Error('zip غير سليم');}
+    var method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+    var fnlen=dv.getUint16(off+28,true),exlen=dv.getUint16(off+30,true),cmlen=dv.getUint16(off+32,true);
+    var lho=dv.getUint32(off+42,true);
+    var name=new TextDecoder().decode(u.subarray(off+46,off+46+fnlen));
+    if(name.slice(-4)==='.apk'){
+      var lfn=dv.getUint16(lho+26,true),lex=dv.getUint16(lho+28,true);
+      var start=lho+30+lfn+lex;
+      var comp=u.slice(start,start+csize);
+      if(method===0){return comp;}
+      var ds=new DecompressionStream('deflate-raw');
+      var stream=new Blob([comp]).stream().pipeThrough(ds);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    off+=46+fnlen+exlen+cmlen;
+  }
+  throw new Error('مفيش APK جوه الملف');
+}
 var building=false;
 async function startBuild(){
   if(building){return;}
@@ -146,12 +170,26 @@ async function startBuild(){
     var apk=arts.artifacts.find(function(a){return a.name.indexOf('apk')>=0;})||arts.artifacts[0];
     if(!apk){throw new Error('مفيش artifact في البناء');}
     var zip=await gh('/repos/'+OWNER+'/'+REPO+'/actions/artifacts/'+apk.id+'/zip');
-    var zb64=b64encode(zip);
-    if(window.Android&&Android.saveBlob){
-      Android.saveBlob(zb64,'application/zip');
-      log('تم! ملف الـ APK (مضغوط zip) في التنزيلات. فك الضغط وثبته.');
-    }else{
-      log('البناء نجح لكن الحفظ المباشر مش متاح هنا. نزله من: '+run.html_url);
+    var installed=false;
+    if(window.Android&&Android.installApk){
+      try{
+        log('بيجهز ملف التثبيت...');
+        var apkBytes=await unzipFirstApk(zip);
+        Android.installApk(b64encode(apkBytes.buffer),'app-'+Date.now()+'.apk');
+        log('تم! وافق على التثبيت من الشاشة اللي هتظهر.');
+        installed=true;
+      }catch(ie){
+        log('التثبيت المباشر مقدمش ('+ie.message+') - هحفظ الملف مضغوط بداله.');
+      }
+    }
+    if(!installed){
+      var zb64=b64encode(zip);
+      if(window.Android&&Android.saveBlob){
+        Android.saveBlob(zb64,'application/zip');
+        log('تم! ملف الـ APK (مضغوط zip) في التنزيلات. فك الضغط وثبته.');
+      }else{
+        log('البناء نجح لكن الحفظ المباشر مش متاح هنا. نزله من: '+run.html_url);
+      }
     }
     log('رابط البناء: '+run.html_url);
   }catch(e){
