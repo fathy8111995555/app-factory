@@ -1085,6 +1085,7 @@ public class MainActivity extends Activity {
         o.write(v & 0xFF); o.write((v >> 8) & 0xFF);
     }
     private void playBytesSync(byte[] wav) throws Exception {
+        if (w != null) { w.post(new Runnable() { public void run() { w.evaluateJavascript("window.__onSpeakStart && window.__onSpeakStart()", null); }}); }
         final java.io.File f = java.io.File.createTempFile("novag", ".wav", getCacheDir());
         java.io.FileOutputStream fos = new java.io.FileOutputStream(f);
         fos.write(wav);
