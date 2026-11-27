@@ -89,7 +89,7 @@ details{margin-top:4px}summary{color:var(--mut);font-size:13px;cursor:pointer;pa
 <input type="file" id="iconInput" accept="image/*" style="display:none">
 <div class="note" id="iconNote">اضغط على المربع لاختيار أيقونة (اختياري). لو مااخترتش، بيفضل آخر أيقونة مستخدمة.</div>
 <label>اسم الحزمة (Package name)</label>
-<input type="text" id="pkg" class="ltr" placeholder="com.fathyoman.myapp">
+<input type="text" id="pkg" class="ltr" value="com.fathyoman.myapp" placeholder="com.fathyoman.myapp">
 <div class="note">نفس اسم الحزمة = تحديث فوق التطبيق القديم. اسم جديد = تطبيق منفصل.</div></div>
 
 <button class="go" id="buildBtn" onclick="startBuild()"><span data-i="rocket"></span><span id="goTx">ابني APK</span></button>
@@ -131,6 +131,7 @@ function b64encode(buf){var u=buf instanceof Uint8Array?buf:new Uint8Array(buf),
 /* ---- token ---- */
 function keyShow(){var t=localStorage.getItem('ghToken');var st=$('keySt');if(t){st.innerHTML=I.check+' محفوظ';st.className='st ok';$('keyBox').style.display='none';$('cKey').onclick=function(){if($('keyBox').style.display==='none'){$('keyBox').style.display='block';}};}else{st.textContent='مطلوب';st.className='st';$('keyBox').style.display='block';}}
 var saved=localStorage.getItem('ghToken');if(saved){$('token').value=saved;}
+try{var sp=localStorage.getItem('fcPkg');if(sp){$('pkg').value=sp;}$('pkg').addEventListener('change',function(){var v=$('pkg').value.trim();if(v){localStorage.setItem('fcPkg',v);}else{localStorage.removeItem('fcPkg');}});}catch(e){}
 function saveToken(){var t=$('token').value.trim();if(!t){alert('اكتب المفتاح الأول');return;}localStorage.setItem('ghToken',t);log('المفتاح اتحفظ على الجهاز.');keyShow();}
 keyShow();
 /* ---- steps ---- */
@@ -255,6 +256,7 @@ async function startBuild(){
   var appName=$('appName').value.trim()||'My App';
   var pkg=$('pkg').value.trim()||('com.fathyoman.app'+Date.now().toString().slice(-6));
   if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i.test(pkg)){alert('اسم الحزمة غير صحيح (مثال: com.fathyoman.myapp)');return;}
+  try{if($('pkg').value.trim()){localStorage.setItem('fcPkg',pkg);}}catch(e){}
   building=true;$('buildBtn').className='go busy';$('goTx').textContent='جاري البناء...';
   $('log').textContent='';resetSteps();var cur=1;var T0=Date.now();
   function el(){return Math.round((Date.now()-T0)/1000)+'s';}
@@ -313,3 +315,4 @@ async function startBuild(){
 </script>
 </body>
 </html>
+
