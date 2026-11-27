@@ -1829,11 +1829,11 @@ window.__onVoiceError=function(code){
   if(liveOn){
     if(liveState!=='listening'){return;}
     dbgErr=code;dbgRs++;dbg();
-    var soft=(code===6||code===7);
+    var soft=(code===6||code===7||code===11);
     if(!soft){liveErr++;}else{liveSil++;if(liveSil>=5){livePause();return;}}
     var why={1:'مشكلة في الشبكة',2:'مشكلة في الشبكة',3:'مشكلة في الصوت',4:'سيرفر التعرف على الكلام مش بيرد',5:'خطأ في التطبيق',8:'خدمة التعرف على الكلام مشغولة',9:'صلاحية الميكروفون مش مسموحة',10:'طلبات كتير ورا بعض',11:'خدمة التعرف على الكلام اتقفلت (غالبا الموبايل تقيل أو جوجل بتعيد التشغيل)',12:'اللغة مش مدعومة'};
     if(code===9||code===12||liveErr>5){endLive();addMsg('bot','المحادثة الصوتية وقفت بعد محاولات كتير. السبب ('+code+'): '+(why[code]||'غير معروف')+'. اقفل التطبيقات التقيلة أو جرب تاني بعد شوية.');}
-    else{var dly=soft?(400+liveSil*600):Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
+    else{var dly=soft?(code===11?(1500+liveSil*700):(400+liveSil*600)):Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
     return;
   }
   if(wakeOn){
@@ -2765,7 +2765,8 @@ async function nbSetup0(){
   window.__espeakImport=function(){return import(espUrl);};
   NB.stage='محرك النطق';await initEspeak();
   NB.stage='إنشاء النموذج';NB.voice=new Float32Array(g.voice.slice(0));
-  NB.sess=await ort.InferenceSession.create(new Uint8Array(g.model),{executionProviders:['wasm'],logSeverityLevel:3});
+  try{NB.sess=await ort.InferenceSession.create(new Uint8Array(g.model),{executionProviders:['wasm'],logSeverityLevel:3});}
+  catch(eOrt){NB.failed=true;throw new Error('الصوت الأوفلاين (JS) مش شغال على الجهاز ده. استخدم "فصحى سريعة (نيتف)" أو Gemini. ['+String(eOrt&&eOrt.message||eOrt).slice(0,60)+']');}
   NB.ready=true;
 }
 function nbSetup(){if(NB.ready){return Promise.resolve();}if(NB.sp){return NB.sp;}var t0=Date.now();NB.err='';NB.stage='';NB.sp=Promise.race([nbSetup0(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('انتهت المهلة بعد 60 ثانية'));},60000);})]).then(function(){NB.err='';NB.failed=false;NB.setupMs=Date.now()-t0;NB.sp=null;},function(e){NB.err=(NB.stage||'?')+': '+(e&&e.message||e);NB.sp=null;throw e;});return NB.sp;}
@@ -2936,7 +2937,7 @@ async function voiceCheck(){
   NB.failed=false;KT.failed=false;
   var L=[];function P(s){L.push(s);R.textContent=L.join('\n');}
   R.style.display='block';P('بفحص الأصوات...');
-  try{P('نسخة التطبيق: v61 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
+  try{P('نسخة التطبيق: v62 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
   try{P('العنوان: '+location.origin+' | ORT في ثريد منفصل: '+(localStorage.getItem('aiOrtProxy')!=='0'?'أيوه':'لأ'));}catch(e){}
   try{P('WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'مش موجود'));}catch(e){}
   try{P('SIMD: '+(WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))?'شغال':'مش مدعوم'));}catch(e){P('SIMD: خطأ '+e.message);}
