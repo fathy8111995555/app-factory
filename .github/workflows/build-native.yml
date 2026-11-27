@@ -39,7 +39,8 @@ jobs:
           cp -r "$CONTENT_DIR/." app/src/main/assets/www/
           sed -i "s/__APP_NAME__/$APP_NAME/" app/src/main/AndroidManifest.xml
           sed -i "s/__PACKAGE_NAME__/$PACKAGE_NAME/" app/build.gradle
-          sed -i "s/versionCode 1/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+          sed -i "s/versionCode 1/versionCode $((GITHUB_RUN_NUMBER + 1000))/" app/build.gradle
+          grep -n versionCode app/build.gradle
       - name: Add native TTS (trial copy, runner only)
         run: |
           set -e
