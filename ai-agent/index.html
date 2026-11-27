@@ -727,7 +727,7 @@ function getMode(){return localStorage.getItem('aiMode')||'auto';}
 function renderMode(){var m=getMode(),e=document.getElementById('modeChip');if(!e){return;}var t=MODES.filter(function(x){return x[0]===m;})[0];e.textContent='\u0627\u0644\u0648\u0636\u0639: '+(t?t[1]:'');}
 function cycleMode(){var m=getMode(),i=0;MODES.forEach(function(x,k){if(x[0]===m){i=k;}});localStorage.setItem('aiMode',MODES[(i+1)%MODES.length][0]);renderMode();}
 function modeIdx(){
-  var m=getMode();if(m==='auto'||liveOn){return -1;}
+  var m=getMode();if(m==='auto'||liveOn||window.__nvQuick){return -1;}
   var re=m==='fast'?function(n){return /lite/.test(n)&&!/latest/.test(n);}:function(n){return /pro/.test(n)&&!/lite/.test(n)&&!/latest/.test(n);};
   var k=GMODELS.findIndex(re);
   if(k<0&&m==='think'){k=GMODELS.findIndex(function(n){return !/lite/.test(n)&&!/latest/.test(n);});}
@@ -1423,11 +1423,11 @@ async function readSSE(r){
 }
 
 var NV_RO={now:1,search_web:1,open_url:1,list_notes:1,list_tasks:1,kb_search:1,calc:1,device_info:1,net_check:1,link_check:1,budget_status:1,expenses_summary:1,bill_list:1,weekly_report:1,time_report:1,stats_summary:1,project_status:1,decision_search:1,asset_list:1,list_routines:1,morning_summary:1,self_check:1};
-function nvGC(m){var g={maxOutputTokens:liveOn?400:2500};if(!window.__noThink){if(/gemini-2\.5-flash/.test(m)){g.thinkingConfig={thinkingBudget:0};}else if(/gemini-3/.test(m)){g.thinkingConfig={thinkingLevel:'low'};}}return g;}
+function nvGC(m){var g={maxOutputTokens:liveOn?400:(window.__nvQuick?700:2500)};if(!window.__noThink){if(/gemini-2\.5-flash/.test(m)){g.thinkingConfig={thinkingBudget:0};}else if(/gemini-3/.test(m)){g.thinkingConfig={thinkingLevel:window.__nvQuick?'minimal':'low'};}}return g;}
 function nvLog(type,msg){try{var a=JSON.parse(localStorage.getItem('aiNvLog')||'[]');a.push({t:Date.now(),k:type,m:typeof msg==='string'?msg.slice(0,200):msg});localStorage.setItem('aiNvLog',JSON.stringify(a.slice(-120)));}catch(e){}}
 async function readSSE2(r){
   var rd=r.body.getReader(),dec=new TextDecoder(),buf='',parts=[],got=false;
-  try{for(;;){var x=await rd.read();if(x.done){break;}buf+=dec.decode(x.value,{stream:true});var idx;
+  try{for(;;){var x=await rd.read();if(x.done){break;}clearTimeout(window.__nvTmo);buf+=dec.decode(x.value,{stream:true});var idx;
     while((idx=buf.indexOf('\n'))>=0){var line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);if(line.indexOf('data:')!==0){continue;}var js=line.slice(5).trim();if(!js||js==='[DONE]'){continue;}var ev;try{ev=JSON.parse(js);}catch(e){continue;}
       var ps=(ev.candidates&&ev.candidates[0]&&ev.candidates[0].content&&ev.candidates[0].content.parts)||[];
       for(var pi=0;pi<ps.length;pi++){var p=ps[pi];if(p.functionCall){got=true;parts.push(p);}else if(p.text){got=true;if(!tmChunk){tmChunk=Date.now();}var last=parts[parts.length-1];if(last&&last.text!==undefined&&!last.functionCall){last.text+=p.text;}else{parts.push({text:p.text});}
@@ -1449,11 +1449,11 @@ async function chatGeminiInner(sys,msgs,key){
     if(lr.ok&&lr.list.length){GMODELS=lr.list;gmIdx=0;localStorage.setItem('aiGModels2',JSON.stringify(lr.list));addStep('🤖 '+lr.list[0]);}
     else if(!lr.ok&&lr.status>0){return {ok:false,err:'Gemini '+lr.msg};}
   }
-  (function(){var gk2=liveOn?'aiGoodLive':'aiGoodChat';var gm=localStorage.getItem(gk2);if(gm&&/preview|exp/.test(gm)&&!liveOn){gm=null;}var gi=gm?GMODELS.indexOf(gm):-1;
+  (function(){var gk2=liveOn?'aiGoodLive':'aiGoodChat';var gm=localStorage.getItem(gk2);if(gm&&/preview|exp/.test(gm)&&!liveOn){gm=null;}if(gm&&!liveOn&&Date.now()-(+localStorage.getItem(gk2+'Ts')||0)>600000){gm=null;}var gi=gm?GMODELS.indexOf(gm):-1;
     if(gi>=0){gmIdx=gi;}
-    else if(liveOn){var li=GMODELS.findIndex(function(n){return /lite/.test(n)&&!/latest/.test(n);});if(li>=0){gmIdx=li;}}})();
+    else if(liveOn||(window.__nvQuick&&getMode()==='auto')){var li=GMODELS.findIndex(function(n){return /lite/.test(n)&&!/latest/.test(n);});if(li>=0){gmIdx=li;}}})();
   (function(){var k=modeIdx();if(k>=0){gmIdx=k;}})();
-  (function(){for(var q=0;q<GMODELS.length&&GBAD[GMODELS[gmIdx]]&&Date.now()-GBAD[GMODELS[gmIdx]]<90000;q++){gmIdx=(gmIdx+1)%GMODELS.length;}})();
+  (function(){for(var q=0;q<GMODELS.length&&GBAD[GMODELS[gmIdx]]&&Date.now()-GBAD[GMODELS[gmIdx]]<300000;q++){gmIdx=(gmIdx+1)%GMODELS.length;}})();
   var conv=msgs.map(function(m){return {role:m.role,parts:[{text:m.text}]};});
   var reply='';
   try{
@@ -1461,18 +1461,19 @@ async function chatGeminiInner(sys,msgs,key){
     var r=null,tx='',sres=null;
     for(var mi=0;mi<GMODELS.length;mi++){
       try{
-        r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+':streamGenerateContent?alt=sse',{
+        var ac9=new AbortController();window.__nvTmo=setTimeout(function(){ac9.abort();},liveOn?6000:(window.__nvQuick?4000:(mi<2?4500:9000)));r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+':streamGenerateContent?alt=sse',{
           method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-          body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:TOOLS,generationConfig:nvGC(GMODELS[gmIdx])})
-        },liveOn?6000:(mi<2?7000:15000));
-      }catch(fe){
+          body:JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:conv,tools:(window.__nvQuick&&!liveOn?undefined:TOOLS),generationConfig:nvGC(GMODELS[gmIdx])})
+        ,signal:ac9.signal});
+      }catch(fe){clearTimeout(window.__nvTmo);
         if(spokeThisReply){return {ok:true,reply:reply};}
         if(fe&&fe.name==='AbortError'&&mi<GMODELS.length-1){GBAD[GMODELS[gmIdx]]=Date.now();addStep('⏱️ '+GMODELS[gmIdx]+' اتأخر، بجرب غيره');gmIdx=(gmIdx+1)%GMODELS.length;continue;}
         return {ok:false,err:'network '+(fe&&fe.name==='AbortError'?'انتهت المهلة':fe.message)};
       }
+      if(!r.ok||liveOn){clearTimeout(window.__nvTmo);}
       if(r.ok){
-        {try{sres=await (liveOn?readSSE(r):readSSE2(r));}catch(se){if(mi<GMODELS.length-1){addStep('stream '+GMODELS[gmIdx]+' '+((se&&se.message)||'')+', بجرب غيره');gmIdx=(gmIdx+1)%GMODELS.length;continue;}return {ok:false,err:'stream '+((se&&se.message)||se)};}}
-        try{localStorage.setItem(liveOn?'aiGoodLive':'aiGoodChat',GMODELS[gmIdx]);}catch(e){}break;}
+        {try{sres=await (liveOn?readSSE(r):readSSE2(r));}catch(se){clearTimeout(window.__nvTmo);GBAD[GMODELS[gmIdx]]=Date.now();nvLog('warn','stream '+GMODELS[gmIdx]+' '+((se&&se.name)||''));if(mi<GMODELS.length-1){addStep('⏱️ '+GMODELS[gmIdx]+(se&&se.name==='AbortError'?' اتأخر':' وقف')+', بجرب غيره');gmIdx=(gmIdx+1)%GMODELS.length;continue;}return {ok:false,err:'stream '+((se&&se.message)||se)};}}
+        clearTimeout(window.__nvTmo);try{localStorage.setItem(liveOn?'aiGoodLive':'aiGoodChat',GMODELS[gmIdx]);localStorage.setItem((liveOn?'aiGoodLive':'aiGoodChat')+'Ts',String(Date.now()));}catch(e){}break;}
       tx=await r.text();
       if(r.status===400&&/thinking/i.test(tx)&&!window.__noThink){window.__noThink=true;nvLog('warn','thinking config rejected by '+GMODELS[gmIdx]);mi--;continue;}
       if(spokeThisReply){return {ok:true,reply:reply};}
@@ -2064,6 +2065,9 @@ async function send(){
     if(profile){sys+='\n\nمعلومات ثابتة عن فتحي (من ملف ذاكرته اللي كتبه بنفسه):\n'+profile;}
     if(summary&&!memIsPaused()){sys+='\n\nملخص ذاكرتك الطويلة عن فتحي ومحادثاتكم: '+summary;}
     if(mems.length){sys+='\n\nرسائل من محادثات قديمة ليها علاقة بسؤاله دلوقتي:\n'+mems.join('\n');}
+    sys+=' لو رسالته كلمة أو حرفين زي "اى" أو "ايه" أو "هه" يبقى قصده "إيه؟ / مش فاهم / وضحلي" على آخر رد: اشرح أو أعد آخر نقطة قلتها بجملتين أبسط بنبرة صاحب. ممنوع تفترض إن الموبايل بيهنج أو إن في مشكلة تقنية، وممنوع تعيد نفس القائمة أو العرض. رد مباشرة من غير أسئلة تانية.';
+    window.__nvQuick=!att&&text.length<=14&&!/(شغل|افتح|ابحث|دور|ذكرني|احفظ|ابعت|كام|اعمل|حط|وقف|سجل|احسب|ساعه|الساعة|فكرني|اقرا|لخص)/.test(text);
+    if(window.__nvQuick&&!liveOn){sys='أنت "Nova"، صاحب فتحي ومساعده بالعربي. رد بمصري بسيط وطبيعي، قصير ومباشر وبجملة أو اتنين، من غير حشو أو قوائم.'+' لو رسالته كلمة أو حرفين زي "اى" أو "ايه" أو "هه" يبقى قصده "إيه؟ / مش فاهم / وضحلي" على آخر رد: اشرح أو أعد آخر نقطة قلتها بجملتين أبسط بنبرة صاحب. ممنوع تفترض إن الموبايل بيهنج أو إن في مشكلة تقنية، وممنوع تعيد نفس القائمة أو العرض. رد مباشرة من غير أسئلة تانية.'+(profile?'\n\nمعلومات عن فتحي:\n'+profile:'');}
     var baseMsgs=HIST.filter(function(m){return m.role!=='day';});
     window.__nvStream=function(tx){if(!tx){return;}clearInterval(tint);thinking.classList.remove('think');thinking.textContent=tx;chat.scrollTop=chat.scrollHeight;};var reply=null,lastErr='';spokeThisReply=false;sqReset();tmSend=Date.now();tmChunk=0;tmDisp=0;tmAudio=0;if(window.Android&&Android.stopSpeaking){try{stopSpeech();}catch(e){}}
     for(var pi=0;pi<order.length;pi++){
