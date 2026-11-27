@@ -1707,6 +1707,7 @@ function speakReply(text){
   clearTimeout(speakWatch);
   if(liveOn){setLiveState('speaking');}
   speakWatch=setTimeout(function(){if(liveOn&&liveState==='speaking'){liveListen();return;}addStep('⚠️ الصوت ما اشتغلش. جرب زرار "اختبار الصوت" في ⚙️، وتأكد إن صوت الميديا مش مكتوم، أو اقفل الصوت الناعم من ⚙️ عشان يتكلم بصوت الموبايل.');},15000+String(text||'').length*90);
+  if(window.NativeTts&&vpk()==='nn'){try{var nsx=JSON.parse(NativeTts.status());if(nsx.ready){window.__eng='نبرة نيتف (Nabra 82M)';NativeTts.speak(String(text||''),1);return;}if(nsx.have&&!nsx.loading){NativeTts.init();}addStep('صوت النيتف لسه بيجهّز، بتكلم بصوت تاني المرة دي.');}catch(e){addStep('صوت النيتف فشل: '+(e&&e.message||e));}}
   if(!nbSkip&&window.nbEnabled&&nbEnabled()){nbSpeak(text).catch(function(e){addStep('الصوت الأوفلاين وقف ('+(e&&e.message||e)+')، بحوّل لصوت Gemini');nbSkip=true;try{speakReply(text);}finally{nbSkip=false;}});return;}
   var gk=gkey();
   try{window.vsNotice&&vsNotice();}catch(e){}
@@ -2839,6 +2840,7 @@ window.ktDbg=function(){return 'nb='+(NB.ready?'ok':(NB.have?'files':'none'))+(N
 function vsEl(tag,txt,css){var e=document.createElement(tag);if(txt){e.textContent=txt;}if(css){e.style.cssText=css;}return e;}
 async function nbScan(){try{var db=await nbDb();var ks=await new Promise(function(res,rej){var q=db.transaction('f').objectStore('f').getAllKeys();q.onsuccess=function(){res(q.result);};q.onerror=function(){rej(q.error);};});try{db.close();}catch(e){}NB.keys=ks;NB.have=NB_FILES.every(function(f){return ks.indexOf(f[0])>=0;});}catch(e){NB.scanErr=String(e&&e.message||e);}}
 function vsEngine(){
+  if(vpk()==='nn'&&window.NativeTts){return 'نبرة نيتف (Nabra 82M)';}
   if(ktEnabled()){return 'كيمتون المصري';}
   if(nbEn()){return 'الأوفلاين (فصحى)';}
   var gk=gkey();
@@ -2892,6 +2894,7 @@ async function vsUpdate(){
   var gk=gkey();
   while(p.firstChild){p.removeChild(p.firstChild);}
   vsRow(p,'الصوت الأوفلاين (30 ميجا)',a[1],a[0],a[2]);
+  if(window.NativeTts){var nns=nnSt();vsRow(p,'صوت نيتف (Nabra 82M، 84 ميجا)',nns.ready?'جاهز':(nns.downloading?'بيتنزّل':(nns.have?'اتنزّل':'مش منزّل')),nns.ready?'o':(nns.have||nns.downloading?'a':'g'),nns.err||'');}
   vsRow(p,'Gemini العصبي',gk?'المفتاح موجود':'مفيش مفتاح',gk?'o':'g',gk?((GT.err?('آخر خطأ: '+GT.err):('الصوت: '+(localStorage.getItem('aiGeminiVoice')||'Achernar')))+(GT.ok?(' | اشتغل '+GT.ok+' مرة'):'')):'حط المفتاح من الإعدادات');
   vsRow(p,'اللي هيتكلم دلوقتي',vsEngine(),'g','');
 }
@@ -2901,7 +2904,7 @@ async function voiceCheck(){
   NB.failed=false;KT.failed=false;
   var L=[];function P(s){L.push(s);R.textContent=L.join('\n');}
   R.style.display='block';P('بفحص الأصوات...');
-  try{P('نسخة التطبيق: v57 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
+  try{P('نسخة التطبيق: v58 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
   try{P('العنوان: '+location.origin+' | ORT في ثريد منفصل: '+(localStorage.getItem('aiOrtProxy')!=='0'?'أيوه':'لأ'));}catch(e){}
   try{P('WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'مش موجود'));}catch(e){}
   try{P('SIMD: '+(WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))?'شغال':'مش مدعوم'));}catch(e){P('SIMD: خطأ '+e.message);}
@@ -2920,6 +2923,13 @@ async function voiceCheck(){
   else{P('الأوفلاين: جاهز.');}
   if(NB.ready){try{var t1=Date.now();var ch=await prepare('أهلا يا فتحي',{normalize:true});var au=await nbSynth(ch[0],1);var pk=0;for(var i=0;i<au.length;i++){var v=Math.abs(au[i]);if(v>pk){pk=v;}}P('تجربة توليد (أوفلاين): '+(Date.now()-t1)+' مللي، '+(au.length/24000).toFixed(1)+' ث، أعلى مستوى '+pk.toFixed(2)+(pk<0.02?' (صامت!)':''));nbPlay(au);}catch(e){P('تجربة التوليد: فشلت ('+(e&&e.message||e)+')');}}
   if(NB.lastMs){P('سرعة الأوفلاين: '+NB.lastMs+' مللي لجملة '+(NB.lastDur||0).toFixed(1)+' ث');}
+  if(window.NativeTts){try{
+    var ns=JSON.parse(NativeTts.status());
+    P('النيتف (Nabra 82M): '+(ns.have?'الملفات موجودة':'مش منزّل')+' | جاهز: '+ns.ready+' | المعالج: '+ns.abi+' ('+ns.cores+' أنوية، '+ns.threads+' ثريد)');
+    if(ns.have&&!ns.ready){P('بجهّز النيتف (بحد أقصى 90 ثانية)...');NativeTts.init();var tn=Date.now();while(Date.now()-tn<90000){await nnSleep(700);ns=JSON.parse(NativeTts.status());if(!ns.loading){break;}}P(ns.ready?'تجهيز النيتف: خلص في '+ns.initMs+' مللي':'تجهيز النيتف فشل: '+(ns.err||ns.msg));}
+    if(ns.ready){NativeTts.runBench();var tb=Date.now(),bs='';while(Date.now()-tb<90000){await nnSleep(900);bs=JSON.parse(NativeTts.status()).bench;if(bs&&bs!=='running'){break;}}P('سرعة النيتف (حقيقية على موبايلك): '+bs);}
+    ns=JSON.parse(NativeTts.status());if(ns.err){P('خطأ النيتف: '+ns.err);}
+  }catch(e){P('النيتف: خطأ '+(e&&e.message||e));}}else{P('النيتف: مش موجود في النسخة دي من التطبيق');}
   P('اللي هيتكلم دلوقتي: '+vsEngine());
   P('خلص الفحص.');
   try{localStorage.setItem('aiVoiceDiag',L.join('\n'));}catch(e){}
@@ -2947,7 +2957,7 @@ function testVoice(){
 /* ===== v52 unified voice list ===== */
 var VL={dev:null,sig:'',msg:''};
 function vlDevs(){if(VL.dev){return VL.dev;}VL.dev=[];try{if(window.Android&&Android.listArabicVoices){VL.dev=JSON.parse(Android.listArabicVoices()||'[]');}}catch(e){}return VL.dev;}
-function vlEngId(){var e=window.__eng||'';if(e.indexOf('كيمتون')>=0){return 'kt';}if(e.indexOf('الأوفلاين')>=0){return 'nb';}if(e.indexOf('Gemini')>=0){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}if(e.indexOf('آلي')>=0||e.indexOf('الناعم')>=0){return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');}return '';}
+function vlEngId(){var e=window.__eng||'';if(e.indexOf('نيتف')>=0){return 'nn';}if(e.indexOf('كيمتون')>=0){return 'kt';}if(e.indexOf('الأوفلاين')>=0){return 'nb';}if(e.indexOf('Gemini')>=0){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}if(e.indexOf('آلي')>=0||e.indexOf('الناعم')>=0){return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');}return '';}
 function vlCur(){
   return vpk();
   if(ktEnabled()){return 'kt';}
@@ -2988,7 +2998,7 @@ function vlRender(force){
     r.appendChild(info);
     r.appendChild(vsEl('span',st[0],'font-size:11px;padding:2px 8px;border-radius:99px;background:'+VS_CH[st[1]][0]+';color:'+VS_CH[st[1]][1]));
     var bp=vsEl('button','جرّب','background:#334155;color:#fff;border:0;border-radius:8px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important');bp.onclick=function(){vlPreview(x.id);};r.appendChild(bp);
-    if(!sel){var bu=vsEl('button',(x.id==='kt'&&!KT.have)||(x.id==='nb'&&!NB.have)?'نزّل':'استخدم','background:#7c3aed;color:#fff;border:0;border-radius:8px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important');bu.onclick=function(){vlPick(x.id);};r.appendChild(bu);}
+    if(!sel){var bu=vsEl('button',(x.id==='kt'&&!KT.have)||(x.id==='nb'&&!NB.have)||(x.id==='nn'&&!nnSt().have)?'نزّل':'استخدم','background:#7c3aed;color:#fff;border:0;border-radius:8px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important');bu.onclick=function(){vlPick(x.id);};r.appendChild(bu);}
     p.appendChild(r);
   });
 }
@@ -3035,6 +3045,48 @@ async function vlPreview(id,quiet){
   }catch(e){vlMsg('الصوت ما اشتغلش: '+(e&&e.message||e));}
 }
 window.vlCur=vlCur;window.VL=VL;window.vlRender=vlRender;window.vlPick=vlPick;window.vlPreview=vlPreview;
+/* ===== v58 native TTS (sherpa-onnx, only when the app has the NativeTts bridge) ===== */
+function nnSleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function nnSt(){try{if(window.NativeTts){return JSON.parse(NativeTts.status());}}catch(e){}return {have:false,ready:false,downloading:false,loading:false,err:'',dlDone:0,dlTotal:0};}
+var __vlList0=vlList;
+vlList=function(){var L=__vlList0();if(window.NativeTts){L.unshift({id:'nn',name:'فصحى سريعة (نيتف)',desc:'Nabra 82M على الموبايل نفسه، 84 ميجا، من غير نت'});}return L;};
+var __vlState0=vlState;
+vlState=function(id){if(id==='nn'){var s=nnSt();if(s.downloading||s.loading){return ['بيتجهّز','b'];}if(s.ready){return ['جاهز','o'];}if(s.have){return ['اتنزّل','a'];}return ['مش منزّل','g'];}return __vlState0(id);};
+var __vlPick0=vlPick;
+vlPick=async function(id){
+  if(id!=='nn'){try{if(window.NativeTts){NativeTts.stop();}}catch(e){}return __vlPick0(id);}
+  vlMsg('');var s=nnSt();
+  try{
+    if(!s.have){
+      NativeTts.download();var t0=Date.now();
+      while(Date.now()-t0<1200000){await nnSleep(800);s=nnSt();if(s.err){vlMsg('فشل التنزيل: '+s.err);return;}if(!s.downloading){break;}vlMsg('بنزّل '+Math.round((s.dlDone||0)/1048576)+' من '+Math.round((s.dlTotal||0)/1048576)+' ميجا...');}
+      s=nnSt();if(!s.have){vlMsg('التنزيل ما اكتملش: '+(s.err||s.msg));return;}
+    }
+    if(!s.ready){
+      vlMsg('بجهّز الصوت...');NativeTts.init();var t1=Date.now();
+      while(Date.now()-t1<120000){await nnSleep(700);s=nnSt();if(!s.loading){break;}}
+      s=nnSt();if(!s.ready){vlMsg('فشل التجهيز: '+(s.err||s.msg));return;}
+    }
+  }catch(e){vlMsg('النيتف فشل: '+(e&&e.message||e));return;}
+  localStorage.setItem('aiKt','0');localStorage.setItem('aiNabra','0');localStorage.setItem('aiVoicePick','nn');
+  vlMsg('');try{nbRender();}catch(e){}vlRender(true);vsUpdate();vlPreview('nn',true);
+};
+var __vlPrev0=vlPreview;
+vlPreview=async function(id,quiet){
+  if(id!=='nn'){try{if(window.NativeTts){NativeTts.stop();}}catch(e){}return __vlPrev0(id,quiet);}
+  try{stopSpeech();}catch(e){}
+  var s=nnSt();
+  if(!s.ready){vlMsg('صوت النيتف مش جاهز. دوس نزّل أو استخدم.');return;}
+  vlMsg('بجرّب النيتف...');
+  NativeTts.speak('أهلا يا فتحي، دي نبرتي. عاجباك؟',1);
+  await nnSleep(2500);s=nnSt();
+  vlMsg(s.err?('فشل: '+s.err):('اتولّد في '+s.synthMs+' مللي لـ '+s.audioMs+' مللي صوت'));
+};
+window.vlPick=vlPick;window.vlPreview=vlPreview;
+var __ss58=window.stopSpeech;
+window.stopSpeech=function(){try{if(window.NativeTts){NativeTts.stop();}}catch(e){}return __ss58&&__ss58.apply(this,arguments);};
+window.nnDelete=function(){try{NativeTts.deleteFiles();if(vpk()==='nn'){localStorage.removeItem('aiVoicePick');}vlRender(true);vsUpdate();}catch(e){}};
+
 setInterval(function(){var p=document.getElementById('vlPanel');if(p&&setOpen){vlRender(false);}},2000);
 
 /* ===== v54 Gemini TTS from JS (visible errors) ===== */
