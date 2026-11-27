@@ -235,7 +235,7 @@ html,body,button,input,select,textarea{font-family:'Tajawal',system-ui,-apple-sy
 <option value="openrouter">OpenRouter (موديلات :free مجانية)</option>
 <option value="pollinations">Pollinations (بدون أي مفتاح، رد كل ~45 ثانية)</option>
 <option value="custom">سيرفر خاص / Ollama</option>
-</select></div><div class="s pad">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div><div class="fld"><label>مفتاح Gemini</label><input type="password" id="key" placeholder="AIza..."></div><div class="fld"><label>مفتاح Groq</label><input type="password" id="groqKey" placeholder="gsk_..."></div><div class="fld"><label>مفتاح OpenRouter</label><input type="password" id="orKey" placeholder="sk-or-..."></div><div class="fld"><label>موديل Groq</label><input id="groqModel" placeholder="openai/gpt-oss-120b"></div><div class="fld"><label>موديل OpenRouter</label><input id="orModel" placeholder="google/gemma-4-31b-it:free"></div><div class="fld"><label>سيرفر خاص (Ollama)</label><input id="customUrl" placeholder="http://192.168.1.5:11434/v1"></div><div class="fld"><label>موديل السيرفر الخاص ومفتاحه</label><input id="customModel" placeholder="qwen3:8b"><input type="password" id="customKey" placeholder="مفتاح اختياري"></div><div class="fld"><label>مفتاح GitHub (لبناء التطبيقات من الشات)</label><input type="password" id="ghPat" placeholder="github_pat_..."></div><div class="pad"><button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار المفتاح</button><div class="note" id="keyTestOut"></div></div></div><div class="sech"><span class="tile t2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span>الصوت</div><div class="card"><div class="row" onclick="rowTap('naturalBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span><div class="rt"><div class="t">الصوت الناعم</div><div class="s">صوت Gemini الطبيعي، وبيرجع لصوت الموبايل لو الحصة خلصت</div></div><span class="sw" data-for="naturalBtn"></span></div><div style="display:none"><button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button></div><div class="row" onclick="rowTap('glBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4"/></svg></span><div class="rt"><div class="t">Gemini Live (تجريبي)</div><div class="s">محادثة صوتية مباشرة. بتبعت صوتك لجوجل، والنسخة المجانية ممكن تستخدم الكلام لتحسين منتجاتها. لو فشلت بيرجع للوضع العادي.</div></div><span class="sw" data-for="glBtn"></span></div><div style="display:none"><button id="glBtn" onclick="toggleGL()">Gemini Live مقفول</button></div><div class="fld"><label>صوت Gemini</label><select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select></div><div class="fld"><label>حالة الأصوات</label><div id="vsPanel" style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px 12px;margin:6px 0"></div><div class="btns"><button onclick="voiceCheck()" style="background:#0e7490;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">فحص الأصوات</button><button onclick="vsCopy()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">انسخ التقرير</button></div><pre id="vsRep" style="display:none;white-space:pre-wrap;word-break:break-word;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;font-size:12px;color:#cbd5e1;margin:8px 0;user-select:text;direction:rtl;text-align:right"></pre></div><div class="fld"><label>الصوت الأوفلاين (تجريبي)</label><div class="s">صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل </div><div class="btns"><button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button><button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button></div><div id="nbStat" class="note"></div><div class="s pad">صوت مصري أحلى (كيمتون): اختياري. بينزل مرة واحدة حوالي 164 ميجا من النت، بس لما تدوس الزرار، ولو النت قطع بيكمّل من نفس المكان. محتاج الصوت الأوفلاين اللي فوق ومفتاح Gemini. لو فشل بيرجع للصوت العادي.</div><div class="btns"><button id="ktBtn" onclick="ktClick()" style="background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل صوت كيمتون المصري (حوالي 164 ميجا)</button><button id="ktDel" onclick="ktDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح كيمتون</button></div><div id="ktStat" class="note"></div></div><div class="fld"><label>صوت الموبايل</label><select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select></div><div class="pad"><button onclick="testVoice()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار الصوت</button><div id="vsTest" class="note" style="display:none;white-space:pre-wrap"></div></div></div><div class="sech"><span class="tile t3"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>الذاكرة والمهارات</div><div class="card"><div class="row" onclick="closeSettings();setTimeout(openMemory,380)"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><div class="rt"><div class="t">مواضيع الذاكرة</div><div class="s">شوف وعدّل وامسح اللي Nova فاكره عنك</div></div></div><div class="row" onclick="closeSettings();setTimeout(openSkills,380)"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></span><div class="rt"><div class="t">مكتبة المهارات</div><div class="s" id="skSum"></div></div></div><div id="packs" style="display:none"></div><div class="fld"><label>مهاراتك الخاصة</label><textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea></div><div class="fld"><label>نسخة احتياطية للبيانات</label><div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div><input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div><div class="fld"><div class="linkrow">
+</select></div><div class="s pad">مفاتيحك بتتخزن على موبايلك بس ومتتبعتش لأي حد غير المزود نفسه. لو مزود خلص حده، Nova بيجرّب اللي بعده تلقائيا.</div><div class="fld"><label>مفتاح Gemini</label><input type="password" id="key" placeholder="AIza..."></div><div class="fld"><label>مفتاح Groq</label><input type="password" id="groqKey" placeholder="gsk_..."></div><div class="fld"><label>مفتاح OpenRouter</label><input type="password" id="orKey" placeholder="sk-or-..."></div><div class="fld"><label>موديل Groq</label><input id="groqModel" placeholder="openai/gpt-oss-120b"></div><div class="fld"><label>موديل OpenRouter</label><input id="orModel" placeholder="google/gemma-4-31b-it:free"></div><div class="fld"><label>سيرفر خاص (Ollama)</label><input id="customUrl" placeholder="http://192.168.1.5:11434/v1"></div><div class="fld"><label>موديل السيرفر الخاص ومفتاحه</label><input id="customModel" placeholder="qwen3:8b"><input type="password" id="customKey" placeholder="مفتاح اختياري"></div><div class="fld"><label>مفتاح GitHub (لبناء التطبيقات من الشات)</label><input type="password" id="ghPat" placeholder="github_pat_..."></div><div class="pad"><button onclick="testKey()" style="background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار المفتاح</button><div class="note" id="keyTestOut"></div></div></div><div class="sech"><span class="tile t2"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span>الصوت</div><div class="card"><div class="row" onclick="rowTap('naturalBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v3"/></svg></span><div class="rt"><div class="t">الصوت الناعم</div><div class="s">صوت Gemini الطبيعي، وبيرجع لصوت الموبايل لو الحصة خلصت</div></div><span class="sw" data-for="naturalBtn"></span></div><div style="display:none"><button id="naturalBtn" onclick="toggleNatural()" style="background:#059669;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">الصوت الناعم شغال</button></div><div class="row" onclick="rowTap('glBtn')"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4"/></svg></span><div class="rt"><div class="t">Gemini Live (تجريبي)</div><div class="s">محادثة صوتية مباشرة. بتبعت صوتك لجوجل، والنسخة المجانية ممكن تستخدم الكلام لتحسين منتجاتها. لو فشلت بيرجع للوضع العادي.</div></div><span class="sw" data-for="glBtn"></span></div><div style="display:none"><button id="glBtn" onclick="toggleGL()">Gemini Live مقفول</button></div><div class="fld"><label>صوت Gemini</label><select id="geminiVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"></select></div><div class="fld"><label>حالة الأصوات</label><div id="vsPanel" style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:4px 12px;margin:6px 0"></div><div class="btns"><button onclick="voiceCheck()" style="background:#0e7490;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">فحص الأصوات</button><button onclick="vsCopy()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">انسخ التقرير</button></div><pre id="vsRep" style="display:none;white-space:pre-wrap;word-break:break-word;background:#020617;border:1px solid #334155;border-radius:10px;padding:10px;font-size:12px;color:#cbd5e1;margin:8px 0;user-select:text;direction:rtl;text-align:right"></pre><label style="margin-top:12px;display:block">قايمة الأصوات (اختار واحد، وجرّب قبل ما تستخدم)</label><div id="vlMsg" class="note" style="display:none"></div><div id="vlPanel"></div></div><div class="fld"><label>الصوت الأوفلاين (تجريبي)</label><div class="s">صوت عربي فصحى بيشتغل على الموبايل من غير نت بعد التنزيل. بينزل مرة واحدة حوالي 30 ميجا لما تدوس الزرار بس. لو فشل </div><div class="btns"><button id="nbBtn" onclick="nbClick()" style="background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل الصوت الأوفلاين (حوالي 30 ميجا)</button><button id="nbDel" onclick="nbDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح الصوت</button></div><div id="nbStat" class="note"></div><div class="s pad">صوت مصري أحلى (كيمتون): اختياري. بينزل مرة واحدة حوالي 164 ميجا من النت، بس لما تدوس الزرار، ولو النت قطع بيكمّل من نفس المكان. محتاج الصوت الأوفلاين اللي فوق ومفتاح Gemini. لو فشل بيرجع للصوت العادي.</div><div class="btns"><button id="ktBtn" onclick="ktClick()" style="background:#0f766e;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px">تنزيل صوت كيمتون المصري (حوالي 164 ميجا)</button><button id="ktDel" onclick="ktDelete()" style="display:none;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin-right:6px">مسح كيمتون</button></div><div id="ktStat" class="note"></div></div><div class="fld"><label>صوت الموبايل</label><select id="deviceVoice" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px"><option value="">الافتراضي</option></select></div><div class="pad"><button onclick="testVoice()" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:14px;margin:6px 0">اختبار الصوت</button><div id="vsTest" class="note" style="display:none;white-space:pre-wrap"></div></div></div><div class="sech"><span class="tile t3"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>الذاكرة والمهارات</div><div class="card"><div class="row" onclick="closeSettings();setTimeout(openMemory,380)"><span class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><div class="rt"><div class="t">مواضيع الذاكرة</div><div class="s">شوف وعدّل وامسح اللي Nova فاكره عنك</div></div></div><div class="row" onclick="closeSettings();setTimeout(openSkills,380)"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></span><div class="rt"><div class="t">مكتبة المهارات</div><div class="s" id="skSum"></div></div></div><div id="packs" style="display:none"></div><div class="fld"><label>مهاراتك الخاصة</label><textarea id="skills" rows="4" placeholder="مثال: رد عليا بالمصري. فكرني بالأوراد الصبح."></textarea></div><div class="fld"><label>نسخة احتياطية للبيانات</label><div style="display:flex;gap:8px;margin:6px 0"><button onclick="backupData()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">حفظ نسخة</button><button onclick="document.getElementById('restoreFile').click()" style="flex:1;background:#334155;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">استرجاع نسخة</button></div><input type="file" id="restoreFile" accept=".json,application/json" style="display:none"></div><div class="fld"><div class="linkrow">
 <a href="#" onclick="backupChat();return false">نسخة احتياطية من الذاكرة</a>
 <a href="#" onclick="document.getElementById('importFile').click();return false">استرجاع نسخة</a>
 <a href="#" onclick="clearChat();return false">مسح الذاكرة كلها</a>
@@ -269,7 +269,7 @@ html,body,button,input,select,textarea{font-family:'Tajawal',system-ui,-apple-sy
 <div id="chat"></div>
 <div id="camBox" style="display:none;position:fixed;inset:0;background:#000;z-index:50;flex-direction:column;align-items:center;justify-content:center"><video id="camVid" autoplay playsinline muted style="max-width:100%;max-height:75%"></video><div style="margin-top:12px"><button onclick="snapCam()" style="background:#059669;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px">📸 صوّر</button> <button onclick="closeCam()" style="background:#dc2626;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-size:16px">إغلاق</button></div></div>
 <div id="attachChip" style="display:none;padding:6px 12px;background:#1e293b;color:#94a3b8;font-size:13px"></div>
-<div id="dbg" style="display:none;position:fixed;top:2px;left:4px;right:4px;z-index:99;font:11px monospace;color:#0f0;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;direction:ltr"></div>
+<div id="dbg" style="pointer-events:none;display:none;position:fixed;top:2px;left:4px;right:4px;z-index:99;font:11px monospace;color:#0f0;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;direction:ltr"></div>
 <div id="liveDock"><div id="orb2" class="orbc"></div><div id="dockInfo"><div id="dockState"></div><div id="dockCap"></div></div><button class="rb2" id="dockMute" aria-label="mute"></button><button class="rb2 endd" id="dockEnd" aria-label="end"></button></div>
 <button id="modeChip" onclick="cycleMode()"></button>
 <div id="inputRow">
@@ -589,6 +589,18 @@ var enabledPacks={};
 try{enabledPacks=JSON.parse(localStorage.getItem('aiPacks')||'{}');}catch(e){enabledPacks={};}
 try{if(!localStorage.getItem('aiSkSeed50')){localStorage.setItem('aiSkSeed50','1');if(!Object.keys(enabledPacks).some(function(k){return enabledPacks[k];})){SKSTART.forEach(function(k){enabledPacks[k]=true;});localStorage.setItem('aiPacks',JSON.stringify(enabledPacks));}}}catch(e){}
 try{if(!localStorage.getItem('aiSkSeed51')){localStorage.setItem('aiSkSeed51','1');if(Object.keys(enabledPacks).filter(function(k){return enabledPacks[k];}).length<5){SKSTART.forEach(function(k){enabledPacks[k]=true;});localStorage.setItem('aiPacks',JSON.stringify(enabledPacks));}}}catch(e){}
+(function(){
+  var sx=0,sy=0,act=false;
+  document.addEventListener('touchstart',function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;act=(sx>=window.innerWidth-30)&&e.touches.length===1;},{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!act){return;}var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(dx<-55&&Math.abs(dy)<Math.abs(dx)*0.7){act=false;
+      var dr=document.getElementById('drawer'),st=document.getElementById('settings');
+      if(dr&&dr.style.display!=='flex'&&!(st&&st.classList.contains('open'))){openDrawer();}
+    }
+  },{passive:true});
+  document.addEventListener('touchend',function(){act=false;},{passive:true});
+})();
 async function openDrawer(){
   document.getElementById('drawer').style.display='flex';
   document.getElementById('drawerBg').style.display='block';
@@ -1792,9 +1804,11 @@ window.__onVoiceError=function(code){
   if(liveOn){
     if(liveState!=='listening'){return;}
     dbgErr=code;dbgRs++;dbg();
-    liveErr++;
-    if(code===9||code===12||liveErr>15){endLive();addMsg('bot','المحادثة الصوتية وقفت ('+code+'). تأكد إن صلاحية الميكروفون مسموحة وجرب تاني.');}
-    else{setTimeout(liveListen,code===7||code===6?250:(code===11||code===8?1800:800));}
+    var soft=(code===6||code===7);
+    if(!soft){liveErr++;}
+    var why={1:'مشكلة في الشبكة',2:'مشكلة في الشبكة',3:'مشكلة في الصوت',4:'سيرفر التعرف على الكلام مش بيرد',5:'خطأ في التطبيق',8:'خدمة التعرف على الكلام مشغولة',9:'صلاحية الميكروفون مش مسموحة',10:'طلبات كتير ورا بعض',11:'خدمة التعرف على الكلام اتقفلت (غالبا الموبايل تقيل أو جوجل بتعيد التشغيل)',12:'اللغة مش مدعومة'};
+    if(code===9||code===12||liveErr>5){endLive();addMsg('bot','المحادثة الصوتية وقفت بعد محاولات كتير. السبب ('+code+'): '+(why[code]||'غير معروف')+'. اقفل التطبيقات التقيلة أو جرب تاني بعد شوية.');}
+    else{var dly=soft?400:Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
     return;
   }
   if(wakeOn){
@@ -2287,8 +2301,11 @@ function openLive(){
   liveListen();
   if(!orbRaf){orbRaf=requestAnimationFrame(orbLoop);}
 }
+var liveWT=0;
 function liveListen(){
   if(!liveOn){return;}
+  if((window.__synthBusy||ttsOn)&&liveWT<16){liveWT++;setTimeout(liveListen,700);return;}
+  liveWT=0;
   if(liveMuted){setLiveState('muted');return;}
   setLiveState('listening');
   if(window.Android){Android.startVoiceInput();}
@@ -2737,10 +2754,12 @@ function nbSplit(t){
   return merged;
 }
 async function nbSynth(chunk,speed){
+  var __t0=Date.now();
   var row=Math.min(chunk.styleIndex,NB.voice.length/256-1);
   var style=NB.voice.slice(row*256,(row+1)*256);
   var out=await NB.sess.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(chunk.inputIds,BigInt),[1,chunk.inputIds.length]),style:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',new Float32Array([speed]),[1])});
   var a=out.waveform.data.slice();try{for(var k in out){out[k].dispose&&out[k].dispose();}}catch(e){}
+  NB.lastMs=Date.now()-__t0;NB.lastDur=a.length/24000;
   return a;
 }
 function nbPlay(a){
@@ -2806,7 +2825,7 @@ function ktPut(k,v){return ktDb().then(function(db){return new Promise(function(
 function ktClear(){return ktDb().then(function(db){return new Promise(function(res){var t=db.transaction('f','readwrite');t.objectStore('f').clear();t.oncomplete=function(){res();};});});}
 function ktStat(t){KT.st=t;var e=document.getElementById('ktStat');if(e){e.textContent=t;}try{window.dbg&&window.dbg();}catch(x){}}
 function ktOn(){return localStorage.getItem('aiKt')==='1';}
-function ktEnabled(){return ktOn()&&KT.have&&!KT.failed;}
+function ktEnabled(){return ktOn()&&KT.have&&!KT.failed&&localStorage.getItem('aiKtSlow')!=='1';}
 function nbEn(){return localStorage.getItem('aiNabra')==='1'&&!NB.failed&&(NB.ready||NB.have);}
 function ktRender(){
   var b=document.getElementById('ktBtn');if(!b){return;}
@@ -2874,7 +2893,7 @@ async function ktSetup(){
   big=null;KT.ready=true;
 }
 async function ktClick(){
-  if(KT.busy){return;}KT.failed=false;
+  if(KT.busy){return;}KT.failed=false;if(!ktOn()){localStorage.removeItem('aiKtSlow');}
   if(!KT.have){ktDownload();return;}
   var on=ktOn();
   if(!on){
@@ -2966,10 +2985,23 @@ async function ktSynth(ids,style,speed){
   var a=out.waveform.data.slice();try{for(var k in out){out[k].dispose&&out[k].dispose();}}catch(e){}
   return a;
 }
+function ktChunks(text){
+  var out=[];
+  nbSplit(nbClean(text)).forEach(function(se){
+    var cap=out.length?70:30;
+    while(se.length>cap){
+      var cut=-1;for(var i=cap;i>=Math.floor(cap/2);i--){var ch=se.charAt(i);if(ch===' '||ch===','||ch==='\u060c'){cut=i;break;}}
+      if(cut<0){cut=se.indexOf(' ',cap);if(cut<0){break;}}
+      out.push(se.slice(0,cut).trim());se=se.slice(cut).replace(/^[\s,\u060c]+/,'');cap=70;
+    }
+    if(se.trim()){out.push(se.trim());}
+  });
+  return out;
+}
 async function ktSpeak(text){
   if(!KT.ready){await ktSetup();}
   var my=++NB.gen;NB.endT=0;
-  var sents=nbSplit(nbClean(text));if(!sents.length){throw new Error('empty');}
+  var sents=ktChunks(text);if(!sents.length){throw new Error('empty');}
   var started=false,lastEnd=0,speed=Number(localStorage.getItem('aiNabraSpeed')||'1')||1;
   var pend=ktTashkeel(sents[0]);
   for(var i=0;i<sents.length;i++){
@@ -2979,7 +3011,15 @@ async function ktSpeak(text){
     if(my!==NB.gen){return;}
     var ipa=await ktPhonemize(tx);if(!ipa){continue;}
     var tk=ktTokenize(ipa);
-    var t0=Date.now();var a=await ktSynth(tk.ids,tk.style,speed);KT.lastMs=Date.now()-t0;
+    var t0=Date.now();window.__synthBusy=true;var a;try{a=await ktSynth(tk.ids,tk.style,speed);}finally{window.__synthBusy=false;}KT.lastMs=Date.now()-t0;KT.lastDur=a.length/24000;
+    if(i===0&&(KT.lastMs>Number(localStorage.getItem('aiKtThr')||4000)||KT.lastMs/1000/Math.max(0.3,KT.lastDur)>2.5)){
+      localStorage.setItem('aiKtSlow','1');localStorage.setItem('aiKtSlowMs',String(KT.lastMs));
+      var msg='كيمتون بطيء على موبايلك ('+(KT.lastMs/1000).toFixed(1)+' ث لجزء قصير)، بتكلم بالصوت الأوفلاين بدله';
+      ktStat(msg);try{addStep(msg);}catch(x){}
+      if(my!==NB.gen){return;}
+      if(NB.ready){window.__eng='الأوفلاين (فصحى)';return __nbSpeak0(text);}
+      throw new Error('kt slow');
+    }
     if(my!==NB.gen){return;}
     lastEnd=nbPlay(a);
     if(!started){started=true;clearTimeout(speakWatch);if(window.__onSpeakStart){window.__onSpeakStart();}}
@@ -3000,7 +3040,7 @@ window.nbSpeak=function(text){
 };
 window.nbEnabled=function(){return ktEnabled()||nbEn();};
 window.ktClick=ktClick;window.ktDelete=ktDelete;window.KT=KT;
-window.ktDbg=function(){return 'kt='+(ktOn()?(KT.ready?'ready':(KT.have?'loading':'nofiles')):(KT.have?'off':'none'))+(KT.busy?' dl':'')+' st='+KT.st.slice(0,40)+' tash='+KT.tash+(KT.lastMs?' synth='+KT.lastMs+'ms':'')+(KT.err?' err='+KT.err:'')+' nb='+(NB.ready?'ok':(NB.have?'files':'none'))+(NB.err?' nberr='+NB.err.slice(0,50):'');};
+window.ktDbg=function(){return 'kt='+(ktOn()?(KT.ready?'ready':(KT.have?'loading':'nofiles')):(KT.have?'off':'none'))+(KT.busy?' dl':'')+' st='+KT.st.slice(0,40)+' tash='+KT.tash+(KT.lastMs?' synth='+KT.lastMs+'ms':'')+(KT.err?' err='+KT.err:'')+' nb='+(NB.ready?'ok':(NB.have?'files':'none'))+(NB.err?' nberr='+NB.err.slice(0,50):'')+(NB.lastMs?' nbms='+NB.lastMs:'')+(localStorage.getItem('aiKtSlow')==='1'?' ktslow':'');};
 /* ===== v51 voice status + checks ===== */
 function vsEl(tag,txt,css){var e=document.createElement(tag);if(txt){e.textContent=txt;}if(css){e.style.cssText=css;}return e;}
 async function nbScan(){try{var db=await nbDb();var ks=await new Promise(function(res,rej){var q=db.transaction('f').objectStore('f').getAllKeys();q.onsuccess=function(){res(q.result);};q.onerror=function(){rej(q.error);};});try{db.close();}catch(e){}NB.keys=ks;NB.have=NB_FILES.every(function(f){return ks.indexOf(f[0])>=0;});}catch(e){NB.scanErr=String(e&&e.message||e);}}
@@ -3017,6 +3057,7 @@ function ktWhy(){
   if(KT.busy){return 'لسه بيتنزّل';}
   if(!KT.have){return 'مش منزّل';}
   if(!ktOn()){return 'مقفول من الزرار';}
+  if(localStorage.getItem('aiKtSlow')==='1'){return 'بطيء على موبايلك ('+(localStorage.getItem('aiKtSlowMs')||'؟')+' مللي لأول جزء)، اتحوّل للأوفلاين. اقفل وشغّل الزرار تجرّب تاني';}
   if(KT.failed||KT.err){return KT.err||'فشل التجهيز';}
   if(!NB.ready){return 'الصوت الأوفلاين اللي بيعتمد عليه مش جاهز ('+(NB.err||'لسه بيجهز')+')';}
   return '';
@@ -3050,7 +3091,8 @@ async function vsUpdate(){
   else if(nk>0){a=['a','تنزيل ناقص ('+nk+' من '+NB_FILES.length+')','دوس الزرار يكمّل'];}
   var b=['g','مش منزّل',''];
   if(KT.busy){b=['b','بيتنزّل',ktS];}
-  else if(KT.ready){b=ktOn()?['o','جاهز وشغال','']:['g','جاهز بس مقفول',''];}
+  else if(localStorage.getItem('aiKtSlow')==='1'){b=['a','بطيء على موبايلك','أول جزء أخد '+(localStorage.getItem('aiKtSlowMs')||'؟')+' مللي، الكلام بيتحوّل للأوفلاين. اقفل وشغّل الزرار تجرّب تاني.'];}
+  else if(KT.ready){b=ktOn()?['o','جاهز وشغال'+(KT.lastMs?(' (آخر توليد '+KT.lastMs+' مللي)'):''),'']:['g','جاهز بس مقفول',''];}
   else if(KT.err&&!KT.have){b=['r','فشل',KT.err];}
   else if(KT.have){b=['a','اتنزّل بس مش جاهز',KT.err?('السبب: '+KT.err):(ktOn()?'بيجهّز...':'مقفول')];}
   else if((KT.nch||0)>0){b=['a','تنزيل ناقص ('+KT.nch+' من 20)','دوس الزرار يكمّل من نفس المكان'];}
@@ -3087,6 +3129,8 @@ async function voiceCheck(){
   if(NB.ready){try{var t1=Date.now();var ch=await prepare('أهلا يا فتحي',{normalize:true});var au=await nbSynth(ch[0],1);var pk=0;for(var i=0;i<au.length;i++){var v=Math.abs(au[i]);if(v>pk){pk=v;}}P('تجربة توليد (أوفلاين): '+(Date.now()-t1)+' مللي، '+(au.length/24000).toFixed(1)+' ث، أعلى مستوى '+pk.toFixed(2)+(pk<0.02?' (صامت!)':''));nbPlay(au);}catch(e){P('تجربة التوليد: فشلت ('+(e&&e.message||e)+')');}}
   if(KT.have){var t2=Date.now();try{if(!KT.ready){P('بجهّز كيمتون...');await ktSetup();}P('تجهيز كيمتون: نجح ('+(Date.now()-t2)+' مللي)');}catch(e){KT.err='setup: '+(e&&e.message||e);P('تجهيز كيمتون: فشل: '+(e&&e.message||e));}}
   else{P('كيمتون: مش منزّل.');}
+  if(KT.ready){try{var t3=Date.now();var ip=await ktPhonemize('أهلا يا فتحي');var tk3=ktTokenize(ip);var au3=await ktSynth(tk3.ids,tk3.style,1);var ms3=Date.now()-t3;P('سرعة كيمتون: '+ms3+' مللي لجملة '+(au3.length/24000).toFixed(1)+' ث (المفروض أقل من 4000)');if(ms3<4000){localStorage.removeItem('aiKtSlow');}}catch(e){P('سرعة كيمتون: فشل ('+e.message+')');}}
+  if(NB.lastMs){P('سرعة الأوفلاين: '+NB.lastMs+' مللي لجملة '+(NB.lastDur||0).toFixed(1)+' ث');}
   P('اللي هيتكلم دلوقتي: '+vsEngine());
   P('خلص الفحص.');
   try{localStorage.setItem('aiVoiceDiag',L.join('\n'));}catch(e){}
@@ -3111,6 +3155,108 @@ function testVoice(){
   }
   setTimeout(function(){if(t&&window.__eng){var e2=window.__eng;var cur=t.textContent.split('\n');cur[0]='الصوت المستخدم: '+e2;t.textContent=cur.join('\n');}},1500);
 }
+/* ===== v52 unified voice list ===== */
+var VL={dev:null,sig:'',msg:''};
+function vlDevs(){if(VL.dev){return VL.dev;}VL.dev=[];try{if(window.Android&&Android.listArabicVoices){VL.dev=JSON.parse(Android.listArabicVoices()||'[]');}}catch(e){}return VL.dev;}
+function vlEngId(){var e=window.__eng||'';if(e.indexOf('كيمتون')>=0){return 'kt';}if(e.indexOf('الأوفلاين')>=0){return 'nb';}if(e.indexOf('Gemini')>=0){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}if(e.indexOf('آلي')>=0||e.indexOf('الناعم')>=0){return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');}return '';}
+function vlCur(){
+  var pk=localStorage.getItem('aiVoicePick');if(pk!==null){return pk;}
+  if(ktEnabled()){return 'kt';}
+  if(nbEn()){return 'nb';}
+  var gk=localStorage.getItem('geminiKey')||'';
+  if(naturalOn&&gk){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}
+  return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');
+}
+function vlMsg(t){VL.msg=t;var m=document.getElementById('vlMsg');if(m){m.textContent=t;m.style.display=t?'block':'none';}}
+function vlList(){
+  var L=[{id:'kt',name:'كيمتون (مصري)',desc:'164 ميجا، أتقل واحد'},{id:'nb',name:'الأوفلاين (فصحى)',desc:'30 ميجا، من غير نت'}];
+  GVOICES.forEach(function(v){L.push({id:'gm:'+v[0],name:v[0],desc:v[1]+' - محتاج نت ومفتاح Gemini'});});
+  vlDevs().forEach(function(n){L.push({id:'dev:'+n,name:n,desc:'صوت الموبايل'});});
+  L.push({id:'dev:',name:'صوت الموبايل الافتراضي',desc:'آلي'});
+  return L;
+}
+function vlState(id){
+  var gk=localStorage.getItem('geminiKey')||'';
+  if(id==='kt'){if(KT.busy){return ['بيتنزّل','b'];}if(!KT.have){return ['مش منزّل','g'];}if(localStorage.getItem('aiKtSlow')==='1'){return ['بطيء عندك','a'];}return KT.ready?['جاهز','o']:['اتنزّل','a'];}
+  if(id==='nb'){if(NB.busy){return ['بيتنزّل','b'];}if(NB.ready){return ['جاهز','o'];}if(NB.have){return ['اتنزّل','a'];}return ['مش منزّل','g'];}
+  if(id.indexOf('gm:')===0){return gk?['جاهز','o']:['محتاج مفتاح','g'];}
+  return ['جاهز','o'];
+}
+function vlRender(force){
+  var p=document.getElementById('vlPanel');if(!p){return;}
+  var cur=vlCur(),L=vlList(),now=vlEngId();
+  var sig=cur+'|'+now+'|'+L.map(function(x){return x.id+vlState(x.id)[0];}).join(',');
+  if(!force&&sig===VL.sig){return;}
+  VL.sig=sig;
+  while(p.firstChild){p.removeChild(p.firstChild);}
+  L.forEach(function(x){
+    var st=vlState(x.id).slice(),sel=(x.id===cur),spk=(x.id===now&&now!==cur);if(!sel&&st[0]==='جاهز'){st[0]='متاح';}
+    var r=vsEl('div',null,'display:flex;align-items:center;gap:8px;padding:8px 6px;margin:4px 0;border-radius:10px;border:1px solid '+(sel?'#34d399':(spk?'#f59e0b':'#1e293b'))+';background:'+(sel?'#06281f':'#0f172a'));
+    r.appendChild(vsEl('span',null,'flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:2px solid '+(sel?'#34d399':'#64748b')+';background:'+(sel?'radial-gradient(#34d399 45%,transparent 50%)':'transparent')));
+    var info=vsEl('div',null,'flex:1;min-width:0');
+    info.appendChild(vsEl('div',x.name+(sel?' (المختار)':''),'font-size:14px;font-weight:600'));
+    info.appendChild(vsEl('div',(spk?'بيتكلم دلوقتي كاحتياطي. ':'')+x.desc,'font-size:11px;color:#94a3b8'));
+    r.appendChild(info);
+    r.appendChild(vsEl('span',st[0],'font-size:11px;padding:2px 8px;border-radius:99px;background:'+VS_CH[st[1]][0]+';color:'+VS_CH[st[1]][1]));
+    var bp=vsEl('button','جرّب','background:#334155;color:#fff;border:0;border-radius:8px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important');bp.onclick=function(){vlPreview(x.id);};r.appendChild(bp);
+    if(!sel){var bu=vsEl('button',(x.id==='kt'&&!KT.have)||(x.id==='nb'&&!NB.have)?'نزّل':'استخدم','background:#7c3aed;color:#fff;border:0;border-radius:8px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important');bu.onclick=function(){vlPick(x.id);};r.appendChild(bu);}
+    p.appendChild(r);
+  });
+}
+async function vlPick(id){
+  vlMsg('');
+  if(id==='kt'){
+    if(!KT.have){vlMsg('بنزّل كيمتون (164 ميجا)...');ktClick();return;}
+    localStorage.removeItem('aiKtSlow');localStorage.setItem('aiKt','1');localStorage.setItem('aiNabra','1');KT.failed=false;
+    if(!KT.ready){vlMsg('بجهّز كيمتون...');try{await ktSetup();vlMsg('جاهز. لو بطيء على موبايلك هيتحوّل لوحده للأوفلاين.');}catch(e){KT.err='setup: '+(e&&e.message||e);vlMsg('فشل التجهيز: '+(e&&e.message||e));}}
+  }else if(id==='nb'){
+    if(!NB.have){vlMsg('بنزّل الصوت الأوفلاين (30 ميجا)...');nbClick();return;}
+    localStorage.setItem('aiKt','0');localStorage.setItem('aiNabra','1');NB.failed=false;
+    if(!NB.ready){vlMsg('بجهّز الصوت...');try{await nbSetup();vlMsg('');}catch(e){vlMsg('فشل التجهيز: '+(NB.err||e.message));}}
+  }else if(id.indexOf('gm:')===0){
+    if(!(localStorage.getItem('geminiKey')||'')){vlMsg('حط مفتاح Gemini الأول من الإعدادات.');return;}
+    localStorage.setItem('aiKt','0');localStorage.setItem('aiNabra','0');
+    naturalOn=true;localStorage.setItem('aiNatural','1');renderNatural();
+    var v=id.slice(3);localStorage.setItem('aiGeminiVoice',v);var gv=document.getElementById('geminiVoice');if(gv){gv.value=v;}
+  }else{
+    localStorage.setItem('aiKt','0');localStorage.setItem('aiNabra','0');
+    naturalOn=false;localStorage.setItem('aiNatural','0');renderNatural();
+    var dn=id.slice(4);localStorage.setItem('aiDeviceVoice',dn);var dv=document.getElementById('deviceVoice');if(dv){dv.value=dn;}
+    if(window.Android&&Android.setTtsVoice){Android.setTtsVoice(dn);}
+  }
+  localStorage.setItem('aiVoicePick',id);
+  nbRender();ktRender();vlRender(true);vsUpdate();
+  vlPreview(id,true);
+}
+async function vlPreview(id,quiet){
+  var T='أهلا يا فتحي، دي نبرتي. عاجباك؟';
+  try{stopSpeech();}catch(e){}
+  try{
+    if(id==='kt'){
+      if(!KT.have){vlMsg('كيمتون مش منزّل. دوس نزّل.');return;}
+      vlMsg('بجرّب كيمتون...');if(!KT.ready){await ktSetup();}
+      await ktSpeak(T);vlMsg(localStorage.getItem('aiKtSlow')==='1'?'كيمتون بطيء عندك، اتحوّل للأوفلاين.':'');
+    }else if(id==='nb'){
+      if(!NB.have){vlMsg('الأوفلاين مش منزّل. دوس نزّل.');return;}
+      vlMsg('بجرّب الأوفلاين...');if(!NB.ready){await nbSetup();}
+      await __nbSpeak0(T);vlMsg('');
+    }else if(id.indexOf('gm:')===0){
+      var gk=localStorage.getItem('geminiKey')||'';
+      if(!gk){vlMsg('حط مفتاح Gemini الأول.');return;}
+      if(!(window.Android&&Android.speakGemini)){vlMsg('ده بيشتغل على الموبايل بس.');return;}
+      vlMsg('بجرّب '+id.slice(3)+'...');Android.speakGemini(T,gk,id.slice(3));
+    }else{
+      if(!(window.Android&&Android.speak)){vlMsg('ده بيشتغل على الموبايل بس.');return;}
+      var dn=id.slice(4);vlMsg('بجرّب '+(dn||'الصوت الافتراضي')+'...');
+      if(Android.setTtsVoice){Android.setTtsVoice(dn);}
+      Android.speak(T);
+      setTimeout(function(){var c=localStorage.getItem('aiDeviceVoice')||'';if(Android.setTtsVoice){Android.setTtsVoice(c);}},6000);
+    }
+  }catch(e){vlMsg('الصوت ما اشتغلش: '+(e&&e.message||e));}
+}
+window.vlCur=vlCur;window.VL=VL;window.vlRender=vlRender;window.vlPick=vlPick;window.vlPreview=vlPreview;
+setInterval(function(){var p=document.getElementById('vlPanel');if(p&&setOpen){vlRender(false);}},2000);
+
 window.voiceCheck=voiceCheck;window.vsCopy=vsCopy;window.testVoice=testVoice;window.vsUpdate=vsUpdate;window.nbScan=nbScan;
 (async function(){
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
@@ -3121,10 +3267,10 @@ window.voiceCheck=voiceCheck;window.vsCopy=vsCopy;window.testVoice=testVoice;win
     if(!NB.ready){NB.failed=true;}
   }
   nbRender();
-  if(KT.have&&ktOn()&&NB.ready){try{await ktSetup();}catch(e){KT.err='init: '+(e&&e.message||e);KT.failed=true;ktStat('فشل تجهيز كيمتون: '+KT.err);}}
+  if(KT.have&&ktOn()&&NB.ready&&localStorage.getItem('aiKtSlow')!=='1'){try{await ktSetup();}catch(e){KT.err='init: '+(e&&e.message||e);KT.failed=true;ktStat('فشل تجهيز كيمتون: '+KT.err);}}
   ktRender();vsUpdate();
 })();
-setInterval(function(){var p=document.getElementById('vsPanel');if(p&&p.getClientRects().length>0){vsUpdate();}},1500);
+setInterval(function(){var p=document.getElementById('vsPanel');if(p&&setOpen){vsUpdate();}},1500);
 
 })();
 
