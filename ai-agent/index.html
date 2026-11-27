@@ -1794,7 +1794,7 @@ function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.displ
 function toggleDbg(){dbgOn=!dbgOn;localStorage.setItem('aiDebug',dbgOn?'1':'0');var b=document.getElementById('dbgBtn');if(b){b.textContent=dbgOn?'إخفاء سطر التشخيص':'إظهار سطر التشخيص';}dbg();}
 window.__onPartial=function(t){
   if(liveOn&&liveState==='listening'){
-    liveErr=0;setCaption(t);
+    liveErr=0;liveSil=0;setCaption(t);
     clearTimeout(livePT);
     livePT=setTimeout(function(){
       if(liveOn&&liveState==='listening'&&t&&t.trim()){
@@ -1808,7 +1808,7 @@ window.__onVoice=function(text){
   if(liveOn){
     if(liveState!=='listening'){return;}
     clearTimeout(livePT);liveErr=0;
-    if(text&&text.trim()){liveSend(text.trim());}else{setTimeout(liveListen,300);}
+    if(text&&text.trim()){liveSil=0;liveSend(text.trim());}else{liveSil++;if(liveSil>=5){livePause();}else{setTimeout(liveListen,300+liveSil*600);}}
     return;
   }
   if(wakeOn){listening=false;}else{setMic(false);}
@@ -1830,10 +1830,10 @@ window.__onVoiceError=function(code){
     if(liveState!=='listening'){return;}
     dbgErr=code;dbgRs++;dbg();
     var soft=(code===6||code===7);
-    if(!soft){liveErr++;}
+    if(!soft){liveErr++;}else{liveSil++;if(liveSil>=5){livePause();return;}}
     var why={1:'مشكلة في الشبكة',2:'مشكلة في الشبكة',3:'مشكلة في الصوت',4:'سيرفر التعرف على الكلام مش بيرد',5:'خطأ في التطبيق',8:'خدمة التعرف على الكلام مشغولة',9:'صلاحية الميكروفون مش مسموحة',10:'طلبات كتير ورا بعض',11:'خدمة التعرف على الكلام اتقفلت (غالبا الموبايل تقيل أو جوجل بتعيد التشغيل)',12:'اللغة مش مدعومة'};
     if(code===9||code===12||liveErr>5){endLive();addMsg('bot','المحادثة الصوتية وقفت بعد محاولات كتير. السبب ('+code+'): '+(why[code]||'غير معروف')+'. اقفل التطبيقات التقيلة أو جرب تاني بعد شوية.');}
-    else{var dly=soft?400:Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
+    else{var dly=soft?(400+liveSil*600):Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
     return;
   }
   if(wakeOn){
@@ -2326,10 +2326,16 @@ function openLive(){
   liveListen();
   if(!orbRaf){orbRaf=requestAnimationFrame(orbLoop);}
 }
-var liveWT=0;
+var liveWT=0,liveSil=0;
+function livePause(){
+  liveSil=0;liveMuted=true;
+  try{setIcon('liveMute','micoff');setIcon('dockMute','micoff');['liveMute','dockMute'].forEach(function(id){var e=document.getElementById(id);if(e){e.classList.add('on');}});}catch(e){}
+  setLiveState('muted');setCaption('سكتّ فترة فوقفت السمع عشان ميفضلش يفتح ويقفل. دوس على المايك لما تحب نكمل.');
+}
+function liveAudioBusy(){try{return !!(NB&&NB.ctx&&NB.endT&&(NB.endT+0.45>NB.ctx.currentTime));}catch(e){return false;}}
 function liveListen(){
   if(!liveOn){return;}
-  if((window.__synthBusy||ttsOn)&&liveWT<16){liveWT++;setTimeout(liveListen,700);return;}
+  if((window.__synthBusy||ttsOn||liveAudioBusy())&&liveWT<60){liveWT++;setTimeout(liveListen,700);return;}
   liveWT=0;
   if(liveMuted){setLiveState('muted');return;}
   setLiveState('listening');
@@ -2351,7 +2357,7 @@ function liveMute(){
   setIcon('liveMute',liveMuted?'micoff':'mic');setIcon('dockMute',liveMuted?'micoff':'mic');
   ['liveMute','dockMute'].forEach(function(id){document.getElementById(id).classList.toggle('on',liveMuted);});
   if(liveMuted){if(liveState==='listening'&&window.Android){Android.stopVoiceInput();}if(liveState!=='speaking'&&liveState!=='thinking'){setLiveState('muted');}}
-  else if(liveState==='muted'){liveListen();}
+  else if(liveState==='muted'){liveSil=0;liveListen();}
 }
 function liveOrbTap(){
   if(!liveOn){return;}
@@ -2789,10 +2795,15 @@ async function nbSynth(chunk,speed){
 }
 function nbPlay(a){
   if(!NB.ctx){var AC=window.AudioContext||window.webkitAudioContext;NB.ctx=new AC();}
-  if(NB.ctx.state==='suspended'){try{NB.ctx.resume();}catch(e){}}
-  var b=NB.ctx.createBuffer(1,a.length,24000);b.getChannelData(0).set(a);
+  var wasSusp=(NB.ctx.state!=='running');
+  if(wasSusp){try{NB.ctx.resume();}catch(e){}}
+  var g=new Float32Array(a.length);g.set(a);
+  var fi=Math.min(g.length>>1,Math.round(0.014*24000)),fo=Math.min(g.length>>1,Math.round(0.02*24000));
+  for(var q=0;q<fi;q++){var w1=q/fi;g[q]*=w1*w1;}
+  for(var q2=0;q2<fo;q2++){var w2=q2/fo;g[g.length-1-q2]*=w2*w2;}
+  var b=NB.ctx.createBuffer(1,g.length,24000);b.getChannelData(0).set(g);
   var s=NB.ctx.createBufferSource();s.buffer=b;s.connect(NB.ctx.destination);
-  var t=Math.max(NB.ctx.currentTime+0.03,NB.endT);s.start(t);NB.endT=t+b.duration;NB.srcs.push(s);
+  var t=Math.max(NB.ctx.currentTime+(wasSusp?0.15:0.05),NB.endT);s.start(t);NB.endT=t+b.duration;NB.srcs.push(s);
   s.onended=function(){var i=NB.srcs.indexOf(s);if(i>=0){NB.srcs.splice(i,1);}};
   return NB.endT;
 }
@@ -2925,7 +2936,7 @@ async function voiceCheck(){
   NB.failed=false;KT.failed=false;
   var L=[];function P(s){L.push(s);R.textContent=L.join('\n');}
   R.style.display='block';P('بفحص الأصوات...');
-  try{P('نسخة التطبيق: v60 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
+  try{P('نسخة التطبيق: v61 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
   try{P('العنوان: '+location.origin+' | ORT في ثريد منفصل: '+(localStorage.getItem('aiOrtProxy')!=='0'?'أيوه':'لأ'));}catch(e){}
   try{P('WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'مش موجود'));}catch(e){}
   try{P('SIMD: '+(WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))?'شغال':'مش مدعوم'));}catch(e){P('SIMD: خطأ '+e.message);}
@@ -3250,9 +3261,11 @@ function glPlay(b64){
   if(!GL.ctx){return;}
   var i16=new Int16Array(b64ToBuf(b64));if(!i16.length){return;}
   var f=new Float32Array(i16.length);for(var i=0;i<i16.length;i++){f[i]=i16[i]/32768;}
+  var burst=(!GL.srcs.length||GL.playAt<GL.ctx.currentTime+0.02);
+  if(burst){var fi2=Math.min(f.length>>1,Math.round(0.02*24000));for(var q=0;q<fi2;q++){var w1=q/fi2;f[q]*=w1*w1;}}
   var ab=GL.ctx.createBuffer(1,f.length,24000);ab.copyToChannel(f,0);
   var s=GL.ctx.createBufferSource();s.buffer=ab;s.connect(GL.ctx.destination);
-  var now=GL.ctx.currentTime;if(GL.playAt<now+0.03){GL.playAt=now+0.03;}
+  var now=GL.ctx.currentTime;if(GL.playAt<now+(burst?0.08:0.03)){GL.playAt=now+(burst?0.08:0.03);}
   s.start(GL.playAt);GL.playAt+=ab.duration;GL.srcs.push(s);
   s.onended=function(){var k=GL.srcs.indexOf(s);if(k>=0){GL.srcs.splice(k,1);}if(!GL.srcs.length&&GL.on&&GL.turnDone){GL.turnDone=false;glListenState();}};
   if(liveState!=='speaking'){setLiveState('speaking');}
