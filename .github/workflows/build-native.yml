@@ -54,6 +54,7 @@ jobs:
           git clone --depth 1 --branch v2.0.3 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
           cp /tmp/sherpa-src/sherpa-onnx/java-api/src/main/java/com/k2fsa/sherpa/onnx/*.java app/src/main/java/com/k2fsa/sherpa/onnx/
           cp native-tts/NativeTts.java app/src/main/java/com/builder/htmlapp/NativeTts.java
+          cp native-tts/MicQuiet.java app/src/main/java/com/builder/htmlapp/MicQuiet.java
           curl -fL --retry 3 -o /tmp/nabra.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/nabra-82m-arabic-int8.tar.bz2
           tar xjf /tmp/nabra.tar.bz2 -C /tmp
           (cd /tmp/nabra-82m-arabic-int8 && zip -qr "$GITHUB_WORKSPACE/app/src/main/assets/nabra-esp.zip" espeak-ng-data)
@@ -62,7 +63,7 @@ jobs:
           s = open(p, encoding="utf-8").read()
           key = "        w.addJavascriptInterface(new Object() {"
           assert s.count(key) == 1, s.count(key)
-          s = s.replace(key, '        w.addJavascriptInterface(new NativeTts(MainActivity.this, w), "NativeTts");\n' + key)
+          s = s.replace(key, '        w.addJavascriptInterface(new NativeTts(MainActivity.this, w), "NativeTts");\n        w.addJavascriptInterface(new MicQuiet(MainActivity.this), "MicQuiet");\n' + key)
           open(p, "w", encoding="utf-8").write(s)
           PY
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets
