@@ -1775,7 +1775,11 @@ function renderWake(){
   b.style.background=wakeOn?'#dc2626':'#334155';
 }
 var ttsOn=false,ttsT=null;
-function startListening(){if(window.Android&&Android.startVoiceInput&&!listening){Android.startVoiceInput();if(wakeOn){listening=true;var b=document.getElementById('micBtn');if(b&&!b.classList.contains('on')){setMic(true);}}else{setMic(true);}}}
+function mqStart(){try{if(window.MicQuiet&&localStorage.getItem('aiMicQuiet')!=='0'){MicQuiet.mute();}}catch(e){}try{Android.startVoiceInput();}catch(e){}}
+setTimeout(function(){try{if(window.MicQuiet){MicQuiet.restore();}}catch(e){}},1500);
+function mqRestore(){try{if(window.MicQuiet){MicQuiet.restore();}}catch(e){}}
+window.mqStart=mqStart;window.mqRestore=mqRestore;
+function startListening(){if(window.Android&&Android.startVoiceInput&&!listening){mqStart();if(wakeOn){listening=true;var b=document.getElementById('micBtn');if(b&&!b.classList.contains('on')){setMic(true);}}else{setMic(true);}}}
 function toggleWake(){
   wakeOn=false;return;
   if(liveOn){addStep('اقفل المحادثة الصوتية الأول عشان تشغل وضع النداء.');return;}
@@ -1795,11 +1799,11 @@ function wakeResume(ms){
     if(busy||ttsOn||liveOn){wakeFallback=setTimeout(wk,800);dbg();return;}
     startListening();dbg();},ms||800);
 }
-window.__onRms=function(v){if(liveOn&&liveState==='listening'){var t=Math.max(0,Math.min(1,(v+1)/9));if(t>orbLvl){orbLvl=t;}}};
+window.__onRms=function(v){mqRestore();if(liveOn&&liveState==='listening'){var t=Math.max(0,Math.min(1,(v+1)/9));if(t>orbLvl){orbLvl=t;}}};
 var livePT=null,dbgOn=localStorage.getItem('aiDebug')==='1',dbgErr='-',dbgRs=0;
 function dbg(){var d=document.getElementById('dbg');if(!d){return;}d.style.display=(dbgOn&&(liveOn||wakeOn||GLS.st==='f'))?'block':'none';d.textContent='state='+(liveOn?liveState:(wakeOn?(ttsOn?'wake-speaking':busy?'wake-thinking':listening?'wake-listening':'wake-gap'):'idle'))+' err='+dbgErr+' restarts='+dbgRs+' model='+(GMODELS[gmIdx]||'-')+(tmSend?(' | chunk='+(tmChunk?(tmChunk-tmSend)+'ms':'-')+' say='+(tmDisp?(tmDisp-tmSend)+'ms':'-')+' audio='+(tmAudio?(tmAudio-tmSend)+'ms':'-')):'');}
 function toggleDbg(){dbgOn=!dbgOn;localStorage.setItem('aiDebug',dbgOn?'1':'0');var b=document.getElementById('dbgBtn');if(b){b.textContent=dbgOn?'إخفاء سطر التشخيص':'إظهار سطر التشخيص';}dbg();}
-window.__onPartial=function(t){
+window.__onPartial=function(t){mqRestore();
   if(liveOn&&liveState==='listening'){
     liveErr=0;liveSil=0;setCaption(t);
     clearTimeout(livePT);
@@ -1811,11 +1815,11 @@ window.__onPartial=function(t){
     },2000);
   }
 };
-window.__onVoice=function(text){
+window.__onVoice=function(text){mqRestore();
   if(liveOn){
     if(liveState!=='listening'){return;}
     clearTimeout(livePT);liveErr=0;
-    if(text&&text.trim()){liveSil=0;liveSend(text.trim());}else{liveSil++;if(liveSil>=5){livePause();}else{setTimeout(liveListen,300+liveSil*600);}}
+    if(text&&text.trim()){liveSil=0;liveSend(text.trim());}else{setTimeout(liveListen,200);}
     return;
   }
   if(wakeOn){listening=false;}else{setMic(false);}
@@ -1832,15 +1836,15 @@ window.__onVoice=function(text){
   }
   if(text){document.getElementById('input').value=text;send();}
 };
-window.__onVoiceError=function(code){
+window.__onVoiceError=function(code){mqRestore();
   if(liveOn){
     if(liveState!=='listening'){return;}
     dbgErr=code;dbgRs++;dbg();
     var soft=(code===6||code===7||code===11);
-    if(!soft){liveErr++;}else{liveSil++;if(liveSil>=5){livePause();return;}}
+    if(!soft){liveErr++;}
     var why={1:'مشكلة في الشبكة',2:'مشكلة في الشبكة',3:'مشكلة في الصوت',4:'سيرفر التعرف على الكلام مش بيرد',5:'خطأ في التطبيق',8:'خدمة التعرف على الكلام مشغولة',9:'صلاحية الميكروفون مش مسموحة',10:'طلبات كتير ورا بعض',11:'خدمة التعرف على الكلام اتقفلت (غالبا الموبايل تقيل أو جوجل بتعيد التشغيل)',12:'اللغة مش مدعومة'};
     if(code===9||code===12||liveErr>5){endLive();addMsg('bot','المحادثة الصوتية وقفت بعد محاولات كتير. السبب ('+code+'): '+(why[code]||'غير معروف')+'. اقفل التطبيقات التقيلة أو جرب تاني بعد شوية.');}
-    else{var dly=soft?(code===11?(1500+liveSil*700):(400+liveSil*600)):Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
+    else{var dly=soft?(code===11?900:200):Math.min(8000,1500*Math.pow(2,Math.max(0,liveErr-1)));setTimeout(liveListen,dly);}
     return;
   }
   if(wakeOn){
@@ -2377,7 +2381,7 @@ function liveListen(){
   liveWT=0;
   if(liveMuted){setLiveState('muted');return;}
   setLiveState('listening');
-  if(window.Android){Android.startVoiceInput();}
+  if(window.Android){mqStart();}
 }
 async function liveSend(text){
   clearTimeout(livePT);
@@ -3014,7 +3018,7 @@ async function voiceCheck(){
   NB.failed=false;KT.failed=false;
   var L=[];function P(s){L.push(s);R.textContent=L.join('\n');}
   R.style.display='block';P('بفحص الأصوات...');
-  try{P('نسخة التطبيق: v68 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
+  try{P('نسخة التطبيق: v69 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
   try{P('العنوان: '+location.origin+' | ORT في ثريد منفصل: '+(localStorage.getItem('aiOrtProxy')!=='0'?'أيوه':'لأ'));}catch(e){}
   try{P('WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'مش موجود'));}catch(e){}
   try{P('SIMD: '+(WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))?'شغال':'مش مدعوم'));}catch(e){P('SIMD: خطأ '+e.message);}
