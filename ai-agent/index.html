@@ -296,7 +296,7 @@ var GMODELS=['gemini-flash-latest'];var gmIdx=0;
 try{var sm=JSON.parse(localStorage.getItem('aiGModels2')||'null');if(sm&&sm.length){GMODELS=sm;}}catch(e){}
 try{var tmx=localStorage.getItem('aiTtsModel');if(tmx&&window.Android&&Android.setTtsModel){Android.setTtsModel(tmx);}}catch(e){}
 function cleanKey(k){return String(k||'').replace(/[^\x21-\x7E]/g,'');}
-function vpk(){var p=localStorage.getItem('aiVoicePick');if(p!==null){return p;}if(gkey()&&localStorage.getItem('aiNatural')!=='0'){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}if(localStorage.getItem('aiKt')==='1'){return 'kt';}if(localStorage.getItem('aiNabra')==='1'){return 'nb';}return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');}
+function vpk(){var p=localStorage.getItem('aiVoicePick');if(p!==null){return p;}if(gkey()){return 'gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar');}if(localStorage.getItem('aiKt')==='1'){return 'kt';}if(localStorage.getItem('aiNabra')==='1'){return 'nb';}return 'dev:'+(localStorage.getItem('aiDeviceVoice')||'');}
 function gkey(){var k=localStorage.getItem('geminiKey');if(!k){var e=document.getElementById('key');k=e&&e.value;}return cleanKey(k);}
 function gerr(st,tx){var m=String(tx||'');try{m=JSON.parse(tx).error.message;}catch(e){}m=m.replace(/\s+/g,' ');var sm=m.match(/^.*?\.(\s|$)/);return st+' '+(sm?sm[0].trim():m).slice(0,140);}
 var modelsChecked=false;
@@ -1696,6 +1696,7 @@ function renderNatural(){
 }
 function toggleNatural(){
   naturalOn=!naturalOn;localStorage.setItem('aiNatural',naturalOn?'1':'0');renderNatural();
+  try{if(naturalOn&&gkey()){localStorage.setItem('aiVoicePick','gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar'));}else if(!naturalOn){localStorage.setItem('aiVoicePick','dev:'+(localStorage.getItem('aiDeviceVoice')||''));}}catch(e){}
   if(!naturalOn&&window.Android&&Android.stopSpeaking){stopSpeech();}
 }
 var speakWatch=null,nbSkip=false;
@@ -1709,7 +1710,7 @@ function speakReply(text){
   if(!nbSkip&&window.nbEnabled&&nbEnabled()){nbSpeak(text).catch(function(e){addStep('الصوت الأوفلاين وقف ('+(e&&e.message||e)+')، بحوّل لصوت Gemini');nbSkip=true;try{speakReply(text);}finally{nbSkip=false;}});return;}
   var gk=gkey();
   try{window.vsNotice&&vsNotice();}catch(e){}
-  if(naturalOn&&gk&&window.gSpeak){window.__eng='Gemini العصبي ('+(localStorage.getItem('aiGeminiVoice')||'Achernar')+')';gSpeak(text).catch(function(e){var m=(e&&e.message)||String(e);GT.err=m;window.__eng='';addStep('Gemini الصوتي فشل: '+m+' . بتكلم بصوت تاني.');if(Android.speakNatural){window.__eng='الصوت الناعم (جوجل على الموبايل)';Android.speakNatural(text);}else if(Android.speak){window.__eng='صوت الموبايل العادي (آلي)';Android.speak(text);}});return;}
+  if(vpk().indexOf('gm:')===0&&gk&&window.gSpeak){window.__eng='Gemini العصبي ('+(localStorage.getItem('aiGeminiVoice')||'Achernar')+')';gSpeak(text).catch(function(e){var m=(e&&e.message)||String(e);GT.err=m;window.__eng='';addStep('Gemini الصوتي فشل: '+m+' . بتكلم بصوت تاني.');if(Android.speakNatural){window.__eng='الصوت الناعم (جوجل على الموبايل)';Android.speakNatural(text);}else if(Android.speak){window.__eng='صوت الموبايل العادي (آلي)';Android.speak(text);}});return;}
   if(naturalOn&&Android.speakNatural){window.__eng='الصوت الناعم (جوجل على الموبايل)';Android.speakNatural(text);return;}
   if(Android.speak){window.__eng='صوت الموبايل العادي (آلي)';Android.speak(text);}
 }
@@ -2730,7 +2731,7 @@ async function nbSetup0(){
   if(NB.ready){return;}
   NB.stage='قراءة الملفات';var g={};for(var i=0;i<NB_FILES.length;i++){g[NB_FILES[i][0]]=await nbGet(NB_FILES[i][0]);if(!g[NB_FILES[i][0]]){throw new Error('ناقص '+NB_FILES[i][0]);}}
   NB.stage='تحميل المشغّل';if(!window.ort){await new Promise(function(res,rej){var s=document.createElement('script');s.src=nbUrl(g.ortjs,'text/javascript');s.onload=res;s.onerror=function(){rej(new Error('ort'));};document.head.appendChild(s);});}
-  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;
+  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=(localStorage.getItem('aiOrtProxy')!=='0');
   ort.env.wasm.wasmPaths={mjs:nbUrl(g.ortmjs,'text/javascript'),wasm:nbUrl(g.ortwasm,'application/wasm')};
   var espUrl=nbUrl(g.esp,'text/javascript');
   window.__espeakImport=function(){return import(espUrl);};
@@ -2739,7 +2740,7 @@ async function nbSetup0(){
   NB.sess=await ort.InferenceSession.create(new Uint8Array(g.model),{executionProviders:['wasm'],logSeverityLevel:3});
   NB.ready=true;
 }
-function nbSetup(){if(NB.ready){return Promise.resolve();}if(NB.sp){return NB.sp;}var t0=Date.now();NB.err='';NB.stage='';NB.sp=nbSetup0().then(function(){NB.err='';NB.failed=false;NB.setupMs=Date.now()-t0;NB.sp=null;},function(e){NB.err=(NB.stage||'?')+': '+(e&&e.message||e);NB.sp=null;throw e;});return NB.sp;}
+function nbSetup(){if(NB.ready){return Promise.resolve();}if(NB.sp){return NB.sp;}var t0=Date.now();NB.err='';NB.stage='';NB.sp=Promise.race([nbSetup0(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('انتهت المهلة بعد 60 ثانية'));},60000);})]).then(function(){NB.err='';NB.failed=false;NB.setupMs=Date.now()-t0;NB.sp=null;},function(e){NB.err=(NB.stage||'?')+': '+(e&&e.message||e);NB.sp=null;throw e;});return NB.sp;}
 function nbClean(t){
   t=String(t||'').replace(/[*_#`~>|]/g,' ').replace(/https?:\/\/\S+/g,' ').replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu,' ').replace(/\u061F/g,'?').replace(/\u060C/g,',').replace(/\u061B/g,';');
   return t.replace(/[ \t]+/g,' ').trim();
@@ -2884,7 +2885,8 @@ async function ktDownload(){
   }catch(er){KT.err='dl: '+(er&&er.message||er);ktStat('وقف التنزيل ('+KT.err+'). دوس الزرار تاني يكمّل من نفس المكان.');}
   KT.busy=false;ktRender();
 }
-async function ktSetup(){
+function ktSetup(){if(KT.ready){return Promise.resolve();}if(KT.sp){return KT.sp;}KT.sp=Promise.race([ktSetup0(),new Promise(function(_,rej){setTimeout(function(){rej(new Error('انتهت مهلة تجهيز كيمتون (150 ثانية)'));},150000);})]).then(function(){KT.sp=null;},function(e){KT.sp=null;throw e;});return KT.sp;}
+async function ktSetup0(){
   if(KT.ready){return;}
   if(!NB.ready){await nbSetup();}
   var big=new Uint8Array(KT_SIZE),n=Math.ceil(KT_SIZE/KT_CH);
@@ -3013,8 +3015,9 @@ async function ktSpeak(text){
     if(my!==NB.gen){return;}
     var ipa=await ktPhonemize(tx);if(!ipa){continue;}
     var tk=ktTokenize(ipa);
-    var t0=Date.now();window.__synthBusy=true;var a;try{a=await ktSynth(tk.ids,tk.style,speed);}finally{window.__synthBusy=false;}KT.lastMs=Date.now()-t0;KT.lastDur=a.length/24000;
-    if(i===0&&(KT.lastMs>Number(localStorage.getItem('aiKtThr')||4000)||KT.lastMs/1000/Math.max(0.3,KT.lastDur)>2.5)){
+    var t0=Date.now();window.__synthBusy=true;var a,kto=false,ktThr=Number(localStorage.getItem('aiKtThr')||4000);try{a=await Promise.race([ktSynth(tk.ids,tk.style,speed),new Promise(function(r){setTimeout(function(){r('TO');},i===0?ktThr+1500:25000);})]);if(a==='TO'){kto=true;a=null;}}finally{window.__synthBusy=false;}KT.lastMs=Date.now()-t0;KT.lastDur=a?a.length/24000:1;
+    if(kto&&i>0){KT.ready=false;KT.sess=null;throw new Error('كيمتون وقف (مهلة)');}
+    if(i===0&&(kto||KT.lastMs>ktThr||KT.lastMs/1000/Math.max(0.3,KT.lastDur)>2.5)){KT.ready=false;KT.sess=null;
       localStorage.setItem('aiKtSlow','1');localStorage.setItem('aiKtSlowMs',String(KT.lastMs));
       var msg='كيمتون بطيء على موبايلك ('+(KT.lastMs/1000).toFixed(1)+' ث لجزء قصير)، بتكلم بالصوت الأوفلاين بدله';
       ktStat(msg);try{addStep(msg);}catch(x){}
@@ -3051,7 +3054,7 @@ function vsEngine(){
   if(ktEnabled()){return 'كيمتون المصري';}
   if(nbEn()){return 'الأوفلاين (فصحى)';}
   var gk=gkey();
-  if(naturalOn&&gk&&window.Android&&Android.speakGemini){return 'Gemini العصبي ('+(localStorage.getItem('aiGeminiVoice')||'Achernar')+')';}
+  if(vpk().indexOf('gm:')===0&&gk){return 'Gemini العصبي ('+(localStorage.getItem('aiGeminiVoice')||'Achernar')+')';}
   if(naturalOn&&window.Android&&Android.speakNatural){return 'الصوت الناعم (جوجل على الموبايل)';}
   return 'صوت الموبايل العادي (آلي)';
 }
@@ -3111,8 +3114,8 @@ async function voiceCheck(){
   NB.failed=false;KT.failed=false;
   var L=[];function P(s){L.push(s);R.textContent=L.join('\n');}
   R.style.display='block';P('بفحص الأصوات...');
-  try{P('نسخة التطبيق: v51 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
-  try{P('العنوان: '+location.origin);}catch(e){}
+  try{P('نسخة التطبيق: v56 | '+((navigator.userAgent.match(/Chrome\/[\d.]+/)||['كروم ؟'])[0]));}catch(e){}
+  try{P('العنوان: '+location.origin+' | ORT في ثريد منفصل: '+(localStorage.getItem('aiOrtProxy')!=='0'?'أيوه':'لأ'));}catch(e){}
   try{P('WebAssembly: '+(typeof WebAssembly!=='undefined'?'موجود':'مش موجود'));}catch(e){}
   try{P('SIMD: '+(WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))?'شغال':'مش مدعوم'));}catch(e){P('SIMD: خطأ '+e.message);}
   try{var u=URL.createObjectURL(new Blob(['export default 1'],{type:'text/javascript'}));var m=await import(u);P('import() لملف blob: '+(m&&m.default===1?'شغال':'غريب'));}catch(e){P('import() لملف blob: فشل ('+e.message+')');}
@@ -3126,11 +3129,12 @@ async function voiceCheck(){
   var gk=gkey();
   P('مفتاح Gemini: '+(gk?('موجود، طوله '+gk.length+' (مصدره: '+(localStorage.getItem('geminiKey')?'المحفوظ':'الخانة بس، لسه ما اتحفظش')+')'):'مش موجود'));
   if(gk){try{var tg=Date.now();var pcm=await gtFetch('أهلا يا فتحي، تجربة صوت جيميناي.',localStorage.getItem('aiGeminiVoice')||'Achernar');P('صوت Gemini: شغال ('+(Date.now()-tg)+' مللي، موديل '+GT.model+')');nbPlay(pcm);}catch(e){GT.err=e&&e.message||String(e);P('صوت Gemini: فشل: '+GT.err);}}
-  if(NB.have&&!NB.ready){var t0=Date.now();P('بجهّز الأوفلاين...');try{await nbSetup();localStorage.setItem('aiNabra','1');P('تجهيز الأوفلاين: نجح ('+(Date.now()-t0)+' مللي)');}catch(e){P('تجهيز الأوفلاين: فشل عند "'+(NB.stage||'؟')+'": '+(e&&e.message||e));}}
+  if(NB.have&&!NB.ready){var t0=Date.now();P('بجهّز الأوفلاين (بحد أقصى 60 ثانية)...');var ls='',ivs=setInterval(function(){if(NB.stage&&NB.stage!==ls){ls=NB.stage;P('  مرحلة: '+ls);}},600);try{await nbSetup();clearInterval(ivs);localStorage.setItem('aiNabra','1');P('تجهيز الأوفلاين: نجح ('+(Date.now()-t0)+' مللي)');}catch(e){clearInterval(ivs);P('تجهيز الأوفلاين: فشل عند "'+(NB.stage||'؟')+'": '+(e&&e.message||e));}}
   else if(!NB.have){P('الأوفلاين: مش منزّل كله، مفيش تجهيز.');}
   else{P('الأوفلاين: جاهز.');}
   if(NB.ready){try{var t1=Date.now();var ch=await prepare('أهلا يا فتحي',{normalize:true});var au=await nbSynth(ch[0],1);var pk=0;for(var i=0;i<au.length;i++){var v=Math.abs(au[i]);if(v>pk){pk=v;}}P('تجربة توليد (أوفلاين): '+(Date.now()-t1)+' مللي، '+(au.length/24000).toFixed(1)+' ث، أعلى مستوى '+pk.toFixed(2)+(pk<0.02?' (صامت!)':''));nbPlay(au);}catch(e){P('تجربة التوليد: فشلت ('+(e&&e.message||e)+')');}}
-  if(KT.have){var t2=Date.now();try{if(!KT.ready){P('بجهّز كيمتون...');await ktSetup();}P('تجهيز كيمتون: نجح ('+(Date.now()-t2)+' مللي)');}catch(e){KT.err='setup: '+(e&&e.message||e);P('تجهيز كيمتون: فشل: '+(e&&e.message||e));}}
+  if(KT.have&&!KT.ready){P('كيمتون: منزّل. ما بجهّزوش في الفحص لأنه تقيل (اختاره من القايمة لو عايز تجرّبه).');}
+  else if(KT.have){P('كيمتون: جاهز.');}
   else{P('كيمتون: مش منزّل.');}
   if(KT.ready){try{var t3=Date.now();var ip=await ktPhonemize('أهلا يا فتحي');var tk3=ktTokenize(ip);var au3=await ktSynth(tk3.ids,tk3.style,1);var ms3=Date.now()-t3;P('سرعة كيمتون: '+ms3+' مللي لجملة '+(au3.length/24000).toFixed(1)+' ث (المفروض أقل من 4000)');if(ms3<4000){localStorage.removeItem('aiKtSlow');}}catch(e){P('سرعة كيمتون: فشل ('+e.message+')');}}
   if(NB.lastMs){P('سرعة الأوفلاين: '+NB.lastMs+' مللي لجملة '+(NB.lastDur||0).toFixed(1)+' ث');}
@@ -3326,6 +3330,7 @@ window.gSpeak=gSpeak;window.GT=GT;window.gtFetch=gtFetch;window.gtChunks=gtChunk
 window.voiceCheck=voiceCheck;window.vsCopy=vsCopy;window.testVoice=testVoice;window.vsUpdate=vsUpdate;window.nbScan=nbScan;
 (async function(){
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+  try{if(!localStorage.getItem('aiPickSeed56')){localStorage.setItem('aiPickSeed56','1');if(gkey()){localStorage.setItem('aiVoicePick','gm:'+(localStorage.getItem('aiGeminiVoice')||'Achernar'));localStorage.setItem('aiNatural','1');naturalOn=true;renderNatural();}}}catch(e){}
   await nbScan();await ktScan();ktRender();nbRender();
   var fl=localStorage.getItem('aiNabra');
   if(NB.have&&fl!=='0'&&(vpk()==='nb'||vpk()==='kt')){
