@@ -9,7 +9,8 @@ Desktop build of Aura. Runs in Chrome or Edge on a computer.
 
 Keyboard: Ctrl+K command palette, Ctrl+, settings, Ctrl+O open file, Ctrl+Shift+O open folder, Alt+M memory, Esc close.
 Mic: browser speech recognition (Chrome). Voice replies: browser voices.
-Install as an app: use the Install button in the top bar when the browser offers it, or the browser menu item to install the page.
+## Install as a desktop app
+Install needs a web address, not a local file. From this folder run `python -m http.server 8000` and open `http://localhost:8000/` in Chrome or Edge, then use the Install button in the top bar (or the browser menu item to install the page). After the first visit the service worker keeps the files cached so the app opens offline.
 
 ## What is in v38
 - Agent runtime: step budget, per-tool timeout, duplicate-call guard, tool error feedback, final-answer checks.
@@ -29,6 +30,7 @@ Install as an app: use the Install button in the top bar when the browser offers
 - `script2.js` chat, voice and tools
 - `pc.js` PC layer: keyboard, palette, browser mic, install
 - `pcfiles.js` opening files and folders from the computer, reading, searching, saving
+- `manifest.json`, `sw.js`, `icon.svg` app manifest, offline cache and icon
 
 ## Notes
 - Sensitive tools (notifications, SMS, contacts, screen control) stay off by default and are permission gated.
