@@ -1,0 +1,21 @@
+@media (min-width:820px){
+  body{background:#0b1220;font-size:15px}
+  header{position:sticky;top:0;z-index:30;background:rgba(11,18,32,.86);backdrop-filter:blur(10px)}
+  #chat{width:100%;max-width:920px;margin:0 auto;padding:18px 22px 150px}
+  #inputRow{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(920px,94vw);margin:0;border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.5);background:#1b2436}
+  #input{font-size:15px;min-height:46px;max-height:180px;resize:none;line-height:1.55;overflow-y:auto}
+  #settings{right:0;left:auto;inset:0 0 0 auto;width:min(620px,96vw);border-radius:16px 0 0 16px;box-shadow:-24px 0 70px rgba(0,0,0,.55)}
+  #settings.open{transform:none}
+  #drawer{width:320px;border-radius:18px 0 0 18px}
+  #pcBar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:#0b1220;border-bottom:1px solid #1e293b}
+  #pcBar button{background:#1b2436;color:#cbd5e1;border:1px solid #24314a;border-radius:10px;padding:7px 12px;font-size:13px;cursor:pointer}
+  #pcBar button:hover{background:#22304a;color:#fff}
+  #pcTip{position:fixed;left:16px;bottom:16px;z-index:35;background:#111a2b;border:1px solid #24314a;color:#94a3b8;font-size:12px;padding:8px 12px;border-radius:10px;transition:opacity .8s}
+}
+#pcBar{display:none}
+#pcPal,#pcKeysBox{position:fixed;inset:0;background:rgba(2,6,23,.72);display:none;z-index:60;align-items:flex-start;justify-content:center;padding-top:12vh}
+#pcPal .box,#pcKeysBox .box{width:min(560px,92vw);background:#111a2b;border:1px solid #24314a;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#pcPal input,#pcKeysBox input{width:100%;padding:14px 16px;background:#0b1220;color:#e2e8f0;border:0;outline:0;font-size:15px;direction:rtl;box-sizing:border-box}
+#pcPal .it,#pcKeysBox .it{padding:11px 16px;color:#cbd5e1;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+#pcPal .it:hover,#pcPal .it.sel,#pcKeysBox .it:hover{background:#1b2436;color:#fff}
+#pcPal .k,#pcKeysBox .k{color:#64748b;font-size:12px}
