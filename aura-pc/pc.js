@@ -47,10 +47,34 @@ var CMDS=[
   ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
+  ['تصدير المحادثة (ملف)','',function(){pcExportChat();}],
   ['المهام','',function(){pcTasks();}],
   ['الروتين اليومي','',function(){pcRoutines();}],
   ['وضع الدراسة','',function(){toggleStudy();pcToast('وضع الدراسة: '+((typeof studyMode!=='undefined'&&studyMode)?'شغال':'مقفول'));}]
 ];
+function pcChatMarkdown(all){
+  var out=['# محادثة أورا','','تاريخ التصدير: '+new Date().toLocaleString('ar-EG'),''];
+  all.forEach(function(m){
+    if(!m||!m.text||m.role==='day'){return;}
+    var who=m.role==='user'?'فتحي':'أورا';
+    var t=m.ts?(' ('+new Date(m.ts).toLocaleString('ar-EG')+')'):'';
+    out.push('**'+who+'**'+t+':','',String(m.text),'');
+  });
+  return out.join('\n');
+}
+async function pcExportChat(){
+  try{
+    var all=(typeof DB!=='undefined'&&DB.all)?await DB.all():[];
+    if(!all.length){pcToast('مفيش رسايل محفوظة تتصدر.');return;}
+    var blob=new Blob([pcChatMarkdown(all)],{type:'text/markdown;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='aura-chat-'+new Date().toISOString().slice(0,10)+'.md';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},4000);
+    pcToast('اتصدّرت '+all.length+' رسالة. الملف اتحفظ على جهازك بس.');
+  }catch(e){pcToast('التصدير فشل: '+(e&&e.message||e));}
+}
+window.pcExportChat=pcExportChat;window.pcChatMarkdown=pcChatMarkdown;
 function pcCard(title,rows){
   var chat=$id('chat');if(!chat){return;}
   var d=document.createElement('div');d.className='msg bot pcCard';
