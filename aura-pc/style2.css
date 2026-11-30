@@ -22,7 +22,7 @@
 
 
 /* files panel */
-#pcFilesPanel{display:none;position:fixed;right:16px;bottom:96px;width:340px;max-height:52vh;overflow:auto;z-index:60;background:#141517;border:1px solid #2a2b2d;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);direction:rtl}
+#pcFilesPanel{display:none;position:fixed;right:16px;bottom:96px;width:340px;max-height:52vh;overflow:auto;z-index:40;background:#141517;border:1px solid #2a2b2d;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);direction:rtl}
 #pcFilesPanel .hd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #2a2b2d;font-size:14px;color:#e3e3e3}
 #pcFilesPanel .hd button{background:#2a2b2d;color:#e3e3e3;border:0;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer}
 #pcFilesBox{padding:6px 8px}
