@@ -1,5 +1,29 @@
-Aura for PC
+# Aura for PC (v38)
 
-Desktop build of Aura (v38). Single-file web app: desktop layout, keyboard shortcuts, command palette, browser mic, PWA install hooks.
+Desktop build of Aura. Runs in Chrome or Edge on a computer.
 
-Open aura-pc.html in Chrome or Edge on a computer.
+## How to run
+1. Code > Download ZIP, then unzip.
+2. Open `aura-pc/index.html` in Chrome or Edge.
+3. Open Settings and paste your Gemini API key. It stays in this browser's localStorage.
+
+Keyboard: Ctrl+K command palette, Ctrl+, settings, Ctrl+O open file, Ctrl+Shift+O open folder, Alt+M memory, Esc close.
+Mic: browser speech recognition (Chrome). Voice replies: browser voices.
+Install as an app: use the Install button in the top bar when the browser offers it, or the browser menu item to install the page.
+
+## What is in v38
+- Agent runtime: step budget, per-tool timeout, duplicate-call guard, tool error feedback, final-answer checks.
+- PC layout: desktop width layout, textarea input (Enter sends, Shift+Enter newline), fixed input row.
+- Command palette, shortcuts overlay, browser mic, PWA install hooks.
+
+## Files
+- `index.html` app shell
+- `style1.css` base styles
+- `style2.css` PC layout and overlays
+- `script1.js` app core
+- `script2.js` chat, voice and tools
+- `pc.js` PC layer: keyboard, palette, browser mic, install
+
+## Notes
+- Sensitive tools (notifications, SMS, contacts, screen control) stay off by default and are permission gated.
+- The phone build is unchanged in `aura/` (single file).
