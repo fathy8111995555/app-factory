@@ -277,7 +277,7 @@ async function send(){
   busy=true;
   if(att){
     if(att.image){
-      if(typeof window.pcImageConsent==='function'){
+      if(typeof window.pcImageConsent==='function'&&(localStorage.getItem('aiProvider')||'gemini')==='gemini'){
         var ic=await window.pcImageConsent();
         if(!ic){clearInterval(tint);thinking.classList.remove('think');thinking.textContent='مبعتتش الصورة. '+((typeof window.pcIsLocalProvider==='function'&&window.pcIsLocalProvider())?'وضع الموديل المحلي شغال، والصورة مش بتتبعت لأي مكان.':'لو عايزني أقراها، وافق على إرسالها للمزود.');busy=false;return;}
       }
@@ -325,6 +325,7 @@ async function send(){
     if(liveOn){setCaption(reply||'');}
     if(reply&&!spokeThisReply&&(voiceOn||liveOn)&&window.Android){speakReply(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});try{agCompact();}catch(ce){}if(!liveOn){addActs(thinking,reply,true);refreshActs();}}
+    try{maybeSummarize(currentProv);}catch(se){} /* scoped: only runs when currentProv is the provider he selected */
   }catch(e){
     clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+e.message;
   }
