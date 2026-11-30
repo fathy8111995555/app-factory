@@ -84,12 +84,14 @@
       if(!ownerIs(senderId)){return;}
       var text=String(msg.text).trim();
       if(!text){return;}
+      if(text.charAt(0)==='/'&&String(msg.chat&&msg.chat.type)!=='private'){return;} /* commands only work in the owner's private chat */
       if(text==='/start'||text==='/help'){
         await sendMessage(chatId,'اكتب رسالتك وأنا هرد عليك من نفس محادثة أورا على الكمبيوتر.');
         return;
       }
       if(text==='/stop'&&String(msg.chat&&msg.chat.type)==='private'){
         /* handled before the busy check, and polling keeps running during a request, so this is read mid-request */
+        window.__auraStopSrc='tg';
         var stopped=(typeof window.pcStop==='function')&&window.busy?window.pcStop():false;
         await sendMessage(chatId,stopped?'وقفت الطلب.':'مفيش طلب شغال دلوقتي.');
         return;
@@ -110,7 +112,9 @@
         return;
       }
       if(window.busy){await sendMessage(chatId,'مشغولة بطلب تاني دلوقتي، ابعت تاني بعد شوية.');return;}
+      window.__auraStopSrc='';
       var reply=await askAura(text);
+      if(window.__auraStopped&&window.__auraStopSrc==='tg'){setStat('الطلب اتوقف من تيليجرام.');return;} /* the /stop reply already told him */
       await sendMessage(chatId,reply);
       setStat('آخر رسالة اتقرت واترد عليها.');
     }catch(e){
