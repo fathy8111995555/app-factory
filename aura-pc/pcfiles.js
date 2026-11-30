@@ -207,7 +207,8 @@ function pfSnippet(r,i,q){
 
 async function pfWrite(name,content){
   name=pfText(name||'aura.txt').replace(/[\/\\:*?"<>|]/g,'_');
-  var ok=await confirmCard('حفظ ملف على الكمبيوتر','أورا هتحفظ ملف اسمه "'+name+'" ('+pfText(content).length+' حرف) في التنزيلات. موافق؟','احفظ');
+  var warning=/\.(exe|bat|cmd|ps1|sh|msi|js|vbs|html)$/i.test(name)?'\nخلي بالك: نوع الملف ده ممكن يشغّل أوامر أو كود لما تفتحه. راجع المحتوى قبل التشغيل.':'';
+  var ok=await confirmCard('حفظ ملف على الكمبيوتر','أورا هتحفظ ملف اسمه "'+name+'" ('+pfText(content).length+' حرف) في التنزيلات.'+warning+' موافق؟','احفظ');
   if(!ok){return 'فتحي رفض الحفظ.';}
   try{
     var blob=new Blob([pfText(content)],{type:'text/plain;charset=utf-8'});
