@@ -64,3 +64,7 @@
 .pcCard .pcCardR .m{flex:0 0 auto;color:#8fa3bd;font-size:12px;white-space:nowrap}
 .pcCard .pcCardE{color:#8fa3bd;font-size:13px;padding:6px 0}
 @media (min-width:760px){.msg{max-width:min(85%,720px)}}
+
+/* light theme (experimental): invert the dark UI, keep pictures as they are */
+html.auraLight{filter:invert(1) hue-rotate(180deg);background:#fff}
+html.auraLight img,html.auraLight video,html.auraLight canvas{filter:invert(1) hue-rotate(180deg)}
