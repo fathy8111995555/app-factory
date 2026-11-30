@@ -56,6 +56,21 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - Off by default; "إيقاف" stops polling, "مسح التوكن" removes the token and the chat lock.
 - Browser only: it calls the Bot API directly from the page (the API allows cross-origin calls), so there is no server to run. It stops working when the page is closed.
 
+## Keyboard
+- Ctrl+K command palette: every feature is in it, including settings, memory, the files panel, skills, adhkar, prayer times, study mode and night mode.
+- Ctrl+Shift+F searches every message stored on the computer, newest first, and copies a message when you click it.
+- Ctrl+O open file, Ctrl+Shift+O open folder, Ctrl+, settings, Esc closes whatever is open.
+
+## Skills from a file
+- Settings -> مهاراتك الخاصة -> "تحميل مهارات من ملف" reads a .md or .txt from the computer (up to 200 KB) and appends it to your skills box.
+- Nothing is downloaded and no code runs, but a skill file steers how Aura answers, so only load files you trust.
+- Loading saves the skills box only; it does not post a message into the chat.
+
+## Channels
+- Messaging channels plug in through one small interface in `pctg.js`: `AuraChannels.add({id, ownerOnly, start, stop, onMessage, send})`.
+- `ownerOnly` must be true or the channel is refused. The Telegram bridge is the first channel and the only one today.
+- A second channel (WhatsApp and the like) needs a server that keeps a session; a browser page cannot hold one. The interface is there so that work starts from a known shape, not from scratch.
+
 ## Files in this folder
 - `index.html` app shell
 - `style1.css` base styles
@@ -63,6 +78,7 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - `script1.js` app core
 - `script2.js` chat, voice and tools
 - `md.js` safe markdown renderer for answers
+- `provfix.js` provider fixes found in browser testing (Pollinations needs a key, real HTTP status in errors, PC prompt rewrite)
 - `pc.js` PC layer: keyboard, palette, browser mic, install
 - `pcfiles.js` opening files and folders from the computer, reading, searching, saving
 - `pctg.js` optional Telegram bridge (own bot token, off by default)
