@@ -54,3 +54,13 @@
 @media (min-width:1100px){
   #chat{max-width:900px;margin-inline:auto;width:100%}
 }
+
+/* PC: task and routine lists as a readable card instead of a wall of text */
+.pcCard{max-width:min(88%,720px)!important}
+.pcCard .pcCardH{font-size:14px;color:#9fb2cc;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #27334a}
+.pcCard .pcCardR{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid rgba(39,51,74,.55);font-size:14px;line-height:1.6}
+.pcCard .pcCardR:last-child{border-bottom:0}
+.pcCard .pcCardR .t{flex:1;color:#e2e8f0}
+.pcCard .pcCardR .m{flex:0 0 auto;color:#8fa3bd;font-size:12px;white-space:nowrap}
+.pcCard .pcCardE{color:#8fa3bd;font-size:13px;padding:6px 0}
+@media (min-width:760px){.msg{max-width:min(85%,720px)}}
