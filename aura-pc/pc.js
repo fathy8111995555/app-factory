@@ -71,6 +71,7 @@ function pcKeys(){
 document.addEventListener('keydown',function(e){
   var k=String(e.key||'').toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='k'){e.preventDefault();pcPal(true);return;}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&k==='f'){e.preventDefault();if(window.pcSearch){pcSearch(true);}return;}
   if((e.ctrlKey||e.metaKey)&&e.key===','){e.preventDefault();toggleSettings();return;}
   if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();if(e.shiftKey){pcOpenFolder();}else{pcOpenFile();}return;}
   if(e.altKey&&k==='m'){e.preventDefault();openMemory();return;}
@@ -125,6 +126,68 @@ window.pcLoadSkillsFile=function(){
   inp.click();
 };
 window.pcLoadSkills=window.pcLoadSkillsFile;
+
+
+/* ===== search the conversation (PC feature): Ctrl+Shift+F =====
+   Searches every message stored on this computer, newest first, and shows a snippet.
+   The pure filter is exposed as pcSearchFilter so it can be tested without IndexedDB. */
+function pcSearchFilter(all,q,limit){
+  var needle=String(q||'').trim().toLowerCase();
+  if(!needle){return [];}
+  var out=[];
+  for(var i=(all||[]).length-1;i>=0&&out.length<(limit||40);i--){
+    var m=all[i];if(!m||!m.text){continue;}
+    var t=String(m.text);
+    var at=t.toLowerCase().indexOf(needle);
+    if(at<0){continue;}
+    var from=Math.max(0,at-40),to=Math.min(t.length,at+needle.length+60);
+    out.push({role:m.role,ts:m.ts,snippet:(from>0?'…':'')+t.slice(from,to).replace(/\s+/g,' ')+(to<t.length?'…':''),text:t});
+  }
+  return out;
+}
+window.pcSearchFilter=pcSearchFilter;
+
+window.pcSearch=async function(show){
+  var box=$id('pcSearchBox');
+  if(box){
+    if(show===false){box.style.display='none';}
+    else{box.style.display='flex';var i0=$id('pcSearchIn');if(i0){i0.value='';i0.focus();}}
+    return;
+  }
+  box=document.createElement('div');box.id='pcSearchBox';
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,6,23,.72);display:flex;align-items:flex-start;justify-content:center;padding-top:10vh;z-index:70;direction:rtl';
+  box.innerHTML='<div style="width:min(720px,92vw);background:#111a2b;border:1px solid #24314a;border-radius:14px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">'+
+    '<input id="pcSearchIn" placeholder="دور في المحادثة..." style="width:100%;padding:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;font-size:15px;box-sizing:border-box">'+
+    '<div id="pcSearchList" style="margin-top:10px;max-height:52vh;overflow:auto;color:#cbd5e1;font-size:13.5px"></div></div>';
+  document.body.appendChild(box);
+  box.addEventListener('click',function(e){if(e.target===box){box.style.display='none';}});
+  var inp=$id('pcSearchIn'),list=$id('pcSearchList'),t0=0;
+  async function run(){
+    var q=inp.value;
+    if(!String(q).trim()){list.innerHTML='<div style="padding:6px;opacity:.7">اكتب كلمة وانا ادور في كل الرسايل المحفوظة على الجهاز</div>';return;}
+    var all=[];try{all=await DB.all();}catch(e){}
+    var hits=pcSearchFilter(all,q,40);
+    list.innerHTML='';
+    if(!hits.length){list.innerHTML='<div style="padding:6px;opacity:.7">مفيش نتائج.</div>';return;}
+    var head=document.createElement('div');head.style.cssText='opacity:.7;margin-bottom:6px';
+    head.textContent=hits.length+' نتيجة (الأحدث الأول)';
+    list.appendChild(head);
+    hits.forEach(function(h){
+      var row=document.createElement('div');
+      row.style.cssText='padding:8px 10px;border:1px solid #1f2a3d;border-radius:10px;margin-bottom:6px;cursor:pointer;background:#0f172a';
+      var who=document.createElement('div');who.style.cssText='font-size:11.5px;opacity:.7;margin-bottom:3px';
+      who.textContent=(h.role==='user'?'انا':(h.role==='model'?'أورا':'ملاحظة'))+(h.ts?' · '+new Date(h.ts).toLocaleString('ar-EG'):'');
+      var sn=document.createElement('div');sn.textContent=h.snippet;
+      row.appendChild(who);row.appendChild(sn);
+      row.onclick=function(){try{if(typeof copyTxt==='function'){copyTxt(h.text);}else{navigator.clipboard.writeText(h.text);}pcToast('اتنسخت الرسالة كاملة.');}catch(e){}};
+      list.appendChild(row);
+    });
+  }
+  inp.addEventListener('input',function(){clearTimeout(t0);t0=setTimeout(run,180);});
+  inp.addEventListener('keydown',function(e){if(e.key==='Escape'){box.style.display='none';}});
+  inp.focus();
+  return true;
+};
 
 window.pcPal=pcPal;window.pcPalFilter=pcPalFilter;window.pcRunFirst=pcRunFirst;window.pcKeys=pcKeys;window.pcInstall=pcInstall;window.pcMic=pcMic;
 if(!window.pcOpenFile){window.pcOpenFile=function(){pcToast('فتح الملفات هيتضاف في النسخة الجاية.');};}
