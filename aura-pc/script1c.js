@@ -274,7 +274,7 @@ async function send(){
   addMsg('me',shown);
   var thinking=addMsg('bot','بيفكر');thinking.classList.add('think');
   var tdots=0,t0=Date.now();var tint=setInterval(function(){tdots=(tdots+1)%4;thinking.textContent='بيفكر'+'.'.repeat(tdots)+(Date.now()-t0>8000?' ('+Math.round((Date.now()-t0)/1000)+' ث)':'');},500);
-  busy=true;
+  busy=true;window.__auraStopped=false;
   if(att){
     if(att.image){
       if(typeof window.pcImageConsent==='function'&&(localStorage.getItem('aiProvider')||'gemini')==='gemini'){
@@ -318,6 +318,7 @@ async function send(){
       }
       if(res.ok){reply=res.reply;break;}
       lastErr=res.err||'فشل';
+      if(window.__auraStopped){break;}
       if(pi<order.length-1){addStep('🔁 '+P.name+' مش متاح دلوقتي، بجرب '+provCfg(order[pi+1]).name);}
     }
     if(reply===null){throw new Error(humanErr(lastErr));}
@@ -327,7 +328,7 @@ async function send(){
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});try{agCompact();}catch(ce){}if(!liveOn){addActs(thinking,reply,true);refreshActs();}}
     try{maybeSummarize(currentProv);}catch(se){} /* scoped: only runs when currentProv is the provider he selected */
   }catch(e){
-    clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+e.message;
+    clearInterval(tint);thinking.classList.remove('think');thinking.textContent=window.__auraStopped?'اتوقف بطلبك.':'خطأ: '+e.message;
   }
   clearInterval(tint);thinking.classList.remove('think');
   busy=false;
