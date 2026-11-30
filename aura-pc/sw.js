@@ -1,6 +1,6 @@
 /* Aura service worker: keeps the app files available offline after the first visit. */
-var CACHE = 'aura-pc-v47-1';
-var FILES = ['./', './index.html', './style1.css', './style2.css', './md.js', './provfix.js', './script1a.js', './script1b.js', './script1c.js', './script2.js', './pcfiles.js', './pc.js', './pcbackup.js', './pctg.js', './manifest.json', './icon.svg'];
+var CACHE = 'aura-pc-v48-1';
+var FILES = ['./', './index.html', './style1.css', './style2.css', './md.js', './provfix.js', './script1a.js', './script1b.js', './script1c.js', './script2.js', './pcfiles.js', './pc.js', './pcbackup.js', './pctools.js', './pctg.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
