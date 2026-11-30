@@ -643,7 +643,7 @@ function novaX(name,a){
    The phone build keeps the full list; on the PC the model should never be told it can
    send an SMS, schedule a phone alarm or flash the torch. */
 (function(){
-  var KEEP=['calc','now','search_web','open_url','create_file','save_note','list_notes',
+  var KEEP=['calc','now','create_file','save_note','list_notes',
             'add_task','list_tasks','complete_task','add_expense','expenses_summary','add_income',
             'budget_set','budget_status','bill_add','bill_list','card_add','card_next','tasbeeh',
             'wird_log','hifz_log','muhasaba','project_new','project_task','project_status',
