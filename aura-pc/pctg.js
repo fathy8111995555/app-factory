@@ -88,10 +88,18 @@
         await sendMessage(chatId,'اكتب رسالتك وأنا هرد عليك من نفس محادثة أورا على الكمبيوتر.');
         return;
       }
+      if(text==='/new'&&String(msg.chat&&msg.chat.type)!=='private'){return;} /* owner's private chat only */
       if(text==='/new'){
         /* fresh context only: clears the on-screen chat and the working history, never the stored memory */
         if(window.busy){await sendMessage(chatId,'مشغولة بطلب تاني دلوقتي، ابعت /new بعد شوية.');return;}
-        try{if(typeof HIST!=='undefined'){HIST.length=0;}var c=document.getElementById('chat');if(c){c.innerHTML='';}}catch(e){}
+        try{
+          if(typeof HIST!=='undefined'){HIST.length=0;}
+          var c=document.getElementById('chat');if(c){c.innerHTML='';}
+          /* persistent fresh-start marker + reset rolling summary; stored messages and notes stay */
+          await DB.setMeta('freshAt',Date.now());
+          summary='';await DB.setMeta('summary','');
+          sumCount=await DB.count();await DB.setMeta('sumCount',sumCount);
+        }catch(e){}
         await sendMessage(chatId,'بدأنا محادثة جديدة. الذاكرة المحفوظة لسه زي ما هي.');
         return;
       }
