@@ -43,7 +43,14 @@ var CMDS=[
   ['فتح مجلد','Ctrl+Shift+O',function(){pcOpenFolder();}],
   ['تثبيت التطبيق','',function(){pcInstall();}],
   ['الاختصارات','?',function(){pcKeys();}],
-  ['وضع الصوت','',function(){toggleVoice();}]
+  ['وضع الصوت','',function(){toggleVoice();}],
+  ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
+  ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
+  ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
+  ['الأذكار','',function(){toggleAdhkar();}],
+  ['مواقيت الصلاة','',function(){togglePray();}],
+  ['وضع الدراسة','',function(){toggleStudy();}],
+  ['وضع الليل','',function(){toggleBat();}]
 ];
 function pcPal(show){
   var p=$id('pcPal');if(!p){return;}
@@ -115,7 +122,7 @@ window.pcLoadSkillsFile=function(){
         if(!box){pcToast('مفيش خانة مهارات.');inp.value='';return;}
         var sep=box.value.trim()?'\n':'';
         box.value=box.value+sep+txt;
-        try{if(typeof saveSettings==='function'){saveSettings();}}catch(e){}
+        try{localStorage.setItem('aiSkills',String(box.value||'').trim());}catch(e){}
         pcToast('اتضافت مهارات من '+f.name+' ('+txt.length+' حرف).');
         inp.value='';
       };
