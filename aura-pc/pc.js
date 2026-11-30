@@ -226,7 +226,7 @@ document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key===','){e.preventDefault();toggleSettings();return;}
   if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();if(e.shiftKey){pcOpenFolder();}else{pcOpenFile();}return;}
   if(e.altKey&&k==='m'){e.preventDefault();openMemory();return;}
-  if(e.key==='Escape'){var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}if(window.busy){pcStop();return;}try{closeDrawer();}catch(x){return;}}
+  if(e.key==='Escape'){var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}var mp=$id('memPage');if(mp&&mp.classList.contains('open')){closeMemory();return;}if(window.busy){pcStop();return;}try{closeDrawer();}catch(x){return;}}
   if(e.key==='?'&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){pcKeys();}
 },true);
 var deferred=null;
@@ -249,8 +249,18 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.log('[aura] sw',e&&e.message);});});
 }
 
+function pcAttachUI(){
+  var chip=$id('attachChip'),row=$id('inputRow');if(!chip||!row||$id('pcAttachWrap')){return;}
+  var wrap=document.createElement('div');wrap.id='pcAttachWrap';chip.parentNode.insertBefore(wrap,chip);wrap.appendChild(chip);
+  var remove=document.createElement('button');remove.type='button';remove.id='pcAttachRemove';remove.textContent='×';remove.title='إزالة الملف المرفق';remove.setAttribute('aria-label','إزالة الملف المرفق');
+  remove.onclick=function(){clearAttach();};wrap.appendChild(remove);
+  function sync(){wrap.style.display=chip.style.display==='none'||!chip.textContent?'none':'flex';
+    var r=row.getBoundingClientRect();wrap.style.bottom=Math.max(16,window.innerHeight-r.top+8)+'px';}
+  new MutationObserver(sync).observe(chip,{attributes:true,childList:true,subtree:true,characterData:true});
+  if(window.ResizeObserver){new ResizeObserver(sync).observe(row);}window.addEventListener('resize',sync);sync();
+}
 function pcBoot(){
-  pcSetInput();pcWireInput();pcRebind();pcStopBtn();
+  pcSetInput();pcWireInput();pcRebind();pcStopBtn();pcAttachUI();
   if(!$id('pcTip')){var t=document.createElement('div');t.id='pcTip';t.textContent='نسخة الكمبيوتر: Ctrl+K للأوامر، Enter يرسل، Shift+Enter سطر جديد';document.body.appendChild(t);setTimeout(function(){try{var e=$id('pcTip');if(e){e.style.opacity='0';setTimeout(function(){if(e&&e.parentNode){e.parentNode.removeChild(e);}},900);}}catch(x){}},7000);}
 }
 
