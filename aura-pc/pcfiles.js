@@ -11,12 +11,20 @@ window.PC_FILES=PC_FILES;
 var PC_FILE_CONSENT={};
 var PC_IMAGE_CONSENT={};
 function pcActiveProvider(){try{return localStorage.getItem('aiProvider')||'gemini';}catch(e){return 'gemini';}}
-function pcIsLocalProvider(){var p=pcActiveProvider();return p==='ollama'||p==='custom';}
+function pcIsLocalProvider(){
+  var p=pcActiveProvider();if(p!=='ollama'&&p!=='custom'){return false;}
+  try{var u=new URL(localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||(p==='ollama'?'http://localhost:11434':''));
+    return (u.protocol==='http:'||u.protocol==='https:')&&['localhost','127.0.0.1','[::1]'].indexOf(u.hostname.toLowerCase())>=0;
+  }catch(e){return false;}
+}
+function pcConsentKey(){var p=pcActiveProvider();return p==='custom'||p==='ollama'?p+'|'+(localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||''):p;}
+function pcServerLabel(){try{var p=pcActiveProvider();return new URL(localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||'http://localhost:11434').origin;}catch(e){return 'عنوان غير صالح';}}
 
 function pcProviderName(){
   try{
     var sel=localStorage.getItem('aiProvider')||'gemini';
-    if(sel==='ollama'){return 'Ollama على جهازك';}
+    if(sel==='ollama'){return 'Ollama ('+pcServerLabel()+')';}
+    if(sel==='custom'){return 'السيرفر الخاص ('+pcServerLabel()+')';}
     if(sel==='gemini'){return 'Gemini';}
     if(typeof provCfg==='function'){var P=provCfg(sel);if(P&&P.name){return P.name;}}
   }catch(e){}
@@ -25,16 +33,16 @@ function pcProviderName(){
 function pcNoticeText(){
   var sel='';
   try{sel=localStorage.getItem('aiProvider')||'gemini';}catch(e){}
-  if(sel==='ollama'){return 'أورا هتقرا الملفات بموديل شغال على جهازك نفسه (Ollama)، فمحتوى ملفاتك مش بيخرج من الكمبيوتر ولا بيتبعت لأي شركة.';}
+  if(pcIsLocalProvider()){return 'أورا هتقرا الملفات بموديل شغال على جهازك نفسه، فمحتوى ملفاتك مش بيخرج من الكمبيوتر ولا بيتبعت لأي شركة.';}
   return 'عشان أورا تقرا الملفات وتجاوبك، محتوى الملفات اللي تختارها هيتبعت لـ '+pcProviderName()+' اللي انت مختاره في الإعدادات، مع سؤالك. الملفات نفسها مش بتتخزن ولا بتترفع، بس النص بيروح للمزود.';
 }
 async function pcConsent(){
   if(pcIsLocalProvider()){return true;} /* local model: nothing leaves the PC, so nothing to ask */
-  var p=pcActiveProvider();
+  var p=pcConsentKey();
   if(PC_FILE_CONSENT[p]===true){return true;}
   var ok=await confirmCard('محتوى الملفات هيتبعت لـ '+pcProviderName(),pcNoticeText()+' موافق؟','موافق، كمّل');
-  if(ok){PC_FILE_CONSENT[p]=true;}
-  return ok;
+  if(ok&&p===pcConsentKey()){PC_FILE_CONSENT[p]=true;return true;}
+  return false;
 }
 async function pcImageConsent(){
   if(pcIsLocalProvider()){return false;} /* local mode never uploads an image */
