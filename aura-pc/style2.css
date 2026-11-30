@@ -73,6 +73,6 @@ html.auraLight img,html.auraLight video,html.auraLight canvas{filter:invert(1) h
 #pcPal .box{max-height:76vh;display:flex;flex-direction:column}
 #pcPal input{flex-shrink:0}
 #pcPalList{overflow-y:auto;min-height:0}
-#pcAttachWrap{display:none;position:fixed;left:50%;transform:translateX(-50%);width:min(920px,94vw);box-sizing:border-box;z-index:34;align-items:center;gap:10px;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);direction:rtl}
+#pcAttachWrap{display:none;position:fixed;left:50%;transform:translateX(-50%);width:min(920px,94vw);box-sizing:border-box;z-index:36;align-items:center;gap:10px;padding:8px 12px;background:#1e293b;border:1px solid #334155;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.3);direction:rtl}
 #pcAttachWrap #attachChip{flex:1;min-width:0;padding:0!important;overflow-wrap:anywhere;max-height:72px;overflow-y:auto;line-height:1.5}
 #pcAttachRemove{flex-shrink:0;width:36px;height:36px;border-radius:9px;border:1px solid #64748b;background:#334155;color:#fff;cursor:pointer;font-size:24px;line-height:1}
