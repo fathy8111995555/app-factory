@@ -6,7 +6,7 @@
    permission gates apply to any sensitive tool. */
 (function(){
   'use strict';
-  var K_TOKEN='tgToken',K_CHAT='tgChatId',K_ON='tgBridgeOn',K_OFF='tgOffset',K_LAST='tgLastErr',K_PEND='tgPending';
+  var K_TOKEN='tgToken',K_CHAT='tgChatId',K_ON='tgBridgeOn',K_OFF='tgOffset',K_LAST='tgLastErr',K_PEND='tgPending',K_PENDINFO='tgPendingInfo';
   var POLL_MS=4000, MAX_LEN=4000;
   var timer=null, inFlight=false, lastBotEl=null, hooked=false;
 
@@ -63,9 +63,17 @@
       if(!senderId){return;}
       var lock=locked();
       if(!lock){
-        /* never lock by itself: ask on the PC first */
-        try{localStorage.setItem(K_PEND,senderId);}catch(e){}
-        setStat('رقم '+senderId+' عايز يتكلم. اضغط موافقة على الرقم في الإعدادات لو ده انت.');
+        /* never lock by itself: ask on the PC first. The first stranger wins, later ones do not overwrite. */
+        var pend='';
+        try{pend=(localStorage.getItem(K_PEND)||'').trim();}catch(e){}
+        if(!pend){
+          var who=(msg.from&&(msg.from.username||msg.from.first_name))||'';
+          try{
+            localStorage.setItem(K_PEND,senderId);
+            localStorage.setItem(K_PENDINFO,(who?who+' ':'')+'('+senderId+') '+String(msg.text||'').slice(0,60));
+          }catch(e){}
+          setStat('رقم '+senderId+(who?' ('+who+')':'')+' بيطلب. اضغط موافقة على الرقم لو ده انت.');
+        }
         await sendMessage(chatId,'محتاج موافقة من الكمبيوتر الأول. افتح إعدادات أورا على الكمبيوتر واضغط موافقة على الرقم.');
         return;
       }
@@ -133,7 +141,7 @@
     if(!token()){setStat('الصق توكن البوت الأول.');return false;}
     var c0=document.getElementById('tgChatId');
     if(c0&&String(c0.value||'').trim()){localStorage.setItem(K_CHAT,String(c0.value).trim());}
-    if(!locked()){setStat('محتاج رقم صاحب البوت في الخانة فوق، أو اضغط موافقة على الرقم بعد أول رسالة. البوت مش هيقبل حد من غير موافقة.');return false;}
+    if(!locked()){setStat('شغال بس مستني موافقة: أول رسالة هتوصل، رقمها هيظهر هنا، واضغط موافقة على الرقم.');}
     localStorage.setItem(K_ON,'1');
     var c=document.getElementById('tgChatId');
     if(c&&String(c.value||'').trim()){localStorage.setItem(K_CHAT,String(c.value).trim());}
@@ -149,7 +157,7 @@
     var pend='';
     try{pend=(localStorage.getItem(K_PEND)||'').trim();}catch(e){}
     if(!pend){setStat('مفيش رقم مستني موافقة. خلي حد يبعت للبوت الأول.');return false;}
-    try{localStorage.setItem(K_CHAT,pend);localStorage.removeItem(K_PEND);}catch(e){}
+    try{localStorage.setItem(K_CHAT,pend);localStorage.removeItem(K_PEND);localStorage.removeItem(K_PENDINFO);}catch(e){}
     var c=document.getElementById('tgChatId');if(c){c.value=pend;}
     setStat('اتوافق على الرقم '+pend+'. الرسايل من غيره بتترفض.');
     return false;
