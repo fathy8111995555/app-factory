@@ -178,6 +178,29 @@
     return false;
   };
 
+
+/* ===== channel registry =====
+   Every messaging channel plugs in with the same shape: {id, ownerOnly, start, stop, onMessage, send}.
+   The Telegram bridge is the first one. Nothing else here knows about Telegram.
+   ownerOnly must stay true: a channel that can drive Aura must never answer a stranger. */
+window.AuraChannels=(function(){
+  var list={};
+  function add(ch){
+    if(!ch||!ch.id||typeof ch.start!=='function'||typeof ch.send!=='function'){return null;}
+    if(ch.ownerOnly!==true){return null;}
+    list[ch.id]=ch;return ch;
+  }
+  function get(id){return list[id]||null;}
+  function ids(){return Object.keys(list);}
+  function startAll(){ids().forEach(function(k){try{list[k].start();}catch(e){}});}
+  function stopAll(){ids().forEach(function(k){try{list[k].stop();}catch(e){}});}
+  return {add:add,get:get,ids:ids,startAll:startAll,stopAll:stopAll};
+})();
+
+  if(window.AuraChannels){
+    window.AuraChannels.add({id:'telegram',ownerOnly:true,start:start,stop:stop,onMessage:handle,send:sendMessage,enabled:enabled});
+  }
+
   window.AuraTg={enabled:enabled,pollOnce:pollOnce,handle:handle,start:start,stop:stop,askAura:askAura,sendMessage:sendMessage,setOffset:setOffset};
 
   function boot(){
