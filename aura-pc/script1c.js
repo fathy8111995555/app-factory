@@ -277,6 +277,10 @@ async function send(){
   busy=true;
   if(att){
     if(att.image){
+      if(typeof window.pcImageConsent==='function'){
+        var ic=await window.pcImageConsent();
+        if(!ic){clearInterval(tint);thinking.classList.remove('think');thinking.textContent='مبعتتش الصورة. '+((typeof window.pcIsLocalProvider==='function'&&window.pcIsLocalProvider())?'وضع الموديل المحلي شغال، والصورة مش بتتبعت لأي مكان.':'لو عايزني أقراها، وافق على إرسالها للمزود.');busy=false;return;}
+      }
       var dr=await describeImage(att.image,text);
       if(!dr.ok){clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+dr.err;busy=false;return;}
       text=text+'\n\n[وصف الصورة المرفقة "'+att.name+'" من Gemini: '+dr.text+']';
@@ -321,7 +325,6 @@ async function send(){
     if(liveOn){setCaption(reply||'');}
     if(reply&&!spokeThisReply&&(voiceOn||liveOn)&&window.Android){speakReply(reply);}
     if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});try{agCompact();}catch(ce){}if(!liveOn){addActs(thinking,reply,true);refreshActs();}}
-    maybeSummarize();
   }catch(e){
     clearInterval(tint);thinking.classList.remove('think');thinking.textContent='خطأ: '+e.message;
   }
