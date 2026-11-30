@@ -102,6 +102,45 @@
     return el;
   }
 
+
+  /* ---- hooks: render bot bubbles and finished answers without touching script1.js ---- */
+  var lastBot=null, installed=false;
+  function mark(el){ try{ if(el&&el.setAttribute){el.setAttribute('data-md','1');} }catch(e){} }
+  function renderEl(el){
+    if(!el||!el.isConnected){return;}
+    var t=el.textContent||'';
+    if(el.getAttribute('data-md')==='1'){return;}
+    if(!looksMd(t)){return;}
+    mdInto(el,t); mark(el);
+  }
+  function install(){
+    if(installed){return;}
+    installed=true;
+    if(typeof window.addMsg==='function'&&!window.addMsg.__md){
+      var orig=window.addMsg;
+      var wrapped=function(cls,text){
+        var el=orig.apply(this,arguments);
+        if(cls==='bot'){lastBot=el;try{renderEl(el);}catch(e){}}
+        return el;
+      };
+      wrapped.__md=1;
+      window.addMsg=wrapped;
+    }
+    /* history and welcome bubbles that were drawn before this ran */
+    try{
+      var all=document.querySelectorAll('#chat .msg.bot');
+      for(var i=0;i<all.length;i++){renderEl(all[i]);}
+    }catch(e){}
+    setInterval(function(){
+      var b=false;
+      try{b=!!window.busy;}catch(e){}
+      /* an answer is written into a bubble that already existed; render it once the turn ends */
+      if(!b&&lastBot){try{renderEl(lastBot);}catch(e){}}
+    },350);
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',install);}else{install();}
+  window.mdInstall=install;
+
   window.mdHTML=html;
   window.mdInto=mdInto;
   window.mdLooks=looksMd;
