@@ -88,6 +88,13 @@
         await sendMessage(chatId,'اكتب رسالتك وأنا هرد عليك من نفس محادثة أورا على الكمبيوتر.');
         return;
       }
+      if(text==='/new'){
+        /* fresh context only: clears the on-screen chat and the working history, never the stored memory */
+        if(window.busy){await sendMessage(chatId,'مشغولة بطلب تاني دلوقتي، ابعت /new بعد شوية.');return;}
+        try{if(typeof HIST!=='undefined'){HIST.length=0;}var c=document.getElementById('chat');if(c){c.innerHTML='';}}catch(e){}
+        await sendMessage(chatId,'بدأنا محادثة جديدة. الذاكرة المحفوظة لسه زي ما هي.');
+        return;
+      }
       if(window.busy){await sendMessage(chatId,'مشغولة بطلب تاني دلوقتي، ابعت تاني بعد شوية.');return;}
       var reply=await askAura(text);
       await sendMessage(chatId,reply);
