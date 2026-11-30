@@ -32,7 +32,7 @@ async function pcMic(){
   }
   rec=new SR();rec.lang='ar-EG';rec.interimResults=true;rec.continuous=false;
   var base=($id('input')&&$id('input').value)||'';
-  rec.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++){var part=ev.results[i][0].transcript;if(t&&!/\s$/.test(t)&&!/^\s/.test(part)){t+=' ';}t+=part;}var el=$id('input');if(el){el.value=(base?base+' ':'')+t;el.dispatchEvent(new Event('input'));}};
+  rec.onresult=function(ev){var parts=[];for(var i=0;i<ev.results.length;i++){var part=String(ev.results[i][0].transcript||'').trim();if(part){parts.push(part);}}var t=parts.join(' ');var el=$id('input');if(el){el.value=(base?base+' ':'')+t;el.dispatchEvent(new Event('input'));}};
   rec.onerror=function(e){pcToast('مشكلة في المايك: '+(e.error||'unknown'));};
   rec.onend=function(){rec=null;if(b){b.classList.remove('on');}};
   try{rec.start();if(b){b.classList.add('on');}pcToast('اتكلم...');}catch(e){pcToast('المايك مش متاح: '+e.message);}
