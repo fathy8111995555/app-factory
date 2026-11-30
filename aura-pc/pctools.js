@@ -20,7 +20,7 @@ window.runTool=async function(name,a){a=a||{};
  if(name==='create_file'){return pcTool('pc_file_write',a);}
  if(name==='calc'){try{return String(arithmetic(a.expression));}catch(e){return 'التعبير الحسابي مش صالح أو النتيجة مش رقم محدود.';}}
  if(name==='now'){return new Date().toLocaleString('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' (Africa/Cairo)';}
- if(name==='save_note'){try{var notes=lsGet('aiNotes');if(!Array.isArray(notes)){throw Error('notes');}notes.push({text:String(a.text||''),ts:Date.now()});lsSet('aiNotes',notes.slice(-200));return 'اتحفظت الملاحظة.';}catch(e){return 'الملاحظة متحفظتش. في مشكلة في تخزين المتصفح.';}}
+ if(name==='save_note'){try{var raw=localStorage.getItem('aiNotes');var notes=raw===null?[]:JSON.parse(raw);if(!Array.isArray(notes)){throw Error('notes');}notes.push({text:String(a.text||''),ts:Date.now()});lsSet('aiNotes',notes.slice(-200));return 'اتحفظت الملاحظة.';}catch(e){return 'الملاحظة متحفظتش. في مشكلة في تخزين المتصفح.';}}
  if(name==='list_notes'){var n=lsGet('aiNotes');if(!Array.isArray(n)){return 'الملاحظات المحفوظة مش بصيغة سليمة.';}return n.length?n.slice(-20).map(function(x,i){return (i+1)+'. '+x.text;}).join('\n'):'مفيش ملاحظات محفوظة.';}
  if(name==='toast'){pcToast(a.text||'');return 'ظهر التنبيه.';}
  if(name==='copy_text'){try{await navigator.clipboard.writeText(String(a.text||''));return 'اتنسخ النص.';}catch(e){return 'المتصفح مسمحش بالنسخ. انسخ النص بنفسك.';}}
