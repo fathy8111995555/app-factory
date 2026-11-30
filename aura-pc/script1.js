@@ -1710,28 +1710,34 @@ function agFooter(rep){if(!AGRUN.used){return rep;}return (rep||'')+'\n\n(خطو
 /* ===== long conversation memory: fold old turns into a rolling summary ===== */
 var agCompacting=false;
 async function agAsk(promptText){
-  var gk=localStorage.getItem('geminiKey')||'';
-  if(gk){
+  /* Only the provider Fathy chose. No fallback to another provider: if it fails we skip compaction. */
+  var sel=localStorage.getItem('aiProvider')||'gemini';
+  if(sel==='gemini'){
+    var gk=localStorage.getItem('geminiKey')||'';
+    if(gk.length<9){return '';}
     try{
       var mdl=(GMODELS&&(GMODELS[gmIdx]||GMODELS[0]))||'gemini-2.0-flash';
       var r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+mdl+':generateContent',{
         method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gk},
         body:JSON.stringify({contents:[{role:'user',parts:[{text:promptText}]}],generationConfig:{maxOutputTokens:500}})
       },20000);
-      if(r.ok){var j=await r.json();var ps=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];var t=ps.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');if(t){return t;}}
-    }catch(e){}
+      if(!r.ok){return '';}
+      var j=await r.json();var ps=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+      return ps.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n')||'';
+    }catch(e){return '';}
   }
-  var provs=[['groq','groqKey'],['openrouter','orKey'],['pollinations',null]];
-  for(var i=0;i<provs.length;i++){
-    var P=provCfg(provs[i][0]);var kf=provs[i][1];var k=kf?(localStorage.getItem(kf)||''):'';
-    if(!P||(kf&&!k)){continue;}
-    try{
-      var hdrs={'Content-Type':'application/json'};if(k){hdrs['Authorization']='Bearer '+k;}
-      var r2=await fetchT(P.url,{method:'POST',headers:hdrs,body:JSON.stringify({model:P.model,messages:[{role:'user',content:promptText}],max_tokens:500})},20000);
-      if(r2.ok){var j2=await r2.json();var m=j2.choices&&j2.choices[0]&&j2.choices[0].message;if(m&&m.content){return m.content;}}
-    }catch(e2){}
-  }
-  return '';
+  var P=provCfg(sel);
+  if(!P||!P.url){return '';}
+  var k=P.keyField?(localStorage.getItem(P.keyField)||''):'';
+  if(P.needsKey&&k.length<9){return '';}
+  try{
+    var hdrs={'Content-Type':'application/json'};if(k){hdrs['Authorization']='Bearer '+k;}
+    if(sel==='openrouter'){hdrs['HTTP-Referer']='https://github.com/fathyoman/app-factory';hdrs['X-Title']='Aura';}
+    var r2=await fetchT(P.url,{method:'POST',headers:hdrs,body:JSON.stringify({model:P.model,messages:[{role:'user',content:promptText}],max_tokens:500})},20000);
+    if(!r2.ok){return '';}
+    var j2=await r2.json();var m=j2.choices&&j2.choices[0]&&j2.choices[0].message;
+    return (m&&m.content)||'';
+  }catch(e2){return '';}
 }
 async function agCompact(){
   if(agCompacting||memIsPaused()){return;}
