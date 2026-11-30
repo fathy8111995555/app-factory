@@ -70,7 +70,7 @@ window.pcImportChat=async function(f){
     var yes=await confirmCard('استرجاع نسخة المحادثة','ده هيستبدل كل الرسايل والملخص الحاليين بـ '+data.messages.length+' رسالة من الملف. احفظ نسخة من الحالي الأول لو محتاجها. مفيش إرسال لأي مزود.','استبدل المحادثة');
     if(!yes){pcToast('اتلغى. الرسايل زي ما هي.');return false;}
     if(window.busy){pcToast('في طلب بدأ. وقّفه وحاول تاني.');return false;}
-    await replaceChat(data);
+    cancelSummary();await replaceChat(data);
     summary=data.summary;sumCount=data.sumCount;
     await loadRecent();pcToast('اترجعت '+data.messages.length+' رسالة.');return true;
   }catch(e){pcToast('الاسترجاع فشل أو الملف مش نسخة محادثة صالحة. لو الحفظ فشل، البيانات القديمة بتفضل زي ما هي.');return false;}
