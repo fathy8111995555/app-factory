@@ -637,6 +637,24 @@ function novaX(name,a){
   }
   return undefined;
 }
+/* ===== PC build: only offer the tools that actually work on a computer =====
+   The phone build keeps the full list; on the PC the model should never be told it can
+   send an SMS, schedule a phone alarm or flash the torch. */
+(function(){
+  var KEEP=['calc','now','search_web','open_url','create_file','save_note','list_notes',
+            'add_task','list_tasks','complete_task','add_expense','expenses_summary','add_income',
+            'budget_set','budget_status','bill_add','bill_list','card_add','card_next','tasbeeh',
+            'wird_log','hifz_log','muhasaba','project_new','project_task','project_status',
+            'project_log','time_log','speak','toast','copy_text','open_link'];
+  try{
+    if(typeof TOOLS!=='undefined'&&TOOLS&&TOOLS[0]&&TOOLS[0].function_declarations){
+      TOOLS[0].function_declarations=TOOLS[0].function_declarations.filter(function(d){
+        return KEEP.indexOf(d&&d.name)>=0;
+      });
+    }
+  }catch(e){}
+})();
+
 /* ===== Aura: sensitive skills (off by default, per-call confirm) ===== */
 var AURA_CAPS={aura_notifications:'notif',aura_sms:'sms',aura_contacts:'contacts',aura_screen_read:'acc',aura_click:'acc',aura_type:'acc',aura_nav:'acc'};
 var AURA_LBL={notif:'قراءة الإشعارات',sms:'قراءة الرسائل SMS',contacts:'قراءة جهات الاتصال',acc:'التحكم في الشاشة (قراءة، ضغط، كتابة)'};
