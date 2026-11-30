@@ -347,7 +347,12 @@ async function send(){
     }
     await loadRecent();
     ready=true;
-    if(!HIST.length){addMsg('bot','أهلا! أنا أورا. دلوقتي بفتكر كل كلمة بينا على جهازك. من الإعدادات الصق مفتاح Gemini المجاني وابدأ كلمنا.');}
+    if(!HIST.length){(function(){var sel=localStorage.getItem('aiProvider')||'gemini';
+      var tail=(sel==='ollama')?'انت مختار Ollama على جهازك، فكلامنا مش بيخرج من الكمبيوتر. اتأكد إن Ollama شغال وابدأ كلمنا.'
+        :(sel==='custom')?'انت مختار سيرفرك الخاص. اتأكد من العنوان في الإعدادات وابدأ كلمنا.'
+        :(sel==='gemini')?'من الإعدادات الصق مفتاح Gemini المجاني وابدأ كلمنا.'
+        :'من الإعدادات الصق مفتاح المزود اللي اخترته وابدأ كلمنا.';
+      addMsg('bot','أهلا! أنا أورا. دلوقتي بفتكر كل كلمة بينا على جهازك. '+tail);})();}
   }catch(e){
     addMsg('bot','في مشكلة في الذاكرة المحلية: '+e.message);
   }
