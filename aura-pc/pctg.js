@@ -58,14 +58,17 @@
       if(!msg||typeof msg.text!=='string'){return;}
       var chatId=String(msg.chat&&msg.chat.id);
       if(!chatId||chatId==='undefined'){return;}
+      /* lock on the sender's own user id: in a group the chat id is shared, the sender is not */
+      var senderId=String((msg.from&&msg.from.id)||'');
+      if(!senderId){return;}
       var lock=locked();
       if(!lock){
-        try{localStorage.setItem(K_CHAT,chatId);}catch(e){}
-        setStat('اتقفل على الشات '+chatId+' - الرسايل من غيره بتترفض.');
-        await sendMessage(chatId,'أورا اتقفلت على الشات ده. أي حد تاني يبعت مش هيتقرأ.');
+        try{localStorage.setItem(K_CHAT,senderId);}catch(e){}
+        setStat('اتقفل على صاحب الرسالة '+senderId+' - أي حد تاني يبعت مش هيتقرأ.');
+        await sendMessage(chatId,'أورا اتقفلت عليك انت بس. أي حد تاني يبعت مش هيتقرأ.');
         return;
       }
-      if(chatId!==lock){return;}
+      if(senderId!==lock){return;}
       var text=String(msg.text).trim();
       if(!text){return;}
       if(text==='/start'||text==='/help'){
