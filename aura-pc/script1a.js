@@ -968,8 +968,14 @@ async function findMemories(q){
 }
 
 /* ===== rolling summary ===== */
-async function maybeSummarize(){
+async function maybeSummarize(pv){
+  /* Privacy: the rolling summary is only ever built by the provider Fathy picked himself.
+     No silent Gemini key, no fallback to another provider, and nothing at all while memory is paused. */
   try{
+    if(memIsPaused()){return;}
+    var sel=localStorage.getItem('aiProvider')||'gemini';
+    if(pv&&pv!==sel){return;}
+    var prov=pv||sel;
     var total=await DB.count();
     if(total-sumCount<30){return;}
     var all=await DB.all();
@@ -977,8 +983,9 @@ async function maybeSummarize(){
     var txt=chunk.map(function(m){return (m.role==='user'?'فتحي':'Nova')+': '+m.text;}).join('\n');
     var prompt='دى محادثات قديمة بين فتحي ومساعده. الملخص الحالي: '+(summary||'لسه مفيش')+'\n\nالرسائل الجديدة:\n'+txt+'\n\nحدّث الملخص بالعربي في أقل من 150 كلمة، وركّز على: أسماء، تفضيلات، قرارات، مواعيد، ومواضيع مهمة. رد بالملخص الجديد بس.';
     var t='';
-    var gk=localStorage.getItem('geminiKey');
-    if(gk){
+    if(prov==='gemini'){
+      var gk=localStorage.getItem('geminiKey')||'';
+      if(!gk){return;}
       var r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GMODELS[gmIdx]+':generateContent?key='+encodeURIComponent(gk),{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:400}})
@@ -987,9 +994,8 @@ async function maybeSummarize(){
       var j=await r.json();
       t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(function(p){return p.text||'';}).join('');
     }else{
-      var p=PROVIDER_ORDER.filter(function(x){return x!=='gemini'&&usable(x);})[0];
-      if(!p){return;}
-      var P=provCfg(p);
+      var P=provCfg(prov);
+      if(!P||!P.url){return;}
       var headers={'Content-Type':'application/json'};
       var k=P.keyField?localStorage.getItem(P.keyField):null;
       if(k){headers['Authorization']='Bearer '+k;}
