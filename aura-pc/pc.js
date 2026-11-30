@@ -49,6 +49,7 @@ var CMDS=[
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
   ['فحص الإعدادات','',function(){pcHealth();}],
+  ['تبديل الثيم (فاتح/غامق)','',function(){pcTheme();}],
   ['إيقاف الطلب الشغال','Esc',function(){pcStop();}],
   ['تصدير المحادثة (ملف)','',function(){pcExportChat();}],
   ['المهام','',function(){pcTasks();}],
@@ -167,6 +168,13 @@ async function pcWipeAll(){
   try{await clearChat();}catch(e){pcToast('المسح فشل: '+(e&&e.message||e));}
 }
 window.pcNewChat=pcNewChat;window.pcWipeAll=pcWipeAll;
+function pcApplyTheme(){try{document.documentElement.classList.toggle('auraLight',localStorage.getItem('aiTheme')==='light');}catch(e){}}
+function pcTheme(){
+  var light=localStorage.getItem('aiTheme')==='light';
+  localStorage.setItem('aiTheme',light?'dark':'light');pcApplyTheme();
+  pcToast(light?'الثيم الغامق.':'الثيم الفاتح (تجريبي).');
+}
+window.pcTheme=pcTheme;pcApplyTheme();
 function pcCard(title,rows){
   var chat=$id('chat');if(!chat){return;}
   var d=document.createElement('div');d.className='msg bot pcCard';
