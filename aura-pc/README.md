@@ -17,6 +17,12 @@ Install needs a web address, not a local file. From this folder run `python -m h
 - PC layout: desktop width layout, textarea input (Enter sends, Shift+Enter newline), fixed input row.
 - Command palette, shortcuts overlay, browser mic, PWA install hooks.
 
+## Agent behaviour (v38 and v39)
+- Step budget: at most 8 tool steps per reply, each tool has a 25 second timeout, and repeating the same call with the same inputs is refused with the earlier result.
+- Tool errors go back to the model as guidance instead of failing the reply.
+- Final answer step: if the step budget runs out, one last call with no tools asks the model to summarize what worked and what failed.
+- Memory: when more than 30 new messages pile up, Aura folds the oldest ones into a short rolling summary that is kept with the conversation, so long chats do not lose the thread.
+
 ## Files on your computer
 - "فتح ملف" or "فتح مجلد" (Ctrl+O, Ctrl+Shift+O) loads text files from the computer, or drag files onto the page.
 - Aura can then read them, search inside them, and save a new text file (it asks before saving).
