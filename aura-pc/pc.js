@@ -17,15 +17,22 @@ function pcWireInput(){
   inp.addEventListener('input',function(){inp.style.height='auto';inp.style.height=Math.min(180,Math.max(46,inp.scrollHeight))+'px';});
   inp.focus();
 }
-var rec=null;
-function pcMic(){
+var rec=null,pcMicConsent=false,pcMicAsking=false;
+async function pcMic(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   var b=$id('micBtn');
   if(!SR){pcToast('المتصفح ده مش بيدعم الكلام لنص. جرّب Chrome أو Edge.');return;}
   if(rec){try{rec.stop();}catch(e){}rec=null;if(b){b.classList.remove('on');}return;}
+  if(pcMicAsking){return;}
+  if(!pcMicConsent){
+    pcMicAsking=true;
+    try{pcMicConsent=await confirmCard('قبل استخدام المايك','تحويل الصوت لنص هنا بيستخدم خدمة المتصفح، وممكن يبعت صوتك لمزود المتصفح حتى لو مختار Ollama. الإذن ده للجلسة دي بس. لو عايز تفضل محلي، الغي واكتب رسالتك.','موافق، شغّل المايك');}
+    finally{pcMicAsking=false;}
+    if(!pcMicConsent){pcToast('المايك مشتغلش. تقدر تكتب رسالتك.');return;}
+  }
   rec=new SR();rec.lang='ar-EG';rec.interimResults=true;rec.continuous=false;
   var base=($id('input')&&$id('input').value)||'';
-  rec.onresult=function(ev){var t='';for(var i=ev.resultIndex;i<ev.results.length;i++){t+=ev.results[i][0].transcript;}var el=$id('input');if(el){el.value=(base?base+' ':'')+t;el.dispatchEvent(new Event('input'));}};
+  rec.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++){t+=ev.results[i][0].transcript;}var el=$id('input');if(el){el.value=(base?base+' ':'')+t;el.dispatchEvent(new Event('input'));}};
   rec.onerror=function(e){pcToast('مشكلة في المايك: '+(e.error||'unknown'));};
   rec.onend=function(){rec=null;if(b){b.classList.remove('on');}};
   try{rec.start();if(b){b.classList.add('on');}pcToast('اتكلم...');}catch(e){pcToast('المايك مش متاح: '+e.message);}
