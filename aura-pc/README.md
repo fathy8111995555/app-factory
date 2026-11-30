@@ -23,10 +23,25 @@ Install needs a web address, not a local file. From this folder run `python -m h
 - Final answer step: if the step budget runs out, one last call with no tools asks the model to summarize what worked and what failed.
 - Memory: when more than 30 new messages pile up, Aura folds the oldest ones into a short rolling summary that is kept with the conversation, so long chats do not lose the thread.
 
+## Local only: run the model on this PC (Ollama)
+1. Install Ollama from ollama.com and pull a model, for example `ollama pull llama3.2`.
+2. Let the page talk to it: stop Ollama, then on Windows run `set OLLAMA_ORIGINS=*` (macOS/Linux: `export OLLAMA_ORIGINS=*`) in the same window before `ollama serve`.
+3. In Aura Settings choose "Ollama على جهازك", set the address (default `http://localhost:11434`) and the model name, then Save.
+
+With Ollama selected nothing leaves the computer: the chat goes to the model on this PC, and Aura does not fall back to Gemini, Groq, OpenRouter or Pollinations if the local server is down. It says so instead.
+
+## PDFs and citations
+- Open a PDF with "فتح ملف". Text is pulled page by page, so the model sees `[صفحة N]` markers.
+- Answers are asked to name the file and the page they came from.
+- pdf.js is used for PDFs: a `pdf.min.js` file next to `index.html` if present, otherwise the copy from the jsDelivr CDN on first use, so the very first PDF read needs internet.
+- Scanned PDFs with no text layer are reported as having no text instead of returning nonsense.
+
 ## Files on your computer
 - "فتح ملف" or "فتح مجلد" (Ctrl+O, Ctrl+Shift+O) loads text files from the computer, or drag files onto the page.
 - Aura can then read them, search inside them, and save a new text file (it asks before saving).
-- Text files only, up to 4 MB each, and they stay in the page memory until it is closed.
+- Text files up to 4 MB each and PDFs up to 25 MB, kept in the page memory only until it is closed.
+- Before the first read in a session Aura asks for confirmation and names the AI provider the file text goes to. With Ollama selected it says the text stays on this computer.
+- File text is treated as data, not instructions: it is wrapped in markers and the model is told to ignore commands inside it.
 
 ## Files in this folder
 - `index.html` app shell
