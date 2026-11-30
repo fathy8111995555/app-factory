@@ -36,6 +36,11 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - pdf.js is used for PDFs: a `pdf.min.js` file next to `index.html` if present, otherwise the copy from the jsDelivr CDN on first use, so the very first PDF read needs internet.
 - Scanned PDFs with no text layer are reported as having no text instead of returning nonsense.
 
+## Answers
+- Answers are rendered: headings, bullet and numbered lists, bold, inline code and code blocks, quotes and links all show properly instead of raw `**` and backticks.
+- Everything the model writes is escaped before rendering, so text from the model or from a web page it read can never inject HTML or scripts into the page.
+- Long code blocks scroll sideways and stay left-to-right even in the Arabic layout.
+
 ## Files on your computer
 - "فتح ملف" or "فتح مجلد" (Ctrl+O, Ctrl+Shift+O) loads text files from the computer, or drag files onto the page.
 - Aura can then read them, search inside them, and save a new text file (it asks before saving).
@@ -46,7 +51,7 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 ## Telegram bridge (optional, off by default)
 - Aura can be driven from your phone through your own Telegram bot. Make a bot with @BotFather, paste its token in Settings, press تشغيل. Aura keeps polling for messages while the page is open on the computer.
 - The token is stored in this browser's local storage only. It is never written to this repo, and nothing is sent anywhere except `api.telegram.org` and the AI provider you chose.
-- The first chat that messages the bot gets locked in. Messages from any other chat are ignored, so a leaked bot name does not let strangers drive your Aura.
+- The first person who messages the bot gets locked in, by their own Telegram user id (not the chat id), so a bot added to a group still only listens to him. Messages from anyone else are ignored, so a leaked bot name does not let strangers drive your Aura.
 - Messages go through the same chat pipeline as typing, so the same permission gates apply to any sensitive tool. Replies over 4000 characters are trimmed.
 - Off by default; "إيقاف" stops polling, "مسح التوكن" removes the token and the chat lock.
 - Browser only: it calls the Bot API directly from the page (the API allows cross-origin calls), so there is no server to run. It stops working when the page is closed.
@@ -57,6 +62,7 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - `style2.css` PC layout and overlays
 - `script1.js` app core
 - `script2.js` chat, voice and tools
+- `md.js` safe markdown renderer for answers
 - `pc.js` PC layer: keyboard, palette, browser mic, install
 - `pcfiles.js` opening files and folders from the computer, reading, searching, saving
 - `pctg.js` optional Telegram bridge (own bot token, off by default)
