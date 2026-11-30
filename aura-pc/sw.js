@@ -1,5 +1,5 @@
 /* Aura service worker: keeps the app files available offline after the first visit. */
-var CACHE = 'aura-pc-v43-1';
+var CACHE = 'aura-pc-v44-1';
 var FILES = ['./', './index.html', './style1.css', './style2.css', './md.js', './provfix.js', './script1a.js', './script1b.js', './script1c.js', './script2.js', './pcfiles.js', './pc.js', './pctg.js', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', function (e) {
