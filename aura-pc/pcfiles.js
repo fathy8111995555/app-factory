@@ -6,7 +6,12 @@
 var MAXF=80, MAXBYTES=4*1024*1024, MAXTEXT=400000;
 var PC_FILES=[];
 window.PC_FILES=PC_FILES;
-var PC_FILE_CONSENT=false; /* one time per session: sending file text to the AI provider */
+/* Consent is per provider, never one global yes: agreeing to send a file to Gemini is not
+   agreeing to send it to Groq or OpenRouter after he switches. Local providers send nothing. */
+var PC_FILE_CONSENT={};
+var PC_IMAGE_CONSENT={};
+function pcActiveProvider(){try{return localStorage.getItem('aiProvider')||'gemini';}catch(e){return 'gemini';}}
+function pcIsLocalProvider(){var p=pcActiveProvider();return p==='ollama'||p==='custom';}
 
 function pcProviderName(){
   try{
@@ -24,9 +29,19 @@ function pcNoticeText(){
   return 'عشان أورا تقرا الملفات وتجاوبك، محتوى الملفات اللي تختارها هيتبعت لـ '+pcProviderName()+' اللي انت مختاره في الإعدادات، مع سؤالك. الملفات نفسها مش بتتخزن ولا بتترفع، بس النص بيروح للمزود.';
 }
 async function pcConsent(){
-  if(PC_FILE_CONSENT){return true;}
-  var ok=await confirmCard('محتوى الملفات بيتبعت للمزود',pcNoticeText()+' موافق؟','موافق، كمّل');
-  if(ok){PC_FILE_CONSENT=true;}
+  if(pcIsLocalProvider()){return true;} /* local model: nothing leaves the PC, so nothing to ask */
+  var p=pcActiveProvider();
+  if(PC_FILE_CONSENT[p]===true){return true;}
+  var ok=await confirmCard('محتوى الملفات هيتبعت لـ '+pcProviderName(),pcNoticeText()+' موافق؟','موافق، كمّل');
+  if(ok){PC_FILE_CONSENT[p]=true;}
+  return ok;
+}
+async function pcImageConsent(){
+  if(pcIsLocalProvider()){return false;} /* local mode never uploads an image */
+  var p=pcActiveProvider();
+  if(PC_IMAGE_CONSENT[p]===true){return true;}
+  var ok=await confirmCard('الصورة هتتبعت لـ '+pcProviderName(),'عشان أقرا الصورة، الصورة نفسها (مش نص بس) هتتبعت لـ '+pcProviderName()+' اللي انت مختاره. موافق؟','موافق، اقرا الصورة');
+  if(ok){PC_IMAGE_CONSENT[p]=true;}
   return ok;
 }
 
@@ -236,6 +251,10 @@ async function pcTool(name,a){
   return undefined;
 }
 window.pcTool=pcTool;
+window.pcConsent=pcConsent;
+window.pcImageConsent=pcImageConsent;
+window.pcIsLocalProvider=pcIsLocalProvider;
+window.pcConsentReset=function(){PC_FILE_CONSENT={};PC_IMAGE_CONSENT={};};
 window.pcPdfPages=pcPdfPages; /* exposed for tests */
 window.pfPdfText=pfPdfText;
 
