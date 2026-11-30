@@ -16,11 +16,13 @@
   <button type="button" onclick="pcPal(true)">لوحة الأوامر (Ctrl+K)</button>
   <button type="button" onclick="pcOpenFile()">فتح ملف</button>
   <button type="button" onclick="pcOpenFolder()">فتح مجلد</button>
+  <button type="button" onclick="pcFilesPanelToggle()">الملفات</button>
   <button type="button" onclick="pcKeys()">الاختصارات</button>
   <button type="button" id="pcInstall" onclick="pcInstall()" style="display:none">تثبيت التطبيق</button>
 </div>
 <div id="pcPal"><div class="box"><input id="pcPalQ" placeholder="اكتب أمر..." oninput="pcPalFilter(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();pcRunFirst();}if(event.key==='Escape'){pcPal(false);}"><div id="pcPalList"></div></div></div>
 <div id="pcKeysBox"><div class="box"><input readonly value="الاختصارات" style="pointer-events:none"><div id="pcKeysList"></div><div class="it" onclick="document.getElementById('pcKeysBox').style.display='none'" style="justify-content:center;color:#64748b">إغلاق</div></div></div>
+<div id="pcFilesPanel"><div class="hd"><span>الملفات المفتوحة</span><button type="button" onclick="pcFilesPanelToggle()">إغلاق</button></div><div id="pcFilesBox"></div></div>
 <div id="settings"><div class="sbar"><button class="back" aria-label="back" onclick="toggleSettings()"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><b>الإعدادات</b></div><div class="sbody"><div class="hero"><svg class="hsv" viewBox="0 0 200 120" aria-hidden="true"><defs><linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8cff"/><stop offset="1" stop-color="#a56bff"/></linearGradient></defs><circle cx="40" cy="70" r="46" fill="url(#hg)" opacity=".22"/><circle cx="150" cy="40" r="34" fill="#ff7a93" opacity=".18"/><path d="M100 22l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="url(#hg)"/><circle cx="160" cy="95" r="5" fill="#a8c7fa"/><circle cx="30" cy="25" r="3" fill="#ff7a93"/></svg><div class="ht"><div class="h1">إعدادات Nova</div><div class="h2">اظبط الصوت والذاكرة والمفاتيح زي ما تحب</div></div></div><div class="sech"><span class="tile t1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span>الذكاء الاصطناعي والمفاتيح</div><div class="card"><div class="fld"><label>المزود</label><select id="provider" style="width:100%;padding:10px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0;margin:6px 0;font-size:14px">
 <option value="gemini">Gemini من جوجل</option>
 <option value="groq">Groq (سريع، مفتاح مجاني، ~1000 طلب/يوم)</option>
@@ -68,6 +70,7 @@
 </div>
 <script src="script1.js"></script>
 <script src="script2.js"></script>
+<script src="pcfiles.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>
