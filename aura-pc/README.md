@@ -16,13 +16,19 @@ Install as an app: use the Install button in the top bar when the browser offers
 - PC layout: desktop width layout, textarea input (Enter sends, Shift+Enter newline), fixed input row.
 - Command palette, shortcuts overlay, browser mic, PWA install hooks.
 
-## Files
+## Files on your computer
+- "فتح ملف" or "فتح مجلد" (Ctrl+O, Ctrl+Shift+O) loads text files from the computer, or drag files onto the page.
+- Aura can then read them, search inside them, and save a new text file (it asks before saving).
+- Text files only, up to 4 MB each, and they stay in the page memory until it is closed.
+
+## Files in this folder
 - `index.html` app shell
 - `style1.css` base styles
 - `style2.css` PC layout and overlays
 - `script1.js` app core
 - `script2.js` chat, voice and tools
 - `pc.js` PC layer: keyboard, palette, browser mic, install
+- `pcfiles.js` opening files and folders from the computer, reading, searching, saving
 
 ## Notes
 - Sensitive tools (notifications, SMS, contacts, screen control) stay off by default and are permission gated.
