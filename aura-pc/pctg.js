@@ -12,6 +12,8 @@
 
   function token(){try{return (localStorage.getItem(K_TOKEN)||'').trim();}catch(e){return '';}}
   function locked(){try{return (localStorage.getItem(K_CHAT)||'').trim();}catch(e){return '';}}
+  /* one owner test, used by the registry gate and by handle() so the two can never drift */
+  function ownerIs(sender){var l=locked();return !!l&&String(sender||'')===l;}
   function enabled(){return localStorage.getItem(K_ON)==='1'&&!!token();}
   function setStat(t){var e=document.getElementById('tgStat');if(e){e.textContent=t||'';}}
   function offset(){return parseInt(localStorage.getItem(K_OFF)||'0',10)||0;}
@@ -79,7 +81,7 @@
         await sendMessage(chatId,'تمام، وصلت.');
         return;
       }
-      if(senderId!==lock){return;}
+      if(!ownerIs(senderId)){return;}
       var text=String(msg.text).trim();
       if(!text){return;}
       if(text==='/start'||text==='/help'){
@@ -180,25 +182,29 @@
 
 
 /* ===== channel registry =====
-   Every messaging channel plugs in with the same shape: {id, ownerOnly, start, stop, onMessage, send}.
+   Every messaging channel plugs in with the same shape:
+   {id, ownerOnly, isOwner(sender), start, stop, onMessage, send}.
    The Telegram bridge is the first one. Nothing else here knows about Telegram.
-   ownerOnly must stay true: a channel that can drive Aura must never answer a stranger. */
+   isOwner is required, not optional: a channel that can drive Aura must never answer a stranger,
+   so no future channel can plug in without saying who its owner is. ownerOnly must stay true. */
 window.AuraChannels=(function(){
   var list={};
   function add(ch){
     if(!ch||!ch.id||typeof ch.start!=='function'||typeof ch.send!=='function'){return null;}
-    if(ch.ownerOnly!==true){return null;}
+    if(ch.ownerOnly!==true||typeof ch.isOwner!=='function'){return null;}
     list[ch.id]=ch;return ch;
   }
   function get(id){return list[id]||null;}
   function ids(){return Object.keys(list);}
   function startAll(){ids().forEach(function(k){try{list[k].start();}catch(e){}});}
   function stopAll(){ids().forEach(function(k){try{list[k].stop();}catch(e){}});}
-  return {add:add,get:get,ids:ids,startAll:startAll,stopAll:stopAll};
+  /* the one gate every inbound message goes through */
+  function accept(id,sender){var ch=list[id];if(!ch){return false;}try{return ch.isOwner(sender)===true;}catch(e){return false;}}
+  return {add:add,get:get,ids:ids,startAll:startAll,stopAll:stopAll,accept:accept};
 })();
 
   if(window.AuraChannels){
-    window.AuraChannels.add({id:'telegram',ownerOnly:true,start:start,stop:stop,onMessage:handle,send:sendMessage,enabled:enabled});
+    window.AuraChannels.add({id:'telegram',ownerOnly:true,isOwner:function(sender){return ownerIs(String(sender||''));},start:start,stop:stop,onMessage:handle,send:sendMessage,enabled:enabled});
   }
 
   window.AuraTg={enabled:enabled,pollOnce:pollOnce,handle:handle,start:start,stop:stop,askAura:askAura,sendMessage:sendMessage,setOffset:setOffset};
