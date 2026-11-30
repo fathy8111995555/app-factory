@@ -349,6 +349,8 @@ function addMsg(cls,text){
 }
 async function loadRecent(){
   var all=await DB.all();
+  var fresh=0;try{fresh=Number(await DB.getMeta('freshAt'))||0;}catch(e){}
+  if(fresh){all=all.filter(function(m){return (m.ts||0)>=fresh;});} /* /new: older messages stay stored but do not reload into working context */
   HIST=all.slice(-40);
   chat.innerHTML='';
   HIST.forEach(function(m){if(m.role==='day'){addDayDivider(m.text,m.ts);}else{var me=addMsg(m.role==='user'?'me':'bot',m.text);if(m.role!=='user'){addActs(me,m.text,true);}}});refreshActs();
