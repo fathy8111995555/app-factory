@@ -47,6 +47,7 @@ var CMDS=[
   ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
+  ['فحص الإعدادات','',function(){pcHealth();}],
   ['إيقاف الطلب الشغال','Esc',function(){pcStop();}],
   ['تصدير المحادثة (ملف)','',function(){pcExportChat();}],
   ['المهام','',function(){pcTasks();}],
@@ -105,6 +106,48 @@ function pcStopBtn(){
   b.onclick=function(){pcStop();};document.body.appendChild(b);
   setInterval(function(){b.style.display=window.busy?'block':'none';},300);
 }
+/* Setup check. Runs only when he asks (palette). Ollama/custom: local calls only. Cloud: one read-only
+   model-list request to the provider he picked, never a chat message and never to any other provider. */
+async function pcHealth(){
+  var sel=localStorage.getItem('aiProvider')||'gemini';var rows=[];
+  function add(ok,t,m){rows.push([(ok===true?'تمام: ':ok===false?'ناقص: ':'')+t,m||'']);}
+  function get(k){return (localStorage.getItem(k)||'').trim();}
+  async function tryGet(url,headers){
+    try{var r=await fetchT(url,{headers:headers||{}},8000);return {ok:r.ok,status:r.status,json:r.ok?await r.json().catch(function(){return null;}):null};}
+    catch(e){return {ok:false,status:0,err:String(e&&e.name||e)};}
+  }
+  if(sel==='ollama'){
+    var base=(get('ollamaUrl')||'http://localhost:11434').replace(/\/+$/,'');var model=get('ollamaModel')||'llama3.2';
+    var r=await tryGet(base+'/api/tags');
+    if(!r.ok){add(false,'Ollama مش بيرد على '+base,'اتأكد إنه شغال. ولو شغال، شغّله بالمتغير OLLAMA_ORIGINS='+location.origin+' عشان المتصفح يسمح.');}
+    else{
+      var names=((r.json&&r.json.models)||[]).map(function(m){return String(m.name||'');});
+      add(true,'Ollama شغال ('+names.length+' موديل)','');
+      var has=names.some(function(n){return n===model||n.split(':')[0]===model||n.indexOf(model+':')===0;});
+      add(has,has?'الموديل '+model+' موجود':'الموديل '+model+' مش منزّل','لو ناقص: ollama pull '+model);
+    }
+    add(null,'الشات مش بيخرج من الكمبيوتر','مفيش طلب لأي سحابة في الوضع ده.');
+  }else if(sel==='custom'){
+    var cu=get('customUrl');
+    if(cu.indexOf('http')!==0){add(false,'عنوان السيرفر الخاص مش متحط','حطه في الإعدادات.');}
+    else{var o;try{o=new URL(cu).origin;}catch(e){o='';}
+      var r2=o?await tryGet(o+'/v1/models',get('customKey')?{Authorization:'Bearer '+get('customKey')}:{}):{ok:false};
+      add(r2.ok,r2.ok?'السيرفر الخاص بيرد':'السيرفر الخاص مبيردش على '+(o||cu),r2.ok?'':'اتأكد من العنوان ومن إن السيرفر بيسمح للمتصفح (CORS).');}
+  }else if(sel==='gemini'){
+    var gk=get('geminiKey');
+    if(!gk){add(false,'مفتاح Gemini مش متحط','الصقه في الإعدادات.');}
+    else{var r3=await tryGet('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{'x-goog-api-key':gk});
+      add(r3.ok,r3.ok?'مفتاح Gemini اشتغل':'مفتاح Gemini مرفوض أو مفيش نت',r3.ok?'':'الحالة: '+(r3.status||r3.err||'؟'));}
+  }else if(sel==='groq'||sel==='openrouter'){
+    var kf=sel==='groq'?'groqKey':'orKey';var nm=sel==='groq'?'Groq':'OpenRouter';
+    add(!!get(kf),get(kf)?'مفتاح '+nm+' متحط':'مفتاح '+nm+' مش متحط',get(kf)?'الاختبار الحقيقي إنك تبعت رسالة.':'الصقه في الإعدادات.');
+  }else if(sel==='pollinations'){
+    add(null,'Pollinations بدون مفتاح ممكن مايردش من المتصفح','الأضمن Ollama أو مفتاح Gemini مجاني.');
+  }else{add(null,'مزود غير معروف: '+sel,'');}
+  pcCard('فحص الإعدادات ('+sel+')',rows);
+  return rows;
+}
+window.pcHealth=pcHealth;
 function pcCard(title,rows){
   var chat=$id('chat');if(!chat){return;}
   var d=document.createElement('div');d.className='msg bot pcCard';
