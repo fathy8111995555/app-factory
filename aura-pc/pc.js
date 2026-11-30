@@ -135,7 +135,7 @@ async function pcHealth(){
       var has=names.some(function(n){return n===model||n.split(':')[0]===model||n.indexOf(model+':')===0;});
       add(has,has?'الموديل '+model+' موجود':'الموديل '+model+' مش منزّل','لو ناقص: ollama pull '+model);
     }
-    add(null,'الشات مش بيخرج من الكمبيوتر','مفيش طلب لأي سحابة في الوضع ده.');
+    if(window.pcIsLocalProvider&&pcIsLocalProvider()){add(null,'الشات مش بيخرج من الكمبيوتر','ده عنوان محلي. المايك له إذن منفصل.');}else{add(null,'عنوان Ollama مش على نفس الكمبيوتر','الشات ومحتوى الملفات هيروحوا للعنوان اللي حطيته.');}
   }else if(sel==='custom'){
     var cu=get('customUrl');
     if(cu.indexOf('http')!==0){add(false,'عنوان السيرفر الخاص مش متحط','حطه في الإعدادات.');}
