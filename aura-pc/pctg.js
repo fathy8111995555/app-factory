@@ -1,0 +1,160 @@
+/* Aura - Telegram bridge (optional, off by default).
+   Lets Fathy message his own Aura from his phone through his own bot.
+   Token is pasted by him in settings and stays in this browser's localStorage.
+   Nothing is sent anywhere except api.telegram.org and the AI provider he chose.
+   Messages go through the same chat pipeline as typing, so the same
+   permission gates apply to any sensitive tool. */
+(function(){
+  'use strict';
+  var K_TOKEN='tgToken',K_CHAT='tgChatId',K_ON='tgBridgeOn',K_OFF='tgOffset',K_LAST='tgLastErr';
+  var POLL_MS=4000, MAX_LEN=4000;
+  var timer=null, inFlight=false, lastBotEl=null, hooked=false;
+
+  function token(){try{return (localStorage.getItem(K_TOKEN)||'').trim();}catch(e){return '';}}
+  function locked(){try{return (localStorage.getItem(K_CHAT)||'').trim();}catch(e){return '';}}
+  function enabled(){return localStorage.getItem(K_ON)==='1'&&!!token();}
+  function setStat(t){var e=document.getElementById('tgStat');if(e){e.textContent=t||'';}}
+  function offset(){return parseInt(localStorage.getItem(K_OFF)||'0',10)||0;}
+  function setOffset(n){try{localStorage.setItem(K_OFF,String(n));}catch(e){}}
+
+  function api(method,params){
+    var t=token();
+    if(!t){return Promise.resolve({ok:false,description:'no token'});}
+    var url='https://api.telegram.org/bot'+t+'/'+method;
+    var opt={method:'GET'};
+    if(params){opt.method='POST';opt.body=new URLSearchParams(params);}
+    return fetch(url,opt).then(function(r){return r.json();});
+  }
+  function sendMessage(chatId,text){
+    var t=String(text||'').trim()||'(مفيش رد)';
+    if(t.length>MAX_LEN){t=t.slice(0,MAX_LEN-20)+'\n… (الباقي طويل)';}
+    return api('sendMessage',{chat_id:String(chatId),text:t,disable_web_page_preview:'true'});
+  }
+
+  function hook(){
+    if(hooked||typeof window.addMsg!=='function'){return;}
+    var orig=window.addMsg;
+    window.addMsg=function(cls,text){
+      var el=orig.apply(this,arguments);
+      if(cls==='bot'){lastBotEl=el;}
+      return el;
+    };
+    hooked=true;
+  }
+
+  async function askAura(text){
+    var inp=document.getElementById('input');
+    if(!inp||typeof window.send!=='function'){return 'أورا لسه بتفتح، جرب تاني بعد شوية.';}
+    lastBotEl=null;
+    inp.value=text;
+    try{await window.send();}catch(e){return 'حصل خطأ: '+(e&&e.message||'مش معروف');}
+    var out=lastBotEl?String(lastBotEl.textContent||'').trim():'';
+    return out||'(مفيش رد)';
+  }
+
+  async function handle(upd){
+    try{
+      var msg=upd&&upd.message;
+      if(!msg||typeof msg.text!=='string'){return;}
+      var chatId=String(msg.chat&&msg.chat.id);
+      if(!chatId||chatId==='undefined'){return;}
+      var lock=locked();
+      if(!lock){
+        try{localStorage.setItem(K_CHAT,chatId);}catch(e){}
+        setStat('اتقفل على الشات '+chatId+' - الرسايل من غيره بتترفض.');
+        await sendMessage(chatId,'أورا اتقفلت على الشات ده. أي حد تاني يبعت مش هيتقرأ.');
+        return;
+      }
+      if(chatId!==lock){return;}
+      var text=String(msg.text).trim();
+      if(!text){return;}
+      if(text==='/start'||text==='/help'){
+        await sendMessage(chatId,'اكتب رسالتك وأنا هرد عليك من نفس محادثة أورا على الكمبيوتر.');
+        return;
+      }
+      if(window.busy){await sendMessage(chatId,'مشغولة بطلب تاني دلوقتي، ابعت تاني بعد شوية.');return;}
+      var reply=await askAura(text);
+      await sendMessage(chatId,reply);
+      setStat('آخر رسالة اتقرت واترد عليها.');
+    }catch(e){
+      try{localStorage.setItem(K_LAST,String(e&&e.message||e));}catch(x){}
+      setStat('خطأ في المعالجة');
+    }
+  }
+
+  function pollOnce(){
+    if(!enabled()||inFlight){return;}
+    inFlight=true;
+    api('getUpdates',{offset:String(offset()),timeout:'0',limit:'5',allowed_updates:'["message"]'})
+      .then(function(d){
+        inFlight=false;
+        if(!d||!d.ok){setStat('تيليجرام رفض: '+((d&&d.description)||'مش معروف'));return;}
+        var list=d.result||[];
+        var i=0;
+        function next(){
+          if(i>=list.length){return;}
+          var u=list[i++];
+          if(u&&typeof u.update_id==='number'){setOffset(u.update_id+1);}
+          handle(u).then(next,next);
+        }
+        next();
+      })
+      .catch(function(){inFlight=false;setStat('مش قادر أوصل لتيليجرام - اتأكد من النت.');});
+  }
+
+  function start(){
+    hook();
+    if(timer){return;}
+    timer=setInterval(pollOnce,POLL_MS);
+    pollOnce();
+    setStat('الجسر شغال. سيب الصفحة مفتوحة عشان يشتغل.');
+  }
+  function stop(){
+    if(timer){clearInterval(timer);timer=null;}
+    setStat('الجسر مقفول.');
+  }
+
+  /* ---- settings UI (own buttons, does not touch script1 saveSettings) ---- */
+  window.tgSave=function(){
+    var t=document.getElementById('tgToken');
+    var c=document.getElementById('tgChatId');
+    if(t){localStorage.setItem(K_TOKEN,String(t.value||'').trim());}
+    if(c){localStorage.setItem(K_CHAT,String(c.value||'').trim());}
+    setStat(token()?'اتحفظ. دوس تشغيل عشان يبدأ.':'محتاج التوكن الأول.');
+    return false;
+  };
+  window.tgStart=function(){
+    var t=document.getElementById('tgToken');
+    if(t&&String(t.value||'').trim()){localStorage.setItem(K_TOKEN,String(t.value).trim());}
+    if(!token()){setStat('الصق توكن البوت الأول.');return false;}
+    localStorage.setItem(K_ON,'1');
+    var c=document.getElementById('tgChatId');
+    if(c&&String(c.value||'').trim()){localStorage.setItem(K_CHAT,String(c.value).trim());}
+    start();
+    return false;
+  };
+  window.tgStop=function(){
+    localStorage.setItem(K_ON,'0');
+    stop();
+    return false;
+  };
+  window.tgForget=function(){
+    localStorage.setItem(K_ON,'0');
+    localStorage.removeItem(K_TOKEN);localStorage.removeItem(K_CHAT);localStorage.removeItem(K_OFF);
+    var t=document.getElementById('tgToken');if(t){t.value='';}
+    var c=document.getElementById('tgChatId');if(c){c.value='';}
+    stop();setStat('التوكن والقفل اتمسحوا.');
+    return false;
+  };
+
+  window.AuraTg={enabled:enabled,pollOnce:pollOnce,handle:handle,start:start,stop:stop,askAura:askAura,sendMessage:sendMessage,setOffset:setOffset};
+
+  function boot(){
+    hook();
+    var t=document.getElementById('tgToken'),c=document.getElementById('tgChatId');
+    if(t&&token()){t.value=token();}
+    if(c&&locked()){c.value=locked();}
+    if(enabled()){start();}else{setStat('مقفول.');}
+  }
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}
+})();
