@@ -287,7 +287,7 @@ window.renderPcFiles=function(){
   PC_FILES.forEach(function(r){
     var row=document.createElement('div');row.className='row';
     var n=document.createElement('span');n.textContent=r.path;
-    var s=document.createElement('span');s.className='sz';s.textContent=r.err?r.err:(Math.round(r.text.length/1024)+' ك');
+    var s=document.createElement('span');s.className='sz';s.textContent=r.err?r.err:(function(n){if(n<1024){return Math.max(n,0)+' بايت';}if(n<1048576){return (n/1024).toFixed(n<10240?1:0)+' ك';}return (n/1048576).toFixed(1)+' ميجا';})(r.text.length);
     var x=document.createElement('button');x.textContent='حذف';x.onclick=function(){PC_FILES.splice(PC_FILES.indexOf(r),1);renderPcFiles();};
     row.appendChild(n);row.appendChild(s);row.appendChild(x);box.appendChild(row);
   });
