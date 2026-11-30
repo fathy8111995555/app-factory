@@ -37,7 +37,8 @@ function pcRebind(){
 }
 var CMDS=[
   ['إعدادات','Ctrl+,',function(){toggleSettings();}],
-  ['محادثة جديدة','Ctrl+Alt+N',function(){clearChat();}],
+  ['محادثة جديدة (من غير مسح الذاكرة)','',function(){pcNewChat();}],
+  ['مسح كل المحادثات والذاكرة','',function(){pcWipeAll();}],
   ['الذاكرة','Alt+M',function(){openMemory();}],
   ['فتح ملف','Ctrl+O',function(){pcOpenFile();}],
   ['فتح مجلد','Ctrl+Shift+O',function(){pcOpenFolder();}],
@@ -148,6 +149,24 @@ async function pcHealth(){
   return rows;
 }
 window.pcHealth=pcHealth;
+/* Non-destructive new chat: same marker as Telegram /new. Stored messages, notes and tasks stay. */
+async function pcNewChat(){
+  if(window.busy){pcToast('في طلب شغال. وقّفه الأول.');return;}
+  try{
+    if(typeof HIST!=='undefined'){HIST.length=0;}
+    var c=$id('chat');if(c){c.innerHTML='';}
+    await DB.setMeta('freshAt',Date.now());
+    summary='';await DB.setMeta('summary','');
+    sumCount=await DB.count();await DB.setMeta('sumCount',sumCount);
+    pcToast('محادثة جديدة. الذاكرة المحفوظة زي ما هي.');
+  }catch(e){pcToast('معرفتش أبدأ محادثة جديدة: '+(e&&e.message||e));}
+}
+async function pcWipeAll(){
+  var ok=await confirmCard('مسح كل المحادثات والذاكرة','ده هيمسح كل الرسايل المحفوظة والملخص والذاكرة على الجهاز، ومفيش رجوع. الملاحظات والمهام مش هتتمسح. متأكد؟','امسح كل حاجة');
+  if(!ok){pcToast('اتلغى. مفيش حاجة اتمسحت.');return;}
+  try{await clearChat();}catch(e){pcToast('المسح فشل: '+(e&&e.message||e));}
+}
+window.pcNewChat=pcNewChat;window.pcWipeAll=pcWipeAll;
 function pcCard(title,rows){
   var chat=$id('chat');if(!chat){return;}
   var d=document.createElement('div');d.className='msg bot pcCard';
