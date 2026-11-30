@@ -272,6 +272,20 @@ try{
 }catch(e){console.log('[aura] runTool hook',e);}
 
 /* small files panel in the PC bar */
+/* the panel is a small helper, never a page: close it when a full page opens on top */
+function pfWatchPages(){
+  try{
+    var pages=[document.getElementById('memPage'),document.getElementById('settings')];
+    pages.forEach(function(pg){
+      if(!pg||!window.MutationObserver){return;}
+      new MutationObserver(function(){
+        var open=(pg.classList.contains('open'))||(pg.id==='settings'&&getComputedStyle(pg).display!=='none');
+        if(open){var p=document.getElementById('pcFilesPanel');if(p){p.style.display='none';}}
+      }).observe(pg,{attributes:true,attributeFilter:['class','style']});
+    });
+  }catch(e){}
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',pfWatchPages);}else{setTimeout(pfWatchPages,300);}
 window.pcFilesPanelToggle=function(){
   var p=document.getElementById('pcFilesPanel');if(!p){return;}
   var open=p.style.display==='block';
