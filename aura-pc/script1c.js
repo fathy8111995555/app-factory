@@ -4,7 +4,7 @@ function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v));}
 function openTasks(){return lsGet('aiTasks').filter(function(t){return !t.done;}).sort(function(a,b){return a.p-b.p;});}
 function routineAlarmId(i,d){return 9000+i*3+d;}
 function scheduleRoutineAlarms(){
-  if(!window.Android||!Android.scheduleReminder){return;}
+  if(!window.Android||!Android.scheduleReminder){return scheduleRoutineTimersPC();}
   var rt=lsGet('aiRoutines');
   rt.forEach(function(r,i){
     var hm=r.time.split(':');
@@ -16,9 +16,31 @@ function scheduleRoutineAlarms(){
   });
 }
 function cancelRoutineAlarms(){
-  if(!window.Android||!Android.scheduleReminder){return;}
+  if(!window.Android||!Android.scheduleReminder){return cancelRoutineTimersPC();}
   var n=lsGet('aiRoutines').length;
   for(var i=0;i<n;i++){for(var d=0;d<3;d++){Android.scheduleReminder(routineAlarmId(i,d),'x','x',31536000000,false);}}
+}
+/* PC: no Android alarm manager, so keep in-page timers for today's routines.
+   The 60s checkRoutines loop still catches anything missed while the tab was closed. */
+var __rtTimers=[];
+function cancelRoutineTimersPC(){__rtTimers.forEach(function(t){clearTimeout(t);});__rtTimers=[];}
+function scheduleRoutineTimersPC(){
+  cancelRoutineTimersPC();
+  var rt=lsGet('aiRoutines');if(!rt.length){return;}
+  rt.forEach(function(r){
+    var hm=String(r.time||'').split(':');if(hm.length!==2){return;}
+    var dt=new Date();dt.setHours(parseInt(hm[0],10),parseInt(hm[1],10),0,0);
+    if(dt.getTime()<=Date.now()){dt.setDate(dt.getDate()+1);}
+    var delay=dt.getTime()-Date.now();
+    if(delay>2147000000){return;}
+    __rtTimers.push(setTimeout(function(){
+      try{if(window.Notification&&Notification.permission==='granted'){new Notification('روتين Aura',{body:r.prompt||''});}}catch(e){}
+      checkRoutines();
+    },delay));
+  });
+}
+function pcAskNotify(){
+  try{if(window.Notification&&Notification.permission==='default'){Notification.requestPermission();}}catch(e){}
 }
 async function checkRoutines(){
   if(busy||!ready){return;}
@@ -62,7 +84,8 @@ function startPlaceWatch(){
 setTimeout(startPlaceWatch,5000);
 /* study mode */
 var studyMode=false;
-function toggleStudy(){studyMode=!studyMode;var b=document.getElementById('studyBtn');b.classList.toggle('on',studyMode);addMsg('bot',studyMode?'وضع المذاكرة شغال: أي ملف نصي أو PDF هترفقه (📎) هيتحفظ كمرجع واسأل عنه بعدين. دوس 📚 تاني تقفله.':'وضع المذاكرة اتقفل.');}
+function toggleStudy(){studyMode=!studyMode;var b=document.getElementById('studyBtn');if(b){b.classList.toggle('on',studyMode);}
+addMsg('bot',studyMode?('وضع المذاكرة شغال: أي ملف نصي أو PDF هترفقه'+(window.ISPC?' (زرار المشبك أو Ctrl+O)':' (📎)')+' هيتحفظ كمرجع وتسأل عنه بعدين. اقفله من نفس الزرار أو من لوحة الأوامر.'):'وضع المذاكرة اتقفل.');}
 function saveStudyDoc(name,text){
   var dl=lsGet('aiDocs').filter(function(d){return d.name!==name;});
   dl.push({name:name,text:text.slice(0,30000)});
