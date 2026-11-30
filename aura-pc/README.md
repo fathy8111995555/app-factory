@@ -43,6 +43,14 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - Before the first read in a session Aura asks for confirmation and names the AI provider the file text goes to. With Ollama selected it says the text stays on this computer.
 - File text is treated as data, not instructions: it is wrapped in markers and the model is told to ignore commands inside it.
 
+## Telegram bridge (optional, off by default)
+- Aura can be driven from your phone through your own Telegram bot. Make a bot with @BotFather, paste its token in Settings, press تشغيل. Aura keeps polling for messages while the page is open on the computer.
+- The token is stored in this browser's local storage only. It is never written to this repo, and nothing is sent anywhere except `api.telegram.org` and the AI provider you chose.
+- The first chat that messages the bot gets locked in. Messages from any other chat are ignored, so a leaked bot name does not let strangers drive your Aura.
+- Messages go through the same chat pipeline as typing, so the same permission gates apply to any sensitive tool. Replies over 4000 characters are trimmed.
+- Off by default; "إيقاف" stops polling, "مسح التوكن" removes the token and the chat lock.
+- Browser only: it calls the Bot API directly from the page (the API allows cross-origin calls), so there is no server to run. It stops working when the page is closed.
+
 ## Files in this folder
 - `index.html` app shell
 - `style1.css` base styles
@@ -51,6 +59,7 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - `script2.js` chat, voice and tools
 - `pc.js` PC layer: keyboard, palette, browser mic, install
 - `pcfiles.js` opening files and folders from the computer, reading, searching, saving
+- `pctg.js` optional Telegram bridge (own bot token, off by default)
 - `manifest.json`, `sw.js`, `icon.svg` app manifest, offline cache and icon
 
 ## Notes
