@@ -39,6 +39,7 @@ async function pcConsent(){
 async function pcImageConsent(){
   if(pcIsLocalProvider()){return false;} /* local mode never uploads an image */
   var p=pcActiveProvider();
+  if(p!=='gemini'){return false;} /* only Gemini reads images; never ask for a yes that will be refused */
   if(PC_IMAGE_CONSENT[p]===true){return true;}
   var ok=await confirmCard('الصورة هتتبعت لـ '+pcProviderName(),'عشان أقرا الصورة، الصورة نفسها (مش نص بس) هتتبعت لـ '+pcProviderName()+' اللي انت مختاره. موافق؟','موافق، اقرا الصورة');
   if(ok){PC_IMAGE_CONSENT[p]=true;}
