@@ -447,6 +447,15 @@ document.getElementById('attachFile').addEventListener('change',function(ev){
   }
 });
 async function describeImage(b64,q){
+  /* Privacy: an image is raw personal data. It goes to Gemini only when Gemini is the provider
+     Fathy picked himself. On a local model nothing leaves the PC, and we never reroute it. */
+  var sel=localStorage.getItem('aiProvider')||'gemini';
+  if(sel==='ollama'||sel==='custom'){
+    return {ok:false,err:'وضع الموديل المحلي شغال، والصورة مش بتتبعت لأي مكان. لو عايزني أقرا الصورة حوّل المزود لـ Gemini من الإعدادات، أو قولي إيه اللي محتاجه منها.'};
+  }
+  if(sel!=='gemini'){
+    return {ok:false,err:'قراءة الصور شغالة على Gemini بس، والمزود اللي مختاره دلوقتي هو '+((typeof provCfg==='function'&&provCfg(sel)&&provCfg(sel).name)||sel)+'. مش هبعت صورتك لمزود تاني من غير ما تختاره.'};
+  }
   var key=localStorage.getItem('geminiKey')||'';
   if(!key){return {ok:false,err:'الصور محتاجة مفتاح Gemini في الإعدادات'};}
   try{
