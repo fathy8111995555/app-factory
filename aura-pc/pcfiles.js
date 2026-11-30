@@ -18,7 +18,7 @@ function pcIsLocalProvider(){
   }catch(e){return false;}
 }
 function pcConsentKey(){var p=pcActiveProvider();return p==='custom'||p==='ollama'?p+'|'+(localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||''):p;}
-function pcServerLabel(){try{var p=pcActiveProvider();return new URL(localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||'http://localhost:11434').origin;}catch(e){return 'عنوان غير صالح';}}
+function pcServerLabel(){try{var p=pcActiveProvider(),raw=localStorage.getItem(p==='ollama'?'ollamaUrl':'customUrl')||(p==='ollama'?'http://localhost:11434':'');if(!raw){return 'عنوان غير محدد';}return new URL(raw).origin;}catch(e){return 'عنوان غير صالح';}}
 
 function pcProviderName(){
   try{
@@ -40,8 +40,15 @@ async function pcConsent(){
   if(pcIsLocalProvider()){return true;} /* local model: nothing leaves the PC, so nothing to ask */
   var p=pcConsentKey();
   if(PC_FILE_CONSENT[p]===true){return true;}
-  var ok=await confirmCard('محتوى الملفات هيتبعت لـ '+pcProviderName(),pcNoticeText()+' موافق؟','موافق، كمّل');
-  if(ok&&p===pcConsentKey()){PC_FILE_CONSENT[p]=true;return true;}
+  var pending=confirmCard('محتوى الملفات هيتبعت لـ '+pcProviderName(),pcNoticeText()+' موافق؟','موافق، كمّل');
+  var card=document.getElementById('cfm'),changed=false;
+  var watch=setInterval(function(){
+    if(p===pcConsentKey()){return;}changed=true;
+    if(card&&card.isConnected){var no=card.querySelector('.no');if(no){no.click();}}
+  },200);
+  var ok;try{ok=await pending;}finally{clearInterval(watch);}
+  if(changed||p!==pcConsentKey()){pfToast('العنوان اتغير، اطلب تاني');return false;}
+  if(ok){PC_FILE_CONSENT[p]=true;return true;}
   return false;
 }
 async function pcImageConsent(){
