@@ -63,6 +63,12 @@ var DB={db:null,
  });},
  add:function(role,text){var ts=Date.now();return DB.tx('messages','readwrite',function(s){s.add({role:role,text:text,ts:ts});}).then(function(){return ts;});},
  all:function(){return new Promise(function(res,rej){var r=DB.db.transaction('messages').objectStore('messages').getAll();r.onsuccess=function(){res(r.result);};r.onerror=rej;});},
+ recent:function(limit,fresh){return new Promise(function(res,rej){
+  var out=[],r=DB.db.transaction('messages').objectStore('messages').openCursor(null,'prev');
+  r.onsuccess=function(){var c=r.result;if(!c||out.length>=limit){res(out.reverse());return;}
+    if(!fresh||(c.value.ts||0)>=fresh){out.push(c.value);}if(out.length>=limit){res(out.reverse());return;}c.continue();};
+  r.onerror=rej;
+ });},
  count:function(){return new Promise(function(res,rej){var r=DB.db.transaction('messages').objectStore('messages').count();r.onsuccess=function(){res(r.result);};r.onerror=rej;});},
  clearAll:function(){return DB.tx('messages','readwrite',function(s){s.clear();});},
  setMeta:function(k,v){return DB.tx('meta','readwrite',function(s){s.put({k:k,v:v});});},
@@ -348,10 +354,10 @@ function addMsg(cls,text){
   chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
 }
 async function loadRecent(){
-  var all=await DB.all();
   var fresh=0;try{fresh=Number(await DB.getMeta('freshAt'))||0;}catch(e){}
-  if(fresh){all=all.filter(function(m){return (m.ts||0)>=fresh;});} /* /new: older messages stay stored but do not reload into working context */
-  HIST=all.slice(-40);
+  /* Only clone the visible window, not the entire chat archive. Filter each cursor
+     value because imported timestamps need not be in insertion order. */
+  HIST=await DB.recent(40,fresh);
   chat.innerHTML='';
   HIST.forEach(function(m){if(m.role==='day'){addDayDivider(m.text,m.ts);}else{var me=addMsg(m.role==='user'?'me':'bot',m.text);if(m.role!=='user'){addActs(me,m.text,true);}}});refreshActs();
   var lastTs=0;HIST.forEach(function(m){if(m.role!=='day'&&m.ts>lastTs){lastTs=m.ts;}});
