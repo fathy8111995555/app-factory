@@ -33,7 +33,7 @@ function pcMic(){
 function pcRebind(){
   var mb=$id('micBtn');if(mb){mb.onclick=pcMic;}
   var cb=$id('camBtn');if(cb){cb.style.display='none';}
-  var sb=$id('studyBtn');if(sb){sb.style.display='none';}
+  var sb=$id('studyBtn');if(sb){sb.style.display='';sb.title='وضع الدراسة (يحفظ أي ملف ترفقه كمرجع)';}
 }
 var CMDS=[
   ['إعدادات','Ctrl+,',function(){toggleSettings();}],
@@ -47,8 +47,31 @@ var CMDS=[
   ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
-  ['وضع الدراسة','',function(){toggleStudy();pcToast('وضع الدراسة اتغير.');}]
+  ['المهام','',function(){pcTasks();}],
+  ['الروتين اليومي','',function(){pcRoutines();}],
+  ['وضع الدراسة','',function(){toggleStudy();pcToast('وضع الدراسة: '+((typeof studyMode!=='undefined'&&studyMode)?'شغال':'مقفول'));}]
 ];
+function pcCard(title,rows){
+  var chat=$id('chat');if(!chat){return;}
+  var d=document.createElement('div');d.className='msg bot pcCard';
+  var h=document.createElement('div');h.className='pcCardH';h.textContent=title;d.appendChild(h);
+  if(!rows.length){var e=document.createElement('div');e.className='pcCardE';e.textContent='مفيش حاجة هنا دلوقتي.';d.appendChild(e);}
+  rows.forEach(function(r){var row=document.createElement('div');row.className='pcCardR';
+    var a=document.createElement('span');a.className='t';a.textContent=r[0];
+    var b=document.createElement('span');b.className='m';b.textContent=r[1]||'';
+    row.appendChild(a);row.appendChild(b);d.appendChild(row);});
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+}
+function pcTasks(){
+  var ts=[];try{ts=(typeof openTasks==='function')?openTasks():JSON.parse(localStorage.getItem('aiTasks')||'[]').filter(function(t){return !t.done;});}catch(e){ts=[];}
+  pcCard('المهام المفتوحة ('+ts.length+')',ts.map(function(t,i){
+    return [(i+1)+'. '+(t.title||'بدون عنوان'),['','عالية','متوسطة','منخفضة'][t.p||2]+(t.due?' · لحد '+t.due:'')];}));
+}
+function pcRoutines(){
+  var rt=[];try{rt=JSON.parse(localStorage.getItem('aiRoutines')||'[]');}catch(e){rt=[];}
+  pcCard('الروتين اليومي ('+rt.length+')',rt.map(function(r,i){return [(i+1)+'. '+r.time+' — '+(r.prompt||''),''];}));
+}
+window.pcTasks=pcTasks;window.pcRoutines=pcRoutines;
 function pcPal(show){
   var p=$id('pcPal');if(!p){return;}
   if(!show){p.style.display='none';return;}
@@ -84,7 +107,13 @@ document.addEventListener('keydown',function(e){
 },true);
 var deferred=null;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;var b=$id('pcInstall');if(b){b.style.display='';}});
-function pcInstall(){if(deferred){deferred.prompt();deferred=null;return;}pcToast('التثبيت بيشتغل لما الصفحة تتفتح من سيرفر (http/https) في Chrome أو Edge. من ملف مباشر مفيش تثبيت.');}
+function pcInstall(){if(deferred){
+    var d=deferred;deferred=null;
+    try{d.prompt();}catch(e){}
+    /* the install prompt takes focus to the toolbar; hand it back so Ctrl+K / Ctrl+Shift+F keep working */
+    try{if(d.userChoice&&d.userChoice.then){d.userChoice.then(function(){var i=$id('input');if(i){setTimeout(function(){i.focus();},80);}});}}catch(e){}
+    setTimeout(function(){var i=$id('input');if(i){i.focus();}},250);
+    return;}pcToast('التثبيت بيشتغل لما الصفحة تتفتح من سيرفر (http/https) في Chrome أو Edge. من ملف مباشر مفيش تثبيت.');}
 window.pcSpeak=function(text){
   if(window.Android&&Android.speak){try{Android.speak(text);return true;}catch(e){}}
   if('speechSynthesis' in window){try{var u=new SpeechSynthesisUtterance(String(text||'').slice(0,600));u.lang='ar-EG';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u);return true;}catch(e){}}
