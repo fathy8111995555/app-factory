@@ -47,6 +47,7 @@ var CMDS=[
   ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
+  ['إيقاف الطلب الشغال','Esc',function(){pcStop();}],
   ['تصدير المحادثة (ملف)','',function(){pcExportChat();}],
   ['المهام','',function(){pcTasks();}],
   ['الروتين اليومي','',function(){pcRoutines();}],
@@ -75,6 +76,35 @@ async function pcExportChat(){
   }catch(e){pcToast('التصدير فشل: '+(e&&e.message||e));}
 }
 window.pcExportChat=pcExportChat;window.pcChatMarkdown=pcChatMarkdown;
+/* Stop: every provider call goes through fetchT, so one registry of live controllers cancels the request.
+   After a stop, fetchT refuses new calls until the next send() resets the flag, so a tool loop cannot keep going. */
+var __live=[];
+(function(){
+  var orig=window.fetchT;if(typeof orig!=='function'||orig.__stopWrapped){return;}
+  var w=function(url,opts,ms){
+    if(window.__auraStopped){return Promise.reject(new DOMException('stopped','AbortError'));}
+    var ac=new AbortController();opts=opts||{};
+    var outer=opts.signal;if(outer){try{outer.addEventListener('abort',function(){ac.abort();});}catch(e){}}
+    var t=setTimeout(function(){ac.abort();},ms);opts.signal=ac.signal;__live.push(ac);
+    return fetch(url,opts).finally(function(){clearTimeout(t);var i=__live.indexOf(ac);if(i>=0){__live.splice(i,1);}});
+  };
+  w.__stopWrapped=true;window.fetchT=w;
+})();
+function pcStop(){
+  if(!window.busy){pcToast('مفيش طلب شغال دلوقتي.');return false;}
+  window.__auraStopped=true;
+  __live.slice().forEach(function(ac){try{ac.abort();}catch(e){}});
+  try{if(typeof stopSpeech==='function'){stopSpeech();}}catch(e){}
+  pcToast('وقفت الطلب.');return true;
+}
+window.pcStop=pcStop;
+function pcStopBtn(){
+  if($id('pcStopBtn')){return;}
+  var b=document.createElement('button');b.id='pcStopBtn';b.type='button';b.textContent='إيقاف (Esc)';
+  b.style.cssText='display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:45;background:#7f1d1d;color:#fff;border:0;border-radius:999px;padding:8px 18px;font-size:13px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)';
+  b.onclick=function(){pcStop();};document.body.appendChild(b);
+  setInterval(function(){b.style.display=window.busy?'block':'none';},300);
+}
 function pcCard(title,rows){
   var chat=$id('chat');if(!chat){return;}
   var d=document.createElement('div');d.className='msg bot pcCard';
@@ -126,7 +156,7 @@ document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key===','){e.preventDefault();toggleSettings();return;}
   if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();if(e.shiftKey){pcOpenFolder();}else{pcOpenFile();}return;}
   if(e.altKey&&k==='m'){e.preventDefault();openMemory();return;}
-  if(e.key==='Escape'){var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}try{closeDrawer();}catch(x){return;}}
+  if(e.key==='Escape'){var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}if(window.busy){pcStop();return;}try{closeDrawer();}catch(x){return;}}
   if(e.key==='?'&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){pcKeys();}
 },true);
 var deferred=null;
@@ -150,7 +180,7 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
 }
 
 function pcBoot(){
-  pcSetInput();pcWireInput();pcRebind();
+  pcSetInput();pcWireInput();pcRebind();pcStopBtn();
   if(!$id('pcTip')){var t=document.createElement('div');t.id='pcTip';t.textContent='نسخة الكمبيوتر: Ctrl+K للأوامر، Enter يرسل، Shift+Enter سطر جديد';document.body.appendChild(t);setTimeout(function(){try{var e=$id('pcTip');if(e){e.style.opacity='0';setTimeout(function(){if(e&&e.parentNode){e.parentNode.removeChild(e);}},900);}}catch(x){}},7000);}
 }
 
