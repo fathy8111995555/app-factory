@@ -1,3 +1,4 @@
+
 /* ===== PC layer: desktop layout, keyboard, browser mic, PWA ===== */
 (function(){
 var ISPC=!(window.Android&&Android.startVoiceInput);
@@ -85,6 +86,12 @@ window.pcSpeak=function(text){
   if('speechSynthesis' in window){try{var u=new SpeechSynthesisUtterance(String(text||'').slice(0,600));u.lang='ar-EG';u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u);return true;}catch(e){}}
   return false;
 };
+
+/* service worker: offline cache + install, only on http(s) */
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.log('[aura] sw',e&&e.message);});});
+}
+
 function pcBoot(){
   pcSetInput();pcWireInput();pcRebind();
   if(!$id('pcTip')){var t=document.createElement('div');t.id='pcTip';t.textContent='نسخة الكمبيوتر: Ctrl+K للأوامر، Enter يرسل، Shift+Enter سطر جديد';document.body.appendChild(t);setTimeout(function(){try{var e=$id('pcTip');if(e){e.style.opacity='0';setTimeout(function(){if(e&&e.parentNode){e.parentNode.removeChild(e);}},900);}}catch(x){}},7000);}
