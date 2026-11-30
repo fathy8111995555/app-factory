@@ -104,7 +104,7 @@
           if(typeof HIST!=='undefined'){HIST.length=0;}
           var c=document.getElementById('chat');if(c){c.innerHTML='';}
           /* persistent fresh-start marker + reset rolling summary; stored messages and notes stay */
-          await DB.setMeta('freshAt',Date.now());
+          cancelSummary();await DB.setMeta('freshAt',Date.now());
           summary='';await DB.setMeta('summary','');
           sumCount=await DB.count();await DB.setMeta('sumCount',sumCount);
         }catch(e){}
