@@ -57,7 +57,7 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - Browser only: it calls the Bot API directly from the page (the API allows cross-origin calls), so there is no server to run. It stops working when the page is closed.
 
 ## Keyboard
-- Ctrl+K command palette: every feature is in it, including settings, memory, the files panel, skills, adhkar, prayer times, study mode and night mode.
+- Ctrl+K command palette: every feature is in it, including settings, memory, tasks, the daily routine, the files panel, skills, chat search and study mode. Phone-only entries (adhkar, prayer times, night mode) are not offered on PC, because they need the Android bridge.
 - Ctrl+Shift+F searches every message stored on the computer, newest first, and copies a message when you click it.
 - Ctrl+O open file, Ctrl+Shift+O open folder, Ctrl+, settings, Esc closes whatever is open.
 
@@ -67,22 +67,32 @@ With Ollama selected nothing leaves the computer: the chat goes to the model on 
 - Loading saves the skills box only; it does not post a message into the chat.
 
 ## Channels
-- Messaging channels plug in through one small interface in `pctg.js`: `AuraChannels.add({id, ownerOnly, start, stop, onMessage, send})`.
-- `ownerOnly` must be true or the channel is refused. The Telegram bridge is the first channel and the only one today.
+- Messaging channels plug in through one small interface in `pctg.js`: `AuraChannels.add({id, ownerOnly, isOwner(sender), start, stop, onMessage, send})`.
+- `ownerOnly` must be true **and** `isOwner` must be supplied, or the channel is refused. `AuraChannels.accept(id, sender)` is the single gate every inbound message passes, and the Telegram bridge calls the same owner test, so a new channel cannot be added without an owner check.
+- The Telegram bridge is the first channel and the only one today.
 - A second channel (WhatsApp and the like) needs a server that keeps a session; a browser page cannot hold one. The interface is there so that work starts from a known shape, not from scratch.
 
 ## Files in this folder
 - `index.html` app shell
 - `style1.css` base styles
 - `style2.css` PC layout and overlays
-- `script1.js` app core
-- `script2.js` chat, voice and tools
+- `script1a.js` core: tools, memory, providers config, PC tool filter
+- `script1b.js` providers, voice, image reading
+- `script1c.js` tasks, routines, agent runtime, chat pipeline, init
+- `script2.js` chat, voice and tool helpers
 - `md.js` safe markdown renderer for answers
 - `provfix.js` provider fixes found in browser testing (Pollinations needs a key, real HTTP status in errors, PC prompt rewrite)
 - `pc.js` PC layer: keyboard, palette, browser mic, install
 - `pcfiles.js` opening files and folders from the computer, reading, searching, saving
 - `pctg.js` optional Telegram bridge (own bot token, off by default)
 - `manifest.json`, `sw.js`, `icon.svg` app manifest, offline cache and icon
+
+## Privacy: what leaves the computer
+- **Chat** goes only to the provider you picked in Settings. On Ollama or your own local server it goes nowhere else: there is no silent cloud fallback.
+- **File text** is sent to the provider you picked, after a one-time consent card that names that provider. Consent is per provider: agreeing for Gemini is not agreeing for Groq, so switching providers asks again. On a local model nothing leaves, so there is no card.
+- **Images** are raw personal data, so they go to Gemini only when Gemini is the provider you picked, after a consent card, and are never rerouted to another provider. In local mode the image is not uploaded at all and Aura says so.
+- **The rolling memory summary** is built only by the provider you picked, and never while memory is paused. It is currently not built automatically after a reply; that path is off until the tester clears it.
+- Memory pause stops memory reads and the summary. Pausing does not touch your notes or tasks, which stay on the computer.
 
 ## Notes
 - Sensitive tools (notifications, SMS, contacts, screen control) stay off by default and are permission gated.
