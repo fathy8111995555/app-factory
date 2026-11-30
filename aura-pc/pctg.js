@@ -88,6 +88,12 @@
         await sendMessage(chatId,'اكتب رسالتك وأنا هرد عليك من نفس محادثة أورا على الكمبيوتر.');
         return;
       }
+      if(text==='/stop'&&String(msg.chat&&msg.chat.type)==='private'){
+        /* handled before the busy check, and polling keeps running during a request, so this is read mid-request */
+        var stopped=(typeof window.pcStop==='function')&&window.busy?window.pcStop():false;
+        await sendMessage(chatId,stopped?'وقفت الطلب.':'مفيش طلب شغال دلوقتي.');
+        return;
+      }
       if(text==='/new'&&String(msg.chat&&msg.chat.type)!=='private'){return;} /* owner's private chat only */
       if(text==='/new'){
         /* fresh context only: clears the on-screen chat and the working history, never the stored memory */
