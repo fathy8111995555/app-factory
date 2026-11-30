@@ -349,7 +349,7 @@ async function send(){
     await loadRecent();
     ready=true;
     if(!HIST.length){(function(){var sel=localStorage.getItem('aiProvider')||'gemini';
-      var tail=(sel==='ollama')?'انت مختار Ollama على جهازك، فكلامنا مش بيخرج من الكمبيوتر. اتأكد إن Ollama شغال وابدأ كلمنا.'
+      var tail=(sel==='ollama')?(window.pcIsLocalProvider&&pcIsLocalProvider()?'انت مختار Ollama على جهازك، فكلامنا مش بيخرج من الكمبيوتر. اتأكد إن Ollama شغال وابدأ كلمنا.':'انت مختار Ollama بعنوان سيرفر تاني. كلامنا هيروح للعنوان اللي حطيته في الإعدادات.')
         :(sel==='custom')?'انت مختار سيرفرك الخاص. اتأكد من العنوان في الإعدادات وابدأ كلمنا.'
         :(sel==='pollinations')?'انت مختار Pollinations. من غير مفتاح ممكن ما يردش من المتصفح، ولو عندك مفتاح ليه حطه في الإعدادات. الأضمن إنك تشغّل Ollama على جهازك أو تلصق مفتاح Gemini المجاني.'
         :(sel==='gemini')?'من الإعدادات الصق مفتاح Gemini المجاني وابدأ كلمنا.'
