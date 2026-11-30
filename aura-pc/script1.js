@@ -46,7 +46,7 @@ var chat=document.getElementById('chat');
 document.getElementById('key').value=localStorage.getItem('geminiKey')||'';
 document.getElementById('skills').value=localStorage.getItem('aiSkills')||'';
 document.getElementById('provider').value=localStorage.getItem('aiProvider')||'gemini';
-['groqKey','orKey','groqModel','orModel','customUrl','customModel','customKey','ghPat'].forEach(function(id){document.getElementById(id).value=localStorage.getItem(id)||'';});
+['groqKey','orKey','groqModel','orModel','customUrl','customModel','customKey','ghPat','ollamaUrl','ollamaModel'].forEach(function(id){document.getElementById(id).value=localStorage.getItem(id)||'';});
 
 /* ===== IndexedDB: full verbatim memory ===== */
 var DB={db:null,
@@ -985,7 +985,7 @@ async function maybeSummarize(){
 }
 
 /* ===== AI providers ===== */
-var PROVIDER_ORDER=['gemini','groq','openrouter','pollinations','custom'];
+var PROVIDER_ORDER=['gemini','groq','openrouter','pollinations','custom','ollama'];
 var currentProv='gemini';
 function provCfg(p){
   var cfgs={
@@ -993,6 +993,7 @@ function provCfg(p){
     groq:{name:'Groq',needsKey:true,keyField:'groqKey',model:localStorage.getItem('groqModel')||'openai/gpt-oss-120b',url:'https://api.groq.com/openai/v1/chat/completions',maxOut:1500,convMsgs:12,pageChars:3000},
     openrouter:{name:'OpenRouter',needsKey:true,keyField:'orKey',model:localStorage.getItem('orModel')||'google/gemma-4-31b-it:free',url:'https://openrouter.ai/api/v1/chat/completions',maxOut:1500,convMsgs:12,pageChars:4000},
     pollinations:{name:'المجاني بدون مفتاح',needsKey:false,model:'openai',url:'https://text.pollinations.ai/openai',maxOut:500,convMsgs:12,pageChars:3000},
+    ollama:{name:'Ollama على جهازك',needsKey:false,model:localStorage.getItem('ollamaModel')||'llama3.2',url:(localStorage.getItem('ollamaUrl')||'http://localhost:11434').replace(/\/+$/,'')+'/v1/chat/completions',maxOut:1500,convMsgs:12,pageChars:8000},
     custom:(function(){
       var cu=(localStorage.getItem('customUrl')||'').replace(/\/+$/,'');
       var u=/chat\/completions$/.test(cu)?cu:cu+'/chat/completions';
@@ -1005,12 +1006,18 @@ function usable(p){
   var c=provCfg(p);
   if(!c){return false;}
   if(p==='custom'){return (localStorage.getItem('customUrl')||'').indexOf('http')===0;}
+  if(p==='ollama'){return (localStorage.getItem('aiProvider')||'')==='ollama';} /* local server: only when he picks it, never as a silent fallback */
   if(!c.needsKey){return true;}
   return (localStorage.getItem(c.keyField)||'').length>8;
 }
 function buildOrder(){
   var sel=localStorage.getItem('aiProvider')||'gemini';
   var order=[];
+  if(sel==='ollama'||sel==='custom'){
+    /* local only: never fall through to a cloud provider, or file text would leave the PC */
+    if(usable(sel)){order.push(sel);}
+    return order;
+  }
   if(usable(sel)){order.push(sel);}
   PROVIDER_ORDER.forEach(function(p){if(order.indexOf(p)<0&&usable(p)){order.push(p);}});
   return order;
