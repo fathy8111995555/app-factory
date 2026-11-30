@@ -3,7 +3,7 @@
 var ISPC=!(window.Android&&Android.startVoiceInput);
 window.ISPC=ISPC;
 function $id(i){return document.getElementById(i);}
-function pcToast(t){try{var e=$id('toast');if(e){e.textContent=t;e.classList.add('show');setTimeout(function(){e.classList.remove('show');},1800);}else{console.log('[aura]',t);}}catch(x){}}
+function pcToast(t){try{var e=$id('toast');if(e){e.textContent=String(t);e.classList.add('show');if(e.__t){clearTimeout(e.__t);}e.__t=setTimeout(function(){e.classList.remove('show');},1800);}else{console.log('[aura]',t);}}catch(x){}}
 window.pcToast=pcToast;
 function pcSetInput(){var o=$id('input');if(!o||o.tagName==='TEXTAREA'){return o;}
   var ta=document.createElement('textarea');ta.id='input';ta.rows=1;ta.placeholder='اكتب رسالتك... (Enter يرسل، Shift+Enter سطر جديد)';
@@ -41,16 +41,13 @@ var CMDS=[
   ['الذاكرة','Alt+M',function(){openMemory();}],
   ['فتح ملف','Ctrl+O',function(){pcOpenFile();}],
   ['فتح مجلد','Ctrl+Shift+O',function(){pcOpenFolder();}],
-  ['تثبيت التطبيق','',function(){pcInstall();}],
+  ['تثبيت التطبيق','',function(){pcInstall();pcToast('لو مفيش زرار تثبيت في شريط العنوان، التطبيق مش جاهز للتثبيت من العنوان ده (لازم http أو https).');}],
   ['الاختصارات','?',function(){pcKeys();}],
-  ['وضع الصوت','',function(){toggleVoice();}],
+  ['وضع الصوت','',function(){toggleVoice();pcToast('وضع الصوت: '+((typeof voiceOn!=='undefined'&&voiceOn)?'شغال':'مقفول'));}],
   ['بحث في المحادثة','Ctrl+Shift+F',function(){pcSearch(true);}],
   ['لوحة الملفات','',function(){pcFilesPanelToggle();}],
   ['المهارات','',function(){toggleSettings();setTimeout(function(){var e=document.getElementById('skills');if(e){e.scrollIntoView({block:'center'});e.focus();}},450);}],
-  ['الأذكار','',function(){toggleAdhkar();}],
-  ['مواقيت الصلاة','',function(){togglePray();}],
-  ['وضع الدراسة','',function(){toggleStudy();}],
-  ['وضع الليل','',function(){toggleBat();}]
+  ['وضع الدراسة','',function(){toggleStudy();pcToast('وضع الدراسة اتغير.');}]
 ];
 function pcPal(show){
   var p=$id('pcPal');if(!p){return;}
@@ -192,6 +189,7 @@ window.pcSearch=async function(show){
   }
   inp.addEventListener('input',function(){clearTimeout(t0);t0=setTimeout(run,180);});
   inp.addEventListener('keydown',function(e){if(e.key==='Escape'){box.style.display='none';}});
+  list.innerHTML='<div style="padding:6px;opacity:.7">اكتب كلمة وانا ادور في كل الرسايل المحفوظة على الجهاز</div>';
   inp.focus();
   return true;
 };
