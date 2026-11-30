@@ -1,4 +1,3 @@
-
 /* ===== PC layer: desktop layout, keyboard, browser mic, PWA ===== */
 (function(){
 var ISPC=!(window.Android&&Android.startVoiceInput);
@@ -96,6 +95,37 @@ function pcBoot(){
   pcSetInput();pcWireInput();pcRebind();
   if(!$id('pcTip')){var t=document.createElement('div');t.id='pcTip';t.textContent='نسخة الكمبيوتر: Ctrl+K للأوامر، Enter يرسل، Shift+Enter سطر جديد';document.body.appendChild(t);setTimeout(function(){try{var e=$id('pcTip');if(e){e.style.opacity='0';setTimeout(function(){if(e&&e.parentNode){e.parentNode.removeChild(e);}},900);}}catch(x){}},7000);}
 }
+
+/* ===== skill pack from a local file (researcher idea: a loader, never a remote install) =====
+   He picks a .md/.txt from his own computer and it is appended to his skills box.
+   Nothing is fetched from the internet and nothing runs. */
+window.pcLoadSkillsFile=function(){
+  var inp=document.getElementById('pcSkillsFile');
+  if(!inp){inp=document.createElement('input');inp.type='file';inp.id='pcSkillsFile';inp.accept='.md,.txt,text/plain,text/markdown';inp.style.display='none';document.body.appendChild(inp);
+    inp.addEventListener('change',function(){
+      var f=inp.files&&inp.files[0];
+      if(!f){return;}
+      if(f.size>200*1024){pcToast('الملف كبير أوي للمهارات (الحد 200 كيلو).');inp.value='';return;}
+      var r=new FileReader();
+      r.onload=function(){
+        var txt=String(r.result||'').trim();
+        if(!txt){pcToast('الملف فاضي.');inp.value='';return;}
+        var box=document.getElementById('skills');
+        if(!box){pcToast('مفيش خانة مهارات.');inp.value='';return;}
+        var sep=box.value.trim()?'\n':'';
+        box.value=box.value+sep+txt;
+        try{if(typeof saveSettings==='function'){saveSettings();}}catch(e){}
+        pcToast('اتضافت مهارات من '+f.name+' ('+txt.length+' حرف).');
+        inp.value='';
+      };
+      r.onerror=function(){pcToast('مقدرتش أقرا الملف.');inp.value='';};
+      r.readAsText(f,'utf-8');
+    });
+  }
+  inp.click();
+};
+window.pcLoadSkills=window.pcLoadSkillsFile;
+
 window.pcPal=pcPal;window.pcPalFilter=pcPalFilter;window.pcRunFirst=pcRunFirst;window.pcKeys=pcKeys;window.pcInstall=pcInstall;window.pcMic=pcMic;
 if(!window.pcOpenFile){window.pcOpenFile=function(){pcToast('فتح الملفات هيتضاف في النسخة الجاية.');};}
 if(!window.pcOpenFolder){window.pcOpenFolder=function(){pcToast('فتح المجلدات هيتضاف في النسخة الجاية.');};}
