@@ -1083,6 +1083,20 @@ async function chatGemini(sys,msgs,key){
   finally{sqFinish();}
 }
 var GBAD={};
+var AG_FINAL_HINT='المرحلة النهائية: مفيش أدوات تانية متاحة. لخّص لفتحي النتيجة من اللي جمعته في المحادثة، قول اللي نفع واللي فشل، ولو محتاج حاجة منه اسأله. متخترعش تفاصيل مش موجودة.';
+async function agFinalGem(sys,conv,key){
+  try{
+    var mdl=GMODELS[gmIdx]||GMODELS[0];
+    var r=await fetchT('https://generativelanguage.googleapis.com/v1beta/models/'+mdl+':generateContent',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({system_instruction:{parts:[{text:sys+'\n\n'+AG_FINAL_HINT}]},contents:conv,generationConfig:{maxOutputTokens:1200}})
+    },25000);
+    if(!r.ok){return '';}
+    var j=await r.json();
+    var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
+    return parts.filter(function(p){return p.text;}).map(function(p){return p.text;}).join('\n');
+  }catch(e){return '';}
+}
 async function chatGeminiInner(sys,msgs,key){
   key=cleanKey(key);
   if(!modelsChecked){
@@ -1142,8 +1156,23 @@ async function chatGeminiInner(sys,msgs,key){
     if(agLeft()<=1){resps.push({text:agNote()});}
     conv.push({role:'user',parts:resps});
   }
-  return {ok:true,reply:agFooter(reply||'(تم)')};
+  var fin=await agFinalGem(sys,conv,key);
+  return {ok:true,reply:agFooter(fin||reply||'(تم)')};
   }catch(e){return {ok:false,err:''+(e&&e.message||e)};}
+
+}
+async function agFinalOAI(P,convo,key,p){
+  try{
+    var headers={'Content-Type':'application/json'};
+    if(key){headers['Authorization']='Bearer '+key;}
+    if(p==='openrouter'){headers['HTTP-Referer']='https://github.com/fathyoman/app-factory';headers['X-Title']='Mosaadi';}
+    var body={model:P.model,messages:convo.concat([{role:'user',content:AG_FINAL_HINT}]),max_tokens:P.maxOut};
+    var r=await fetchT(P.url,{method:'POST',headers:headers,body:JSON.stringify(body)},25000);
+    if(!r.ok){return '';}
+    var j=await r.json();
+    var m=j.choices&&j.choices[0]&&j.choices[0].message;
+    return (m&&m.content)||'';
+  }catch(e){return '';}
 }
 async function chatOAI(p,sys,msgs,key){
   var P=provCfg(p);
@@ -1179,7 +1208,8 @@ async function chatOAI(p,sys,msgs,key){
     }
     if(agLeft()<=1){convo.push({role:'user',content:agNote()});}
   }
-  return {ok:true,reply:agFooter(reply||'(تم)')};
+  var fin2=await agFinalOAI(P,convo,key,p);
+  return {ok:true,reply:agFooter(fin2||reply||'(تم)')};
   }catch(e){return {ok:false,err:''+(e&&e.message||e)};}
 }
 
