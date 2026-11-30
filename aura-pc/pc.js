@@ -233,7 +233,7 @@ document.addEventListener('keydown',function(e){
   if((e.ctrlKey||e.metaKey)&&e.key===','){e.preventDefault();toggleSettings();return;}
   if((e.ctrlKey||e.metaKey)&&k==='o'){e.preventDefault();if(e.shiftKey){pcOpenFolder();}else{pcOpenFile();}return;}
   if(e.altKey&&k==='m'){e.preventDefault();openMemory();return;}
-  if(e.key==='Escape'){var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}var mp=$id('memPage');if(mp&&mp.classList.contains('open')){closeMemory();return;}if(window.busy){pcStop();return;}try{closeDrawer();}catch(x){return;}}
+  if(e.key==='Escape'){var skillCancel=$id('pcSkillsPreviewCancel');if(skillCancel){e.preventDefault();skillCancel.click();return;}var p=$id('pcPal');if(p&&p.style.display==='flex'){pcPal(false);return;}var kb=$id('pcKeysBox');if(kb&&kb.style.display==='flex'){kb.style.display='none';return;}if(typeof setOpen!=='undefined'&&setOpen){toggleSettings();return;}var mp=$id('memPage');if(mp&&mp.classList.contains('open')){closeMemory();return;}if(window.busy){pcStop();return;}try{closeDrawer();}catch(x){return;}}
   if(e.key==='?'&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){pcKeys();}
 },true);
 var deferred=null;
@@ -274,6 +274,25 @@ function pcBoot(){
 /* ===== skill pack from a local file (researcher idea: a loader, never a remote install) =====
    He picks a .md/.txt from his own computer and it is appended to his skills box.
    Nothing is fetched from the internet and nothing runs. */
+window.pcReviewSkillsText=function(name,text){
+  if($id('pcSkillsPreview')){return Promise.resolve(false);}
+  return new Promise(function(resolve){
+    var previous=document.activeElement,overlay=document.createElement('div');overlay.id='pcSkillsPreview';
+    overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','pcSkillsPreviewTitle');
+    overlay.style.cssText='position:fixed;inset:0;background:rgba(2,6,23,.8);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;direction:rtl';
+    var box=document.createElement('div');box.style.cssText='width:min(760px,96vw);max-height:86vh;display:flex;flex-direction:column;background:#111a2b;color:#e2e8f0;border:1px solid #334155;border-radius:14px;padding:18px;box-sizing:border-box';
+    var title=document.createElement('h3');title.id='pcSkillsPreviewTitle';title.textContent='مراجعة المهارات: '+name;title.style.cssText='margin:0 0 10px;font-size:17px;overflow-wrap:anywhere';
+    var note=document.createElement('p');note.textContent='ده النص الكامل للملف. لو ضفته، هيوجّه ردود أورا وهيتبعت مع كلامك للمزود المختار. راجعه، ومتضيفش ملف مش واثق فيه.';note.style.cssText='font-size:14px;line-height:1.6;margin:0 0 10px';
+    var body=document.createElement('pre');body.id='pcSkillsPreviewText';body.textContent=text;body.tabIndex=0;body.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;min-height:80px;max-height:52vh;background:#0b1220;padding:12px;border:1px solid #334155;border-radius:10px;margin:0 0 12px;font-size:13px;line-height:1.6';
+    var actions=document.createElement('div');actions.style.cssText='display:flex;gap:10px;flex-shrink:0';
+    function button(label,id){var b=document.createElement('button');b.textContent=label;b.id=id;b.type='button';b.style.cssText='padding:10px 16px;border-radius:10px;border:1px solid #64748b;background:#334155;color:#fff;cursor:pointer';return b;}
+    var cancel=button('إلغاء','pcSkillsPreviewCancel'),add=button('ضيف المهارات','pcSkillsPreviewAdd');
+    function finish(yes){overlay.remove();if(previous&&previous.focus){previous.focus();}resolve(yes);}
+    cancel.onclick=function(){finish(false);};add.onclick=function(){finish(true);};
+    overlay.addEventListener('keydown',function(e){if(e.key!=='Tab'){return;}var focus=[body,cancel,add],i=focus.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();add.focus();}else if(!e.shiftKey&&i===2){e.preventDefault();body.focus();}});
+    actions.appendChild(cancel);actions.appendChild(add);[title,note,body,actions].forEach(function(n){box.appendChild(n);});overlay.appendChild(box);document.body.appendChild(overlay);cancel.focus();
+  });
+};
 window.pcLoadSkillsFile=function(){
   var inp=document.getElementById('pcSkillsFile');
   if(!inp){inp=document.createElement('input');inp.type='file';inp.id='pcSkillsFile';inp.accept='.md,.txt,text/plain,text/markdown';inp.style.display='none';document.body.appendChild(inp);
@@ -282,11 +301,12 @@ window.pcLoadSkillsFile=function(){
       if(!f){return;}
       if(f.size>200*1024){pcToast('الملف كبير أوي للمهارات (الحد 200 كيلو).');inp.value='';return;}
       var r=new FileReader();
-      r.onload=function(){
+      r.onload=async function(){
         var txt=String(r.result||'').trim();
         if(!txt){pcToast('الملف فاضي.');inp.value='';return;}
         var box=document.getElementById('skills');
         if(!box){pcToast('مفيش خانة مهارات.');inp.value='';return;}
+        if(!await pcReviewSkillsText(f.name,txt)){pcToast('اتلغى. المهارات زي ما هي.');inp.value='';return;}
         var sep=box.value.trim()?'\n':'';
         box.value=box.value+sep+txt;
         try{localStorage.setItem('aiSkills',String(box.value||'').trim());}catch(e){}
