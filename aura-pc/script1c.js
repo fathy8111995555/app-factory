@@ -210,26 +210,7 @@ async function agAsk(promptText){
     return (m&&m.content)||'';
   }catch(e2){return '';}
 }
-async function agCompact(){
-  if(agCompacting||memIsPaused()){return;}
-  var all=HIST.filter(function(m){return m.role!=='day'&&m.text;});
-  if(all.length-sumCount<30){return;}
-  agCompacting=true;
-  try{
-    var chunk=all.slice(sumCount,sumCount+30);
-    var text=chunk.map(function(m){return (m.role==='user'?'فتحي: ':'أورا: ')+String(m.text||'').slice(0,400);}).join('\n');
-    var q='لخّص الجزء ده من محادثة بين فتحي وأورا في نقاط قصيرة (أقصى 500 حرف) تفيد أي مساعد بعدين: حقائق عن فتحي، حاجات اتفقوا عليها، قرارات، ومواضيع مهمة. عربي بسيط من غير مقدمات.';
-    if(summary){q+='\n\nالملخص اللي قبله (ادمجه):\n'+summary;}
-    var out=await agAsk(q+'\n\nالمحادثة:\n'+text);
-    if(!out){return;}
-    summary=out.slice(0,1400);
-    sumCount+=chunk.length;
-    await DB.setMeta('summary',summary);
-    await DB.setMeta('sumCount',sumCount);
-    try{var ms=document.getElementById('memStats');if(ms){var n=await DB.count();ms.textContent='الذاكرة: '+n+' رسالة محفوظة (ملخص يغطي '+sumCount+')';}}catch(e){}
-  }catch(e){
-  }finally{agCompacting=false;}
-}
+async function agCompact(){return maybeSummarize(localStorage.getItem('aiProvider')||'gemini');}
 
 /* ===== chat ===== */
 var busy=false;
@@ -325,8 +306,8 @@ async function send(){
     clearInterval(tint);thinking.classList.remove('think');thinking.textContent=reply||'(تم)';
     if(liveOn){setCaption(reply||'');}
     if(reply&&!spokeThisReply&&(voiceOn||liveOn)&&window.Android){speakReply(reply);}
-    if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});try{agCompact();}catch(ce){}if(!liveOn){addActs(thinking,reply,true);refreshActs();}}
-    try{maybeSummarize(currentProv);}catch(se){} /* scoped: only runs when currentProv is the provider he selected */
+    if(reply){await DB.add('model',reply);HIST.push({role:'model',text:reply,ts:Date.now()});if(!liveOn){addActs(thinking,reply,true);refreshActs();}}
+    try{maybeSummarize(currentProv).catch(function(){});}catch(se){} /* scoped: only runs when currentProv is the provider he selected */
   }catch(e){
     clearInterval(tint);thinking.classList.remove('think');thinking.textContent=window.__auraStopped?'اتوقف بطلبك.':'خطأ: '+e.message;
   }
