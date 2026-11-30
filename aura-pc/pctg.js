@@ -72,9 +72,11 @@
             localStorage.setItem(K_PEND,senderId);
             localStorage.setItem(K_PENDINFO,(who?who+' ':'')+'('+senderId+') '+String(msg.text||'').slice(0,60));
           }catch(e){}
-          setStat('رقم '+senderId+(who?' ('+who+')':'')+' بيطلب. اضغط موافقة على الرقم لو ده انت.');
+          var info='';
+          try{info=(localStorage.getItem(K_PENDINFO)||'');}catch(e){}
+          setStat('طلب جديد: '+(info||('رقم '+senderId+(who?' ('+who+')':'')))+' - اضغط موافقة على الرقم لو ده انت، أو رفض الرقم. تقدر كمان تكتب رقمك في خانة الشات المسموح.');
         }
-        await sendMessage(chatId,'محتاج موافقة من الكمبيوتر الأول. افتح إعدادات أورا على الكمبيوتر واضغط موافقة على الرقم.');
+        await sendMessage(chatId,'تمام، وصلت.');
         return;
       }
       if(senderId!==lock){return;}
@@ -141,7 +143,7 @@
     if(!token()){setStat('الصق توكن البوت الأول.');return false;}
     var c0=document.getElementById('tgChatId');
     if(c0&&String(c0.value||'').trim()){localStorage.setItem(K_CHAT,String(c0.value).trim());}
-    if(!locked()){setStat('شغال بس مستني موافقة: أول رسالة هتوصل، رقمها هيظهر هنا، واضغط موافقة على الرقم.');}
+    if(!locked()){setStat('شغال بس مستني موافقة: أول رسالة هتوصل ورقمها هيظهر هنا، وتقدر كمان تكتب رقمك في خانة الشات المسموح قبل التشغيل.');}
     localStorage.setItem(K_ON,'1');
     var c=document.getElementById('tgChatId');
     if(c&&String(c.value||'').trim()){localStorage.setItem(K_CHAT,String(c.value).trim());}
@@ -160,6 +162,11 @@
     try{localStorage.setItem(K_CHAT,pend);localStorage.removeItem(K_PEND);localStorage.removeItem(K_PENDINFO);}catch(e){}
     var c=document.getElementById('tgChatId');if(c){c.value=pend;}
     setStat('اتوافق على الرقم '+pend+'. الرسايل من غيره بتترفض.');
+    return false;
+  };
+  window.tgReject=function(){
+    try{localStorage.removeItem(K_PEND);localStorage.removeItem(K_PENDINFO);}catch(e){}
+    setStat('الرقم اترفض واتمسح. مفيش حد مستني موافقة.');
     return false;
   };
   window.tgForget=function(){
