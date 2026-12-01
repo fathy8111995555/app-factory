@@ -240,6 +240,10 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        // Nova Telegram bridge: text in, text out. Commands reach the web layer only.
+        NovaTelegram tg = NovaTelegram.get(MainActivity.this);
+        tg.attach(w);
+        w.addJavascriptInterface(tg, "NovaTg");
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void share(String text) {
                 if (!isTrustedCaller()) { return; }
@@ -1436,3 +1440,4 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
+

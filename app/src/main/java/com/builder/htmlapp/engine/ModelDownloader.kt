@@ -1,0 +1,89 @@
+
+package com.builder.htmlapp.engine
+
+import java.io.File
+import java.io.InputStream
+
+/** Where the default local model comes from. Pinned revision, size and sha256 (see docs/engineers/scout.md). */
+object LlamaSource {
+    const val REPO = "Qwen/Qwen2.5-1.5B-Instruct-GGUF"
+    const val REVISION = "91cad51170dc346986eccefdc2dd33a9da36ead9"
+    const val HOST = "huggingface.co"
+    val URL: String = "https://$HOST/$REPO/resolve/$REVISION/${LlamaModel.FILE_NAME}"
+}
+
+/**
+ * Downloads the model into app-private storage. Rules, all in code:
+ *  - Only after the owner taps (confirmed = true). Nothing downloads on its own.
+ *  - Only from the pinned https host. Needs free space for the file plus 20%.
+ *  - Writes to a .part file. The final file appears only when size and sha256 both match the pins;
+ *    on any mismatch the partial file is deleted and the model is never loaded.
+ *  - [open] and [freeBytes] are injected, so tests need no network.
+ */
+object ModelDownloader {
+    sealed class Result {
+        object Done : Result()
+        data class Refused(val reason: String) : Result()
+        data class Failed(val reason: String) : Result()
+    }
+
+    fun download(
+        confirmed: Boolean,
+        dest: File,
+        open: (String) -> InputStream,
+        freeBytes: () -> Long,
+        url: String = LlamaSource.URL,
+        size: Long = LlamaModel.SIZE_BYTES,
+        sha256: String = LlamaModel.SHA256,
+        onProgress: (Long) -> Unit = {},
+        cancelled: () -> Boolean = { false },
+    ): Result {
+        if (!confirmed) return Result.Refused("محتاج موافقتك بالضغط على تنزيل")
+        if (!url.startsWith("https://" + LlamaSource.HOST + "/")) return Result.Refused("المصدر مش مسموح")
+        try {
+            if (freeBytes() < size + size / 5) return Result.Refused("مساحة التخزين مش كفاية")
+            if (LlamaModel.verify(dest, size, sha256)) return Result.Done
+        } catch (e: Exception) {
+            return Result.Failed("فشل فحص الجهاز قبل التنزيل")
+        }
+        val part = File(dest.absolutePath + ".part")
+        try {
+            dest.absoluteFile.parentFile?.mkdirs()
+            var total = 0L
+            open(url).use { input ->
+                part.outputStream().use { out ->
+                    val buf = ByteArray(1 shl 16)
+                    while (true) {
+                        if (cancelled()) { part.delete(); return Result.Failed("اتلغى") }
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > size) { part.delete(); return Result.Failed("الملف أكبر من المتوقع") }
+                        out.write(buf, 0, n)
+                        onProgress(total)
+                    }
+                }
+            }
+            if (!LlamaModel.verify(part, size, sha256)) { part.delete(); return Result.Failed("التحقق فشل (حجم أو sha256). مش هحمّله.") }
+            if (dest.exists()) dest.delete()
+            return if (part.renameTo(dest)) Result.Done else { part.delete(); Result.Failed("مقدرتش أحفظ الملف") }
+        } catch (e: Exception) {
+            part.delete()
+            return Result.Failed(e.javaClass.simpleName)
+        }
+    }
+
+    /** True only when the model file passes the pinned size and hash. Use before loading. */
+    fun readyToLoad(dest: File): Boolean = LlamaModel.verify(dest)
+}
+
+/**
+ * Local model first, then the existing local backend (Ollama). A failure or blank answer from llama
+ * moves on to the fallback. It never sends anything to Gemini: only ModelRouter's own routing does that.
+ */
+class LlamaFirstClient(private val llama: ModelClient, private val fallback: ModelClient) : ModelClient {
+    override fun decide(system: String, user: String): String {
+        val r = try { llama.decide(system, user) } catch (e: Exception) { null }
+        return if (r.isNullOrBlank()) fallback.decide(system, user) else r
+    }
+}

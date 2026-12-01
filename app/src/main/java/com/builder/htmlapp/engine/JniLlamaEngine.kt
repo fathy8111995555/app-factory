@@ -1,0 +1,72 @@
+package com.builder.htmlapp.engine
+
+import android.util.Log
+import java.io.File
+
+/** CPU-only llama.cpp (MIT) adapter. Verify model bytes before creating a native engine. */
+class JniLlamaEngine internal constructor(
+    private val modelFile: File,
+    private val nCtx: Int,
+    private val threads: Int,
+    private val native: NativeBridge,
+    private val verifyModel: (File) -> Boolean
+) : LlamaEngine {
+    constructor(modelFile: File, nCtx: Int = 2048, threads: Int = 4) :
+        this(modelFile, nCtx, threads, RealNativeBridge, { LlamaModel.verify(it) })
+
+    internal interface NativeBridge {
+        fun available(): Boolean
+        fun init(path: String, nCtx: Int, threads: Int): Long
+        fun generate(handle: Long, prompt: String, maxTokens: Int): ByteArray?
+        fun free(handle: Long)
+    }
+
+    private var handle = 0L
+    override fun isAvailable(): Boolean = modelFile.isFile && native.available()
+
+    @Synchronized
+    override fun generate(prompt: String, maxTokens: Int): String {
+        check(isAvailable()) { "llama not available" }
+        if (handle == 0L) {
+            check(verifyModel(modelFile)) { "llama model verification failed" }
+            handle = native.init(modelFile.absolutePath, nCtx, threads)
+            check(handle != 0L) { "llama model load failed" }
+        }
+        val bytes = native.generate(handle, prompt, maxTokens)
+        check(bytes != null) { "llama generation failed" }
+        return String(bytes, Charsets.UTF_8)
+    }
+
+    @Synchronized
+    fun close() {
+        if (handle != 0L) { native.free(handle); handle = 0L }
+    }
+
+    private object RealNativeBridge : NativeBridge {
+        @Volatile private var loaded = false
+        override fun available(): Boolean {
+            if (loaded) return true
+            loaded = try {
+                System.loadLibrary("nova_llama")
+                true
+            } catch (_: UnsatisfiedLinkError) {
+                Log.i("NOVA_LLAMA", "native lib not loaded")
+                false
+            } catch (_: SecurityException) {
+                Log.i("NOVA_LLAMA", "native lib unavailable")
+                false
+            }
+            return loaded
+        }
+        override fun init(path: String, nCtx: Int, threads: Int) = LlamaNative.nativeInit(path, nCtx, threads)
+        override fun generate(handle: Long, prompt: String, maxTokens: Int) = LlamaNative.nativeGenerate(handle, prompt, maxTokens)
+        override fun free(handle: Long) = LlamaNative.nativeFree(handle)
+    }
+}
+
+/** JNI entry points, implemented in app/src/main/cpp-llama/llama_jni.c. */
+internal object LlamaNative {
+    external fun nativeInit(modelPath: String, nCtx: Int, threads: Int): Long
+    external fun nativeFree(ptr: Long)
+    external fun nativeGenerate(ptr: Long, prompt: String, maxTokens: Int): ByteArray?
+}

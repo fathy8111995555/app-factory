@@ -3620,5 +3620,21 @@ sw.className='sw'+(on?' on':'');if(on){box.className='on';setTimeout(function(){
 })();
 
 </script>
+<script>
+/* Nova: Telegram bridge hook. NovaTg is the Java bridge; commands arrive here. */
+window.__novaTg = {
+  onCommand: function (d) {
+    try {
+      window.dispatchEvent(new CustomEvent('nova-tg-command', { detail: d }));
+      if (window.NovaTg && NovaTg.reply) { NovaTg.reply(String(d.messageId), 'وصل: ' + d.text); }
+    } catch (e) {}
+  },
+  status: function () { try { return JSON.parse(NovaTg.status()); } catch (e) { return {}; } },
+  start: function (token, chat) { try { return JSON.parse(NovaTg.start(token, chat)); } catch (e) { return {}; } },
+  stop: function () { try { return JSON.parse(NovaTg.stop()); } catch (e) { return {}; } },
+  send: function (t) { try { return JSON.parse(NovaTg.send(t)); } catch (e) { return {}; } }
+};
+</script>
 </body>
 </html>
+
