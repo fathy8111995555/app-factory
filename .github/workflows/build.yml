@@ -37,7 +37,7 @@ jobs:
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
           CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
         run: |
-          rm -rf app/src/main/assets
+          rm -rf app/src/main/assets/www
           mkdir -p app/src/main/assets/www
           cp -r "$CONTENT_DIR/." app/src/main/assets/www/
           sed -i "s/__APP_NAME__/$APP_NAME/" app/src/main/AndroidManifest.xml
@@ -94,3 +94,4 @@ jobs:
         with:
           name: ${{ github.event.inputs.app_name || 'app' }}-aab
           path: app/build/outputs/bundle/release/app-release.aab
+

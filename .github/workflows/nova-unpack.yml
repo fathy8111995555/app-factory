@@ -1,0 +1,22 @@
+name: nova-unpack (temporary helper)
+on:
+  push:
+    branches: [ 'nova-app-merge-2026-12-01' ]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack merge bundle into the tree
+        run: |
+          set -e
+          test -f nova-merge.tar || { echo "no bundle, nothing to do"; exit 0; }
+          tar -xf nova-merge.tar
+          rm nova-merge.tar
+          git config user.name "nova-merge-helper"
+          git config user.email "nova-merge-helper@users.noreply.github.com"
+          git add -A
+          git commit -m "Nova merge: unpack bundle (engine, tests, docs, Telegram hook, build files)"
+          git push origin HEAD:nova-app-merge-2026-12-01
