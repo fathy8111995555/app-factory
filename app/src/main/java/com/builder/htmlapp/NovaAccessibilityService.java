@@ -1,0 +1,183 @@
+
+package com.builder.htmlapp;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Build;
+import android.view.Display;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import android.os.Bundle;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import com.builder.htmlapp.engine.AppPolicy;
+import com.builder.htmlapp.engine.DslNode;
+import com.builder.htmlapp.engine.ScreenDsl;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Lets Nova read the screen as text and act on it, only inside apps the user
+ * switched on in Nova Control. Password fields are never read. Free, local, no network.
+ */
+public class NovaAccessibilityService extends AccessibilityService {
+    public static volatile NovaAccessibilityService instance;
+    private final List<AccessibilityNodeInfo> indexed = new ArrayList<AccessibilityNodeInfo>();
+
+    @Override
+    protected void onServiceConnected() {
+        instance = this;
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) { }
+
+    @Override
+    public void onInterrupt() { }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        super.onDestroy();
+    }
+
+    /** Package of the app on screen, or null when unreadable. Used to keep sensitive apps off cloud models. */
+    public String foregroundPackage() {
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        if (r == null) return null;
+        CharSequence p = r.getPackageName();
+        return p == null ? null : p.toString();
+    }
+
+    private final ExecutorService shotExecutor = Executors.newSingleThreadExecutor();
+
+    /**
+     * Reads the screen with offline OCR (Tesseract, models in the app dir). Only in apps the user allowed
+     * (bank and wallet apps are never allowed). The text stays on the phone. Needs Android 11+.
+     */
+    @android.annotation.TargetApi(30)
+    public String screenOcr(java.io.File dataDir) {
+        if (Build.VERSION.SDK_INT < 30) return "قراءة الشاشة بالـ OCR محتاجة أندرويد 11 أو أحدث";
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "الشاشة مش متاحة";
+        if (!allowedNow(root)) return "التطبيق ده مش مسموح لنوفا. فعّله من شاشة تحكم نوفا.";
+        com.builder.htmlapp.engine.OcrEngine ocr = new com.builder.htmlapp.engine.OcrEngine(dataDir, "ara+eng");
+        if (!ocr.isReady()) return "موديلات الـ OCR مش متنزلة على الجهاز لسه";
+        final Bitmap[] shot = new Bitmap[1];
+        final CountDownLatch latch = new CountDownLatch(1);
+        takeScreenshot(Display.DEFAULT_DISPLAY, shotExecutor, new AccessibilityService.TakeScreenshotCallback() {
+            @Override public void onSuccess(AccessibilityService.ScreenshotResult r) {
+                try {
+                    Bitmap hw = Bitmap.wrapHardwareBuffer(r.getHardwareBuffer(), r.getColorSpace());
+                    if (hw != null) shot[0] = hw.copy(Bitmap.Config.ARGB_8888, false);
+                    r.getHardwareBuffer().close();
+                } catch (Throwable ignored) {
+                }
+                latch.countDown();
+            }
+            @Override public void onFailure(int errorCode) { latch.countDown(); }
+        });
+        try {
+            if (!latch.await(8, TimeUnit.SECONDS)) return "لقطة الشاشة اتأخرت";
+        } catch (InterruptedException e) {
+            return "اتقطع";
+        }
+        if (shot[0] == null) return "معرفتش آخد لقطة للشاشة";
+        String t = ocr.read(shot[0]);
+        if (t == null || t.trim().isEmpty()) return "مفيش نص واضح على الشاشة";
+        return t.length() > 3000 ? t.substring(0, 3000) : t;
+    }
+
+    private boolean allowedNow(AccessibilityNodeInfo root) {
+        if (root == null || root.getPackageName() == null) return false;
+        String saved = getSharedPreferences("nova_policy", Context.MODE_PRIVATE).getString("allowed", null);
+        return AppPolicy.INSTANCE.isAllowed(AppPolicy.INSTANCE.parse(saved), root.getPackageName().toString());
+    }
+
+    /**
+     * Screen as numbered text lines, rendered by ScreenDsl: secret-looking text is masked before
+     * any model can see it, lines are clipped and the tree is capped. Policy answer if the app is off.
+     */
+    public synchronized String screenText() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) return "الشاشة مش متاحة";
+        if (!allowedNow(root)) return "التطبيق ده مش مسموح لنوفا. فعّله من شاشة تحكم نوفا.";
+        return renderLocked(root).getText();
+    }
+
+    /**
+     * Renders the screen through ScreenDsl and remembers the indexed nodes for tap(index).
+     * Null when the screen is unreadable or the foreground app is not allowed.
+     */
+    public synchronized ScreenDsl.Rendered dumpScreen() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || !allowedNow(root)) return null;
+        return renderLocked(root);
+    }
+
+    private ScreenDsl.Rendered renderLocked(AccessibilityNodeInfo root) {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        ScreenDsl.Rendered r = ScreenDsl.INSTANCE.render(
+                new A11yDslNode(root), dm.widthPixels, dm.heightPixels,
+                ScreenDsl.MAX_LINES, ScreenDsl.MAX_TEXT);
+        indexed.clear();
+        for (DslNode d : r.getNodes()) {
+            indexed.add(((A11yDslNode) d).node());
+        }
+        return r;
+    }
+
+    /** Waits until the rendered screen stops changing or the timeout passes. True when it settled. */
+    public boolean awaitSettle(long timeoutMs) {
+        long deadline = android.os.SystemClock.uptimeMillis() + timeoutMs;
+        String last = null;
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            String now = screenText();
+            if (now.equals(last)) return true;
+            last = now;
+            android.os.SystemClock.sleep(150);
+        }
+        return false;
+    }
+
+    public synchronized boolean tap(int index) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || !allowedNow(root)) return false;
+        if (index < 0 || index >= indexed.size()) return false;
+        AccessibilityNodeInfo n = indexed.get(index);
+        while (n != null && !n.isClickable()) n = n.getParent();
+        return n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    public boolean type(String text) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || !allowedNow(root)) return false;
+        AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+        if (f == null || f.isPassword()) return false;
+        Bundle a = new Bundle();
+        a.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text);
+        return f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a);
+    }
+
+    public boolean back() { return performGlobalAction(GLOBAL_ACTION_BACK); }
+
+    public boolean home() { return performGlobalAction(GLOBAL_ACTION_HOME); }
+
+    public boolean scroll() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null || !allowedNow(root)) return false;
+        return scrollFirst(root);
+    }
+
+    private boolean scrollFirst(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        if (n.isScrollable() && n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (scrollFirst(n.getChild(i))) return true;
+        return false;
+    }
+}

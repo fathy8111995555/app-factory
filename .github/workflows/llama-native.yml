@@ -1,0 +1,28 @@
+name: Llama native build (check)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'integrator/llama' ]
+    paths:
+      - 'scripts/build-llama-android.sh'
+      - 'app/src/main/cpp-llama/**'
+      - '.github/workflows/llama-native.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build libnova_llama.so for arm64-v8a and x86_64
+        run: |
+          set +e
+          bash scripts/build-llama-android.sh > build.log 2>&1
+          rc=$?
+          { echo "### llama native build"; echo '```'; tail -40 build.log; echo '```'; echo "exit $rc"; } >> "$GITHUB_STEP_SUMMARY"
+          ls -l app/src/main/jniLibs/*/libnova_llama.so >> "$GITHUB_STEP_SUMMARY" 2>&1
+          exit $rc

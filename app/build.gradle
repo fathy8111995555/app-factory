@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' }
 android {
     namespace 'com.builder.htmlapp'
     compileSdk 34
@@ -9,4 +9,12 @@ android {
         versionCode 1
         versionName "1.0"
     }
+    kotlinOptions { jvmTarget = '1.8' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+
+dependencies {
+    implementation 'cz.adaptech.tesseract4android:tesseract4android:4.7.0'  // Apache-2.0, offline OCR
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
 }

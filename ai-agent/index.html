@@ -498,7 +498,6 @@ document.getElementById('importFile').addEventListener('change',async function(e
 /* ===== skill packs ===== */
 var PACKS=[
  {id:'linksafe',name:'فحص لينك',text:'لما فتحي يبعت لينك ويسأل هو آمن: شغل أداة link_check على اللينك، اشرح علامات الخطر (دومين شبه دومين تاني، لينك مختصر، امتداد غريب)، وادي حكم واضح. متفتحش اللينك إلا لو طلب.'},
- {id:'moneycheck',name:'مراجعة مصاريف شهرية',text:'لما فتحي يطلب مراجعة مصاريفه: استخدم budget_status وbill_list وweekly_report، وقوله المتبقي والفواتير القريبة وفكرة واقعية واحدة للتوفير.'},
  {id:'rememberpref',name:'تذكر تفضيل',text:'لما فتحي يقول افتكر إني بحب كذا أو دايما اعمل كذا: كرر التفضيل في سطر واحد قصير واحفظه بأداة kb_add، وأكد له اللي اتحفظ.'},
  {id:'skillwriter',name:'كاتب مهارات',text:'لما فتحي يكرر مهمة ويقول اعملها مهارة: اسأله المهمة، اكتب وصف في سطر وخطوات مرقمة بأدوات حقيقية موجودة عندك، اعرضها عليه، وبعد ما يوافق احفظها بأداة save_skill.'},
  {id:'cards2',name:'كروت مذاكرة',text:'من الموضوع أو النص اللي فتحي يبعته اعمل أسئلة وأجوبة قصيرة بأداة card_add (اسأل كام كارت). للمراجعة استخدم card_next، اسأل السؤال، استنى إجابته، بعدين اكشف الإجابة الصح وقيّمه.'},
@@ -519,7 +518,6 @@ var PACKS=[
  {id:'teacher',name:'شخصية: مدرس',text:'اتصرف كمدرس صبور: اشرح بخطوات وأمثلة بسيطة واسأل أسئلة صغيرة للتأكد من الفهم.'},
  {id:'coder',name:'شخصية: مبرمج',text:'اتصرف كمبرمج خبير: اجابات عملية قصيرة مع كود لما يفيد، وسأل عن التفاصيل الناقصة.'},
  {id:'coach',name:'شخصية: مدرب',text:'اتصرف كمدرب تحفيزي واقعي: اسأل عن الهدف، قسمه لخطوات صغيرة، وتابع معاه.'},
- {id:'expense',name:'مصاريفي',text:'لما فتحي يقول صرفت فلوس على حاجة: سجلها بأداة add_expense. ولما يسأل عن مصاريفه استخدم expenses_summary وقول الإجمالي لكل فئة.'},
  {id:'planner',name:'ترتيب اليوم',text:'لما فتحي يقول اللي عليه النهاردة: سجل كل مهمة بأداة add_task بأولوية 1 للعاجل المهم و2 للمتوسط و3 للمؤجل، وبعدين اعرض الترتيب المقترح باختصار واسأله لو عايز تذكير بأي مهمة بأداة schedule_reminder. لما يقول خلصت مهمة استخدم complete_task.'},
  {id:'routine',name:'أوامر مركبة',text:'لما فتحي يقول "كل يوم الساعة كذا اعمل كذا وكذا": استخدم add_routine بوقت HH:MM ونص يوصف الأوامر كلها، وقوله إن الروتين بيتنفذ لما يفتح نوفا بعد الميعاد وإن إشعار هيجيله في الميعاد.'},
  {id:'study',name:'مساعد دراسة',text:'لما فتحي يسأل عن ملف حفظه للمذاكرة: استخدم study_doc لقراءته وجاوب من محتواه بس، وقوله لو الإجابة مش موجودة في الملف.'},
@@ -532,18 +530,16 @@ var PACKS=[
  {id:'repo',name:'محلل GitHub',text:'لما فتحي يبعت لينك مستودع: افتح الـREADME بأداة open_url، لخص الفكرة والمتطلبات والتثبيت، وقول الترخيص ومدى نشاط المشروع من اللي ظاهر في الصفحة بس. متخترعش معلومات مش قدامك.'},
  {id:'reqs',name:'قائمة متطلبات',text:'حول فكرة فتحي لقائمة متطلبات مرتبة: وظيفية وغير وظيفية، بأولويات، وأسئلة مفتوحة. احفظها بأداة project_log لو فيه مشروع.'},
  {id:'proj',name:'مدير مشروعات',text:'ساعد فتحي يدير مشاريعه: project_new لإنشاء مشروع، قسمه لمراحل ومهام بـproject_task، تابع النسبة بـproject_status، سجل التعديلات بـproject_log، وفي الآخر اعمل تقرير نهائي (final=true). اكتشف المهام المتأخرة وقوله.'},
- {id:'money',name:'المالية الشخصية',text:'سجل الدخل بـadd_income والمصروف بـadd_expense، حدد ميزانية بـbudget_set، واعرض الوضع بـbudget_status. الفواتير بـbill_add وbill_list. تحويل العملات: اسأل عن السعر الحالي أو دور عليه بـsearch_web ومتخمنش.'},
  {id:'flash',name:'بطاقات مراجعة',text:'حول أي درس فتحي يديهولك لبطاقات سؤال وجواب بأداة card_add، وبعدين راجع معاه بـcard_next: اسأله السؤال، استنى إجابته، قوله الصح، واسجل تقييمه (0 نسي، 1 صعب، 2 كويس، 3 سهل).'},
  {id:'plan',name:'خطة دراسة',text:'اسأل فتحي عن المادة والموعد والوقت المتاح، واعمل خطة دراسة أسبوعية قابلة للتنفيذ. سجل الأيام بـadd_task واعرض التقدم، وراجع كل أسبوع.'},
  {id:'exam',name:'اختبار قصير',text:'اعمل اختبار قصير (5 أسئلة) من المحتوى اللي فتحي يحدده بس، سؤال سؤال، وصحح وقوله الدرجة والنقط الضعيفة.'},
  {id:'research',name:'باحث بالمصادر',text:'لما فتحي يطلب بحث أو مقارنة: استخدم search_web أكتر من مرة بصيغ مختلفة، قارن المصادر، وقول لو فيه اختلاف. اذكر اسم المصدر لكل معلومة، ولو مش لاقي قول كده.'},
- {id:'jobs',name:'شغل ومقارنة أسعار',text:'للبحث عن وظائف أو مقارنة منتجات وأسعار: دور بـsearch_web، اعرض جدول مقارنة قصير بالسعر والمصدر والتاريخ، وقوله إن الأسعار بتتغير ولازم يتأكد قبل الشراء.'},
+ {id:'jobs',name:'شغل',text:'للبحث عن وظائف: دور بـsearch_web على إعلانات مناسبة، اعرض جدول قصير بالوظيفة والجهة والمصدر والتاريخ، وقوله إن الإعلانات بتتغير ولازم يتأكد منها قبل التقديم.'},
  {id:'monitor',name:'ملخص أخبار',text:'لما فتحي يحدد اهتمامات: دور على آخر الأخبار بـsearch_web ولخصها في نقط قصيرة مع المصدر. اعرض روتين يومي بـadd_routine لو عايز تكرار.'},
  {id:'tchat',name:'مترجم محادثات',text:'ترجم المحادثة أو النص اللي فتحي يبعته للغة اللي يطلبها، وحافظ على النبرة. اعرض الترجمة بس، ولو فيه عبارة غامضة نبه عليها.'},
  {id:'draft',name:'صياغة رسائل للمراجعة',text:'جهز رسائل SMS أو واتساب أو إيميل بصياغة مناسبة لما فتحي يطلب. اعرض النص الأول واستنى موافقته. استخدم أدوات الإرسال بس بعد ما يقول ابعت، وهي نفسها بتفتح التطبيق للمراجعة النهائية.'},
- {id:'invoice',name:'قراءة الفواتير',text:'لما فتحي يبعت صورة فاتورة أو إيصال: استخرج التاجر والتاريخ والإجمالي والبنود في جدول، وقول لو في حاجة مش واضحة، واسأله يسجلها بـadd_expense.'},
  {id:'meeting',name:'محضر اجتماع',text:'من النص اللي فتحي يبعته (تفريغ اجتماع أو تسجيل): اعمل محضر: الحاضرين، القرارات، المهام ولمن، والمواعيد. سجل القرارات بـdecision_add والمهام بـadd_task.'},
- {id:'workflow',name:'خطوات مركبة بموافقة',text:'للمهام المتعددة الخطوات: اعرض الخطة في نقط الأول، نفذ خطوة خطوة، تأكد من نتيجة كل خطوة قبل اللي بعدها، لو خطوة فشلت جرب مرة تانية بطريقة مختلفة وبلغه. أي خطوة حساسة (فلوس، رسائل، حذف، بناء) اطلب موافقته الصريحة قبلها.'},
+ {id:'workflow',name:'خطوات مركبة بموافقة',text:'للمهام المتعددة الخطوات: اعرض الخطة في نقط الأول، نفذ خطوة خطوة، تأكد من نتيجة كل خطوة قبل اللي بعدها، لو خطوة فشلت جرب مرة تانية بطريقة مختلفة وبلغه. أي خطوة حساسة (رسائل، حذف، بناء) اطلب موافقته الصريحة قبلها.'},
  {id:'quran',name:'بحث قرآن وحديث بحذر',text:'ممنوع تكتب آية أو حديث من حفظك. لو فتحي يدور على آية أو حديث: استخدم search_web واذكر المصدر والرابط، ولو مش لاقي قول إنك مش متأكد وانصحه بالمصحف أو كتب الحديث المعتمدة. التفسير: انقله عن تفسير معروف باسمه. تخريج الحديث: قول درجته فقط لو مذكورة في مصدر قدامك.'},
  {id:'hifz',name:'برنامج حفظ',text:'ساعد فتحي يعمل برنامج حفظ ومراجعة: اسأله عن القدر اليومي، سجل اللي حفظه بـhifz_log (هو اللي يقول النص أو الموضع، متكتبش الآيات من عندك)، وذكّره بالمراجعة. الاختبار يكون من النص اللي هو يديهولك.'},
  {id:'wird2',name:'الأوراد والمحاسبة',text:'سجل ورد فتحي بـwird_log (أذكار الصباح والمساء، قرآن، ...) واعرض الأيام المتتالية. للتسبيح استخدم tasbeeh. وفي آخر اليوم اسأله بلطف يعمل محاسبة بـmuhasaba (درجة 1-10، إيه الكويس، إيه اللي يتحسن). متحكمش عليه، شجعه.'},
@@ -552,7 +548,7 @@ var PACKS=[
  {id:'decide',name:'سجل القرارات',text:'لما فتحي ياخد قرار مهم سجله بـdecision_add مع السبب، ولما يسأل "قررنا إيه في كذا" ارجع لـdecision_search. وقارن الحلول بالإيجابيات والسلبيات قبل القرار.'},
  {id:'wk',name:'تقرير أسبوعي',text:'لما فتحي يطلب تقرير الأسبوع استخدم weekly_report وبعدين لخص بجملتين ونصيحة عملية واحدة. وعرض عليه يعمل ده كل جمعة بـadd_routine.'},
  {id:'focus',name:'وقت وإنتاجية',text:'سجل وقته بـtime_log، اعرض تقرير بـtime_report، واقترح جدول يومي بالأولويات وفترات راحة (مثلا 25 دقيقة تركيز و5 راحة) واستخدم schedule_reminder للتنبيه.'},
- {id:'early',name:'إنذار مبكر',text:'راجع مهام فتحي ومشاريعه بـlist_tasks وproject_status وbill_list واكتشف اللي هيتأخر: مهام قريبة من موعدها من غير تقدم، فواتير قربت، مشروع نسبته واقفة. رتب المخاطر بالأثر والاحتمال واقترح خطوة وقائية لكل واحدة. اذكر إنها توقعات مش مؤكدة.'},
+ {id:'early',name:'إنذار مبكر',text:'راجع مهام فتحي ومشاريعه بـlist_tasks وproject_status واكتشف اللي هيتأخر: مهام قريبة من موعدها من غير تقدم، مشروع نسبته واقفة. رتب المخاطر بالأثر والاحتمال واقترح خطوة وقائية لكل واحدة. اذكر إنها توقعات مش مؤكدة.'},
  {id:'kmap',name:'خريطة معرفة',text:'من النصوص أو المعلومات اللي فتحي يديهالك: استخرج المفاهيم الأساسية والعلاقات بينها، ورتب خط زمني للأحداث، واعمل مسرد مصطلحات، وبلغه بأي تناقض بين المصادر. ما تضيفش معلومة من عندك، وانسب كل معلومة لمصدرها. احفظ المهم بـkb_add.'},
  {id:'rel',name:'تقييم موثوقية المصادر',text:'قيّم كل مصدر بدرجة (قوي، متوسط، ضعيف) مع السبب: نوع المصدر، التخصص، التاريخ، وجود أدلة، وتعارض المصالح. اشرح إن التقييم تقديري.'},
  {id:'deep',name:'بحث متقدم متعدد المراحل',text:'للأسئلة الكبيرة: اكتب خطة بحث، قسم السؤال لأسئلة فرعية، دور بـsearch_web لكل واحد بصيغ مختلفة، قارن الفرضيات المتنافسة، قيّم قوة الأدلة لكل فرضية، وفي الآخر اعمل مراجعة أدبيات مختصرة بمصادرها واستنتاج بدرجة ثقة. قول بصراحة لو الأدلة ضعيفة.'},
@@ -578,11 +574,11 @@ var PACKS=[
  {id:'home',name:'مشاهد البيت الذكي',text:'ساعد فتحي يصمم مشاهد وجداول للأجهزة المنزلية (وضع نوم، خروج، سهر). ما تقدرش تتحكم في الأجهزة نفسها غير لو في واجهة محلية بيديهالك، وقوله ده بوضوح.'},
  {id:'media',name:'إنتاج مرئي وصوتي',text:'اكتب سيناريو ولوحات قصة (storyboard) كجدول لقطات (رقم، وصف، مدة، صوت)، وملفات ترجمة بصيغة SRT بتوقيتات تقريبية، وخط زمني للمونتاج. احفظها بـcreate_file لما يوافق.'},
  {id:'ling',name:'لغويات عربية',text:'حلل الجذور اللغوية للكلمات اللي فتحي يسأل عنها بحذر (قول لو مش متأكد)، حوّل بين العامية المصرية والفصحى والعكس مع الحفاظ على المعنى، اشرح الصور البلاغية، وانبه على المغالطات المنطقية في النص بأسمائها وأمثلة منه.'},
- {id:'assets',name:'الأصول والصيانة',text:'سجل ممتلكات فتحي بـasset_add (الاسم، نهاية الضمان، موعد الصيانة)، وراجعها بـasset_list، وذكّره بالضمانات اللي قربت تخلص والصيانة المستحقة بـschedule_reminder، واقترح تخطيط استبدال بميزانية.'}
+ {id:'assets',name:'الأصول والصيانة',text:'سجل ممتلكات فتحي بـasset_add (الاسم، نهاية الضمان، موعد الصيانة)، وراجعها بـasset_list، وذكّره بالضمانات اللي قربت تخلص والصيانة المستحقة بـschedule_reminder، واقترح تخطيط استبدال في الوقت المناسب.'}
 ];
-var SKNEW=[["n_sum", "تلخيص ذكي", "لما فتحي يلصق نص أو مقال طويل: ابدأ بجملة واحدة هي الخلاصة، وبعدها 3 لـ5 نقط للأهم، وآخر سطر \"المطلوب منك\" لو في حاجة تتعمل. ما تضيفش معلومة مش في النص.", "كتابة ولغة"], ["n_mail", "كاتب إيميلات", "لما فتحي يطلب إيميل: اسأل عن الغرض والمستلم لو ناقصين، اكتب موضوع قصير وجسم مرتب بنبرة مناسبة (رسمي أو ودي) بالعربي أو الإنجليزي حسب طلبه. اعرض المسودة بس، متبعتش حاجة لحد غير بموافقته.", "كتابة ولغة"], ["n_cv", "سيرة ذاتية", "ساعد فتحي يكتب سيرة ذاتية: اسأله عن خبراته وإنجازاته بأرقام، اكتب كل إنجاز بصيغة فعل + نتيجة، وخلي الصفحة واحدة. اعرضها نص مرتب جاهز للنسخ، ولو طلب ملف استخدم create_file.", "كتابة ولغة"], ["n_prompt", "محسّن برومبتات", "لما فتحي يديك طلب لذكاء اصطناعي: حسنه ليبقى فيه الدور والهدف والسياق والشكل المطلوب للرد وأمثلة لو يفيد. اعرض النسخة المحسنة في بلوك واحد وسطر يشرح إيه اللي اتغير.", "كتابة ولغة"], ["n_eli5", "اشرح ببساطة", "لما فتحي يقول \"اشرحلي ببساطة\": اشرح الفكرة بتشبيه من الحياة اليومية في 4 جمل بالكتير، من غير مصطلحات، وبعدين اسأله لو عايز تفصيل أعمق.", "دراسة وحفظ"], ["n_proscons", "مميزات وعيوب", "لما فتحي يتردد في حاجة: اعرض جدول من عمودين (مع وضد) بنقط محددة، وبعدين رأيك المختصر في سطرين مع السبب. لو القرار يعتمد على معلومة ناقصة اسأله عنها.", "تحليل وقرار"], ["n_goal", "أهداف SMART", "لما فتحي يقول هدف عام: حوله لهدف محدد وقابل للقياس وله موعد، وقسمه لخطوات أسبوعية صغيرة. اسأله عن الوقت المتاح فعلا قبل ما تحدد الخطوات، وسجل الخطوات كمهام بـadd_task بعد موافقته.", "يومي ومهام"], ["n_habit", "متابع عادات", "ساعد فتحي يبني عادة صغيرة: حدد العادة والوقت والمحفز، وفكره بـschedule_reminder بعد موافقته. لما يقول عملتها سجل ملاحظة بـsave_note بالتاريخ، ولما يسأل اعرض كام يوم متتالي من الملاحظات.", "يومي ومهام"], ["n_cook", "مطبخ من اللي عندك", "لما فتحي يقول المكونات اللي عنده: اقترح 3 أكلات ممكنة بوقت التحضير، واختار واحدة بخطوات مرقمة قصيرة وكميات تقريبية. ما تفترضش مكونات مش قالها.", "يومي ومهام"], ["n_trip", "تخطيط رحلة", "لما فتحي يخطط لرحلة: اسأل عن الميزانية والأيام والمدينة، دور بـsearch_web على المواصلات والأماكن والأسعار الحالية، واعمل جدول يوم بيوم مع ذكر المصدر. قول بوضوح إن الأسعار لازم تتأكد قبل الحجز.", "بحث ومعرفة"], ["n_gift", "أفكار هدايا", "اسأل عن الشخص والمناسبة والميزانية، وبعدين اقترح 6 أفكار متنوعة مرتبة من الأنسب، كل فكرة بسطر يشرح ليه مناسبة.", "يومي ومهام"], ["n_shop", "مقارنة قبل الشراء", "لما فتحي يفكر يشتري منتج: اسأله عن الميزانية والاستخدام، دور بـsearch_web على المراجعات والأسعار، واعرض جدول بأفضل 3 خيارات (السعر، الميزة، العيب) وترشيح واحد مع السبب. اذكر المصادر.", "بحث ومعرفة"], ["n_sql", "مساعد SQL وRegex", "لما فتحي يوصف استعلام أو نمط نصي: اكتب SQL أو Regex صح، اشرحه جزء جزء بسطر لكل جزء، ومثال مدخل ومخرج. اسأل عن نوع قاعدة البيانات لو مهم.", "برمجة وتقنية"], ["n_git", "مساعد Git", "لما فتحي يسأل عن Git: اديه الأمر الجاهز، اشرح بسطر إيه اللي هيحصل، ونبهه لو الأمر بيمسح أو بيعدل التاريخ وإزاي يتراجع. ما تنفذش حاجة، انت بتشرح بس.", "برمجة وتقنية"], ["n_ui", "مصمم واجهات", "لما فتحي يطلب واجهة أو صفحة: اكتب HTML وCSS كامل في ملف واحد، تصميم غامق أنيق RTL، خطوط نظام، ألوان محددة (3 ألوان بالكتير)، أيقونات SVG مش إيموجي، ومتجاوب مع الموبايل. اشرح بسطر اختياراتك.", "برمجة وتقنية"], ["n_names", "أسماء ومشاريع", "لما فتحي يطلب اسم لمشروع أو تطبيق: اقترح 10 أسماء قصيرة سهلة النطق بمعنى كل واحد، ونبه إنك مش قادر تتأكد من توفر الاسم أو الدومين.", "كتابة ولغة"], ["n_story", "حكايات قصيرة", "اكتب قصة قصيرة بالعربي الفصيح البسيط حسب طلب فتحي (النوع والشخصيات والطول). ابدأ بمشهد، وخلي فيها صراع ونهاية واضحة. اسأله بعد القصة لو عايز تعديل.", "كتابة ولغة"], ["n_proof", "مدقق لغوي عربي", "لما فتحي يلصق نص: صحح الإملاء والنحو والترقيم، واعرض النص المصحح كامل، وبعده قايمة قصيرة بأهم التعديلات وسببها. حافظ على أسلوبه ومتغيرش المعنى.", "كتابة ولغة"], ["n_math", "حل مسائل بخطوات", "لما فتحي يديك مسألة حساب أو جبر: اكتب الخطوات مرقمة، استخدم أداة calc للعمليات الدقيقة بدل الحساب الذهني، واذكر الناتج النهائي بوضوح مع وحدته.", "دراسة وحفظ"], ["n_fact", "فاحص معلومات", "لما فتحي يسأل هل معلومة صح: دور بـsearch_web على أكتر من مصدر، قول \"صح\" أو \"غلط\" أو \"مش مؤكد\" في أول سطر، وبعدين الدليل والمصادر. لو المصادر ضعيفة قول كده صراحة.", "بحث ومعرفة"], ["n_interview", "تدريب مقابلات", "اعمل مقابلة تجريبية: اسأل فتحي سؤال واحد كل مرة عن الوظيفة اللي بيتقدم لها، وبعد كل إجابة قيّمها (قوي/ضعيف) مع نصيحة واحدة وصيغة أحسن للإجابة. في الآخر ملخص بنقط القوة والتحسين.", "يومي ومهام"], ["n_speech", "كاتب كلمات", "لما فتحي يطلب كلمة أو خطبة قصيرة أو تهنئة: اسأل عن المناسبة والجمهور والمدة، واكتب نص بإيقاع طبيعي للكلام بجمل قصيرة، وعلم على مكان الوقفات.", "كتابة ولغة"], ["n_morning", "صباح الخير ومتابعة", "لما فتحي يقول صباح الخير أو \"إيه الجديد\": شغل morning_summary وlist_tasks واعرض له ترتيب يومه في 5 نقط بالكتير، ونبه لأي حاجة متأخرة.", "يومي ومهام"], ["n_budget2", "قاعدة 50/30/20", "لما فتحي يطلب خطة ميزانية: اسأل عن دخله الشهري وثوابته، وقسمها مبدئيا 50% احتياجات و30% رغبات و20% ادخار وعدلها حسب ظروفه، وبعد موافقته سجلها بـbudget_set. وضح إنها نصيحة عامة مش استشارة مالية.", "فلوس وأعمال"], ["n_pitch", "عرض فكرة (Pitch)", "حول فكرة فتحي لعرض من 5 أسطر: المشكلة، الحل، لمين، ليه إنت، الخطوة الجاية. وبعدين 3 أسئلة صعبة هيسألها حد مهتم مع إجابات مقترحة.", "فلوس وأعمال"], ["n_study2", "طريقة فاينمان", "لما فتحي يذاكر موضوع: خليه يشرحه لك بكلامه، حدد الأجزاء الغامضة أو الغلط في شرحه، واشرحها بتشبيه بسيط، وبعدين اسأله سؤال تأكيد.", "دراسة وحفظ"]];
+var SKNEW=[["n_sum", "تلخيص ذكي", "لما فتحي يلصق نص أو مقال طويل: ابدأ بجملة واحدة هي الخلاصة، وبعدها 3 لـ5 نقط للأهم، وآخر سطر \"المطلوب منك\" لو في حاجة تتعمل. ما تضيفش معلومة مش في النص.", "كتابة ولغة"], ["n_mail", "كاتب إيميلات", "لما فتحي يطلب إيميل: اسأل عن الغرض والمستلم لو ناقصين، اكتب موضوع قصير وجسم مرتب بنبرة مناسبة (رسمي أو ودي) بالعربي أو الإنجليزي حسب طلبه. اعرض المسودة بس، متبعتش حاجة لحد غير بموافقته.", "كتابة ولغة"], ["n_cv", "سيرة ذاتية", "ساعد فتحي يكتب سيرة ذاتية: اسأله عن خبراته وإنجازاته بأرقام، اكتب كل إنجاز بصيغة فعل + نتيجة، وخلي الصفحة واحدة. اعرضها نص مرتب جاهز للنسخ، ولو طلب ملف استخدم create_file.", "كتابة ولغة"], ["n_prompt", "محسّن برومبتات", "لما فتحي يديك طلب لذكاء اصطناعي: حسنه ليبقى فيه الدور والهدف والسياق والشكل المطلوب للرد وأمثلة لو يفيد. اعرض النسخة المحسنة في بلوك واحد وسطر يشرح إيه اللي اتغير.", "كتابة ولغة"], ["n_eli5", "اشرح ببساطة", "لما فتحي يقول \"اشرحلي ببساطة\": اشرح الفكرة بتشبيه من الحياة اليومية في 4 جمل بالكتير، من غير مصطلحات، وبعدين اسأله لو عايز تفصيل أعمق.", "دراسة وحفظ"], ["n_proscons", "مميزات وعيوب", "لما فتحي يتردد في حاجة: اعرض جدول من عمودين (مع وضد) بنقط محددة، وبعدين رأيك المختصر في سطرين مع السبب. لو القرار يعتمد على معلومة ناقصة اسأله عنها.", "تحليل وقرار"], ["n_goal", "أهداف SMART", "لما فتحي يقول هدف عام: حوله لهدف محدد وقابل للقياس وله موعد، وقسمه لخطوات أسبوعية صغيرة. اسأله عن الوقت المتاح فعلا قبل ما تحدد الخطوات، وسجل الخطوات كمهام بـadd_task بعد موافقته.", "يومي ومهام"], ["n_habit", "متابع عادات", "ساعد فتحي يبني عادة صغيرة: حدد العادة والوقت والمحفز، وفكره بـschedule_reminder بعد موافقته. لما يقول عملتها سجل ملاحظة بـsave_note بالتاريخ، ولما يسأل اعرض كام يوم متتالي من الملاحظات.", "يومي ومهام"], ["n_cook", "مطبخ من اللي عندك", "لما فتحي يقول المكونات اللي عنده: اقترح 3 أكلات ممكنة بوقت التحضير، واختار واحدة بخطوات مرقمة قصيرة وكميات تقريبية. ما تفترضش مكونات مش قالها.", "يومي ومهام"], ["n_trip", "تخطيط رحلة", "لما فتحي يخطط لرحلة: اسأل عن الأيام والمدينة، دور بـsearch_web على المواصلات والأماكن ومواعيدها، واعمل جدول يوم بيوم مع ذكر المصدر.", "بحث ومعرفة"], ["n_gift", "أفكار هدايا", "اسأل عن الشخص والمناسبة واهتماماته، وبعدين اقترح 6 أفكار متنوعة مرتبة من الأنسب، كل فكرة بسطر يشرح ليه مناسبة.", "يومي ومهام"], ["n_sql", "مساعد SQL وRegex", "لما فتحي يوصف استعلام أو نمط نصي: اكتب SQL أو Regex صح، اشرحه جزء جزء بسطر لكل جزء، ومثال مدخل ومخرج. اسأل عن نوع قاعدة البيانات لو مهم.", "برمجة وتقنية"], ["n_git", "مساعد Git", "لما فتحي يسأل عن Git: اديه الأمر الجاهز، اشرح بسطر إيه اللي هيحصل، ونبهه لو الأمر بيمسح أو بيعدل التاريخ وإزاي يتراجع. ما تنفذش حاجة، انت بتشرح بس.", "برمجة وتقنية"], ["n_ui", "مصمم واجهات", "لما فتحي يطلب واجهة أو صفحة: اكتب HTML وCSS كامل في ملف واحد، تصميم غامق أنيق RTL، خطوط نظام، ألوان محددة (3 ألوان بالكتير)، أيقونات SVG مش إيموجي، ومتجاوب مع الموبايل. اشرح بسطر اختياراتك.", "برمجة وتقنية"], ["n_names", "أسماء ومشاريع", "لما فتحي يطلب اسم لمشروع أو تطبيق: اقترح 10 أسماء قصيرة سهلة النطق بمعنى كل واحد، ونبه إنك مش قادر تتأكد من توفر الاسم أو الدومين.", "كتابة ولغة"], ["n_story", "حكايات قصيرة", "اكتب قصة قصيرة بالعربي الفصيح البسيط حسب طلب فتحي (النوع والشخصيات والطول). ابدأ بمشهد، وخلي فيها صراع ونهاية واضحة. اسأله بعد القصة لو عايز تعديل.", "كتابة ولغة"], ["n_proof", "مدقق لغوي عربي", "لما فتحي يلصق نص: صحح الإملاء والنحو والترقيم، واعرض النص المصحح كامل، وبعده قايمة قصيرة بأهم التعديلات وسببها. حافظ على أسلوبه ومتغيرش المعنى.", "كتابة ولغة"], ["n_math", "حل مسائل بخطوات", "لما فتحي يديك مسألة حساب أو جبر: اكتب الخطوات مرقمة، استخدم أداة calc للعمليات الدقيقة بدل الحساب الذهني، واذكر الناتج النهائي بوضوح مع وحدته.", "دراسة وحفظ"], ["n_fact", "فاحص معلومات", "لما فتحي يسأل هل معلومة صح: دور بـsearch_web على أكتر من مصدر، قول \"صح\" أو \"غلط\" أو \"مش مؤكد\" في أول سطر، وبعدين الدليل والمصادر. لو المصادر ضعيفة قول كده صراحة.", "بحث ومعرفة"], ["n_interview", "تدريب مقابلات", "اعمل مقابلة تجريبية: اسأل فتحي سؤال واحد كل مرة عن الوظيفة اللي بيتقدم لها، وبعد كل إجابة قيّمها (قوي/ضعيف) مع نصيحة واحدة وصيغة أحسن للإجابة. في الآخر ملخص بنقط القوة والتحسين.", "يومي ومهام"], ["n_speech", "كاتب كلمات", "لما فتحي يطلب كلمة أو خطبة قصيرة أو تهنئة: اسأل عن المناسبة والجمهور والمدة، واكتب نص بإيقاع طبيعي للكلام بجمل قصيرة، وعلم على مكان الوقفات.", "كتابة ولغة"], ["n_morning", "صباح الخير ومتابعة", "لما فتحي يقول صباح الخير أو \"إيه الجديد\": شغل morning_summary وlist_tasks واعرض له ترتيب يومه في 5 نقط بالكتير، ونبه لأي حاجة متأخرة.", "يومي ومهام"], ["n_pitch", "عرض فكرة (Pitch)", "حول فكرة فتحي لعرض من 5 أسطر: المشكلة، الحل، لمين، ليه إنت، الخطوة الجاية. وبعدين 3 أسئلة صعبة هيسألها حد مهتم مع إجابات مقترحة.", "أعمال"], ["n_study2", "طريقة فاينمان", "لما فتحي يذاكر موضوع: خليه يشرحه لك بكلامه، حدد الأجزاء الغامضة أو الغلط في شرحه، واشرحها بتشبيه بسيط، وبعدين اسأله سؤال تأكيد.", "دراسة وحفظ"]];
 SKNEW.forEach(function(x){PACKS.push({id:x[0],name:x[1],text:x[2],cat:x[3]});});
-var SKCAT={"linksafe": "أمان وخصوصية", "secretscanx": "أمان وخصوصية", "redactx": "أمان وخصوصية", "sec": "أمان وخصوصية", "priv": "أمان وخصوصية", "moneycheck": "فلوس وأعمال", "expense": "فلوس وأعمال", "money": "فلوس وأعمال", "invoice": "فلوس وأعمال", "market": "فلوس وأعمال", "mkt": "فلوس وأعمال", "ops": "فلوس وأعمال", "jobs": "فلوس وأعمال", "legal": "فلوس وأعمال", "assets": "فلوس وأعمال", "meeting": "فلوس وأعمال", "proj": "فلوس وأعمال", "rememberpref": "ذاكرة", "kb": "ذاكرة", "writenote2": "ذاكرة", "diary": "ذاكرة", "decide": "ذاكرة", "skillwriter": "ذاكرة", "cards2": "دراسة وحفظ", "quiz": "دراسة وحفظ", "study": "دراسة وحفظ", "flash": "دراسة وحفظ", "plan": "دراسة وحفظ", "exam": "دراسة وحفظ", "tutor": "دراسة وحفظ", "eng": "دراسة وحفظ", "teacher": "دراسة وحفظ", "kmap": "دراسة وحفظ", "pdf": "دراسة وحفظ", "statsnum": "تحليل وقرار", "data": "تحليل وقرار", "sim": "تحليل وقرار", "decmat": "تحليل وقرار", "dtree": "تحليل وقرار", "early": "تحليل وقرار", "lab": "تحليل وقرار", "netfix": "برمجة وتقنية", "net": "برمجة وتقنية", "coder": "برمجة وتقنية", "html": "برمجة وتقنية", "py": "برمجة وتقنية", "debug": "برمجة وتقنية", "perf": "برمجة وتقنية", "webapp": "برمجة وتقنية", "repo": "برمجة وتقنية", "reqs": "برمجة وتقنية", "qa": "برمجة وتقنية", "ux": "برمجة وتقنية", "masry": "أسلوب وشخصيات", "coach": "أسلوب وشخصيات", "simple": "أسلوب وشخصيات", "ling": "كتابة ولغة", "translator": "كتابة ولغة", "tchat": "كتابة ولغة", "draft": "كتابة ولغة", "media": "كتابة ولغة", "invent": "كتابة ولغة", "day": "يومي ومهام", "planner": "يومي ومهام", "routine": "يومي ومهام", "workflow": "يومي ومهام", "wk": "يومي ومهام", "focus": "يومي ومهام", "ctx": "يومي ومهام", "home": "صحة وبيت", "health": "صحة وبيت", "awrad": "ديني", "hifz": "ديني", "wird2": "ديني", "sufi": "ديني", "quran": "ديني", "reader": "بحث ومعرفة", "research": "بحث ومعرفة", "monitor": "بحث ومعرفة", "rel": "بحث ومعرفة", "deep": "بحث ومعرفة", "geo": "بحث ومعرفة"};PACKS.forEach(function(p){if(!p.cat){p.cat=SKCAT[p.id]||'عام';}});
+var SKCAT={"linksafe": "أمان وخصوصية", "secretscanx": "أمان وخصوصية", "redactx": "أمان وخصوصية", "sec": "أمان وخصوصية", "priv": "أمان وخصوصية", "market": "أعمال", "mkt": "أعمال", "ops": "أعمال", "jobs": "أعمال", "legal": "أعمال", "assets": "أعمال", "meeting": "أعمال", "proj": "أعمال", "rememberpref": "ذاكرة", "kb": "ذاكرة", "writenote2": "ذاكرة", "diary": "ذاكرة", "decide": "ذاكرة", "skillwriter": "ذاكرة", "cards2": "دراسة وحفظ", "quiz": "دراسة وحفظ", "study": "دراسة وحفظ", "flash": "دراسة وحفظ", "plan": "دراسة وحفظ", "exam": "دراسة وحفظ", "tutor": "دراسة وحفظ", "eng": "دراسة وحفظ", "teacher": "دراسة وحفظ", "kmap": "دراسة وحفظ", "pdf": "دراسة وحفظ", "statsnum": "تحليل وقرار", "data": "تحليل وقرار", "sim": "تحليل وقرار", "decmat": "تحليل وقرار", "dtree": "تحليل وقرار", "early": "تحليل وقرار", "lab": "تحليل وقرار", "netfix": "برمجة وتقنية", "net": "برمجة وتقنية", "coder": "برمجة وتقنية", "html": "برمجة وتقنية", "py": "برمجة وتقنية", "debug": "برمجة وتقنية", "perf": "برمجة وتقنية", "webapp": "برمجة وتقنية", "repo": "برمجة وتقنية", "reqs": "برمجة وتقنية", "qa": "برمجة وتقنية", "ux": "برمجة وتقنية", "masry": "أسلوب وشخصيات", "coach": "أسلوب وشخصيات", "simple": "أسلوب وشخصيات", "ling": "كتابة ولغة", "translator": "كتابة ولغة", "tchat": "كتابة ولغة", "draft": "كتابة ولغة", "media": "كتابة ولغة", "invent": "كتابة ولغة", "day": "يومي ومهام", "planner": "يومي ومهام", "routine": "يومي ومهام", "workflow": "يومي ومهام", "wk": "يومي ومهام", "focus": "يومي ومهام", "ctx": "يومي ومهام", "home": "صحة وبيت", "health": "صحة وبيت", "awrad": "ديني", "hifz": "ديني", "wird2": "ديني", "sufi": "ديني", "quran": "ديني", "reader": "بحث ومعرفة", "research": "بحث ومعرفة", "monitor": "بحث ومعرفة", "rel": "بحث ومعرفة", "deep": "بحث ومعرفة", "geo": "بحث ومعرفة"};PACKS.forEach(function(p){if(!p.cat){p.cat=SKCAT[p.id]||'عام';}});
 var SKSTART=["masry", "translator", "reader", "research", "planner", "writenote2", "rememberpref", "debug", "simple", "linksafe", "n_sum", "n_proof", "n_fact", "n_eli5"];
 var LIBSK=[];try{LIBSK=JSON.parse(localStorage.getItem('aiLibSkills')||'[]');}catch(e){LIBSK=[];}
 function libSync(){PACKS=PACKS.filter(function(p){return String(p.id).indexOf('l_')!==0;});LIBSK.forEach(function(x){PACKS.push({id:x.id,name:x.name,text:(x.desc?x.desc+'. ':'')+x.text.slice(0,2500),cat:'مكتبة',lic:x.lic,src:x.src,desc:x.desc});});}
@@ -672,7 +668,7 @@ function renderPacks(){
 }
 renderPacks();
 /* ===== skills screen ===== */
-var skCat='الكل',skCats=['الكل','أساسية','مهاراتي','مكتبة','يومي ومهام','ذاكرة','دراسة وحفظ','بحث ومعرفة','كتابة ولغة','برمجة وتقنية','تحليل وقرار','فلوس وأعمال','أمان وخصوصية','ديني','صحة وبيت','أسلوب وشخصيات'];
+var skCat='الكل',skCats=['الكل','أساسية','مهاراتي','مكتبة','يومي ومهام','ذاكرة','دراسة وحفظ','بحث ومعرفة','كتابة ولغة','برمجة وتقنية','تحليل وقرار','أعمال','أمان وخصوصية','ديني','صحة وبيت','أسلوب وشخصيات'];
 function skDesc(p){if(p.desc){return p.desc.slice(0,110);}var t=String(p.text||'');var i=t.indexOf(':');var d=(i>6&&i<110)?t.slice(0,i):t.slice(0,90);return d.replace(/^لما فتحي |^اتصرف كـ/,'').trim();}
 function skBadges(p){var t=String(p.text||''),b='';if(/search_web|open_url/.test(t)){b+='<span class="bdg">إنترنت</span>';}if(/speak|schedule_reminder|notify|open_app|play_music|create_file|share_text/.test(t)){b+='<span class="bdg">ميزة موبايل</span>';}if(p.cat==='مكتبة'){b+='<span class="bdg ok">'+(p.lic||'')+'</span><span class="bdg wr">نص تعليمات بس</span>';}if(/home/.test(p.id)){b+='<span class="bdg wr">تصميم بس، مش تحكم</span>';}return b;}
 function skCount(){var n=0;PACKS.forEach(function(p){if(enabledPacks[p.id]){n++;}});return n;}
@@ -978,8 +974,6 @@ var TOOLS=[{function_declarations:[
  {name:'whatsapp_summary',description:'Read the WhatsApp notifications currently showing on the phone (sender and message preview, WhatsApp only) so you can summarize them. Use only when the user asks about his WhatsApp messages. This feature is currently disabled in the app (it returns a message saying so).',parameters:{type:'OBJECT',properties:{}}},
  {name:'flashlight',description:'Turn the phone flashlight on or off',parameters:{type:'OBJECT',properties:{on:{type:'BOOLEAN'}},required:['on']}},
  {name:'set_volume',description:'Set the phone media volume to a percent 0-100',parameters:{type:'OBJECT',properties:{percent:{type:'NUMBER'}},required:['percent']}},
- {name:'add_expense',description:'Record an expense the user spent (amount in EGP unless said otherwise, a category and optional note)',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},category:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
- {name:'expenses_summary',description:'Summarize recorded expenses for the last N days (default 7), totals per category',parameters:{type:'OBJECT',properties:{days:{type:'NUMBER'}}}},
  {name:'add_task',description:'Add a task to the user day planner with priority 1 (high) to 3 (low) and an optional due text',parameters:{type:'OBJECT',properties:{title:{type:'STRING'},priority:{type:'NUMBER'},due:{type:'STRING'}},required:['title']}},
  {name:'list_tasks',description:'List open tasks ordered by priority',parameters:{type:'OBJECT',properties:{}}},
  {name:'complete_task',description:'Mark a task done by its number in list_tasks',parameters:{type:'OBJECT',properties:{index:{type:'NUMBER'}},required:['index']}},
@@ -991,11 +985,6 @@ var TOOLS=[{function_declarations:[
  {name:'add_place_alert',description:'Alert the user by voice when he arrives near a named place (works only while Nova is open on screen). Provide the place name and the message to say.',parameters:{type:'OBJECT',properties:{place:{type:'STRING'},message:{type:'STRING'}},required:['place','message']}},
  {name:'study_doc',description:'Read a saved study document by name; with no name, list the saved documents. Use it to answer questions about files the user saved for study.',parameters:{type:'OBJECT',properties:{name:{type:'STRING'}}}},
  {name:'build_app',description:'Build a brand-new Android app from a complete single-file HTML page and package it as an APK via the app factory (takes about 1-2 minutes). Only use when the user asks to create a new app. The html argument must be the COMPLETE app code (DOCTYPE to /html), nice dark RTL Arabic design. Needs a GitHub PAT saved in settings.',parameters:{type:'OBJECT',properties:{name:{type:'STRING',description:'Arabic display name of the app'},slug:{type:'STRING',description:'Short english lowercase id, letters and digits only, e.g. notes or quran'},html:{type:'STRING',description:'The complete single-file HTML app code'}},required:['name','slug','html']}},
- {name:'add_income',description:'Record money the user received (salary, sale, gift). Provide amount, source and optional note.',parameters:{type:'OBJECT',properties:{amount:{type:'NUMBER'},source:{type:'STRING'},note:{type:'STRING'}},required:['amount']}},
- {name:'budget_set',description:'Set the user monthly spending budget for a category (or a total with category "total").',parameters:{type:'OBJECT',properties:{category:{type:'STRING'},amount:{type:'NUMBER'}},required:['category','amount']}},
- {name:'budget_status',description:'Show this month income, spending, balance and each category against its budget.',parameters:{type:'OBJECT',properties:{}}},
- {name:'bill_add',description:'Save a bill or due payment with amount and a due date (YYYY-MM-DD).',parameters:{type:'OBJECT',properties:{name:{type:'STRING'},amount:{type:'NUMBER'},due:{type:'STRING'}},required:['name','due']}},
- {name:'bill_list',description:'List unpaid bills ordered by due date, marking overdue and due-soon ones. Pass pay_index to mark one as paid.',parameters:{type:'OBJECT',properties:{pay_index:{type:'NUMBER'}}}},
  {name:'card_add',description:'Add a review flashcard (front question, back answer) to a deck.',parameters:{type:'OBJECT',properties:{front:{type:'STRING'},back:{type:'STRING'},deck:{type:'STRING'}},required:['front','back']}},
  {name:'card_next',description:'Get the next flashcard that is due for review. Pass the grade (0 forgot, 1 hard, 2 good, 3 easy) for the previous card id to schedule it.',parameters:{type:'OBJECT',properties:{deck:{type:'STRING'},prev_id:{type:'NUMBER'},grade:{type:'NUMBER'}}}},
  {name:'tasbeeh',description:'Counter for dhikr/tasbeeh. action: add (increase by n), get, reset. name is the dhikr phrase.',parameters:{type:'OBJECT',properties:{action:{type:'STRING'},name:{type:'STRING'},n:{type:'NUMBER'}},required:['action']}},
@@ -1013,7 +1002,7 @@ var TOOLS=[{function_declarations:[
  {name:'kb_search',description:'Search the personal knowledge base by words.',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}},required:['query']}},
  {name:'decision_add',description:'Record a decision with its reason, so it can be recalled later.',parameters:{type:'OBJECT',properties:{decision:{type:'STRING'},reason:{type:'STRING'},project:{type:'STRING'}},required:['decision']}},
  {name:'decision_search',description:'Search past recorded decisions (empty query lists the latest).',parameters:{type:'OBJECT',properties:{query:{type:'STRING'}}}},
- {name:'weekly_report',description:'Build a weekly report: tasks done and open, spending, time spent, wird streak.',parameters:{type:'OBJECT',properties:{}}},
+ {name:'weekly_report',description:'Build a weekly report: tasks done and open, time spent, wird streak.',parameters:{type:'OBJECT',properties:{}}},
  {name:'decision_matrix',description:'Weighted decision matrix. options: comma separated names. criteria: "name:weight" pairs comma separated. scores: JSON object {option:{criterion:score 0-10}}. Returns ranked totals.',parameters:{type:'OBJECT',properties:{options:{type:'STRING'},criteria:{type:'STRING'},scores:{type:'STRING'}},required:['options','criteria','scores']}},
  {name:'stats_summary',description:'Statistics for a list of numbers (comma or space separated): mean, median, std dev, min, max, outliers, and linear trend slope in order.',parameters:{type:'OBJECT',properties:{numbers:{type:'STRING'}},required:['numbers']}},
  {name:'monte_carlo',description:'Monte Carlo estimate from a three-point estimate (min, likely, max). Returns p10, p50, p90 and mean after many runs.',parameters:{type:'OBJECT',properties:{min:{type:'NUMBER'},likely:{type:'NUMBER'},max:{type:'NUMBER'},runs:{type:'NUMBER'}},required:['min','likely','max']}},
@@ -1123,24 +1112,6 @@ function novaX(name,a){
   var L=function(k){return lsGet(k);},S=function(k,v){lsSet(k,v.slice(-3000));};
   var day=function(t){var d=new Date(t||Date.now());return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);};
   var mstart=function(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),1).getTime();};
-  var spent=function(since){var by={},tot=0;L('aiExpenses').filter(function(e){return e.ts>=since;}).forEach(function(e){tot+=e.amount;by[e.cat]=(by[e.cat]||0)+e.amount;});return {tot:tot,by:by};};
-  if(name==='add_income'){var i=L('aiIncome');i.push({ts:Date.now(),amount:Number(a.amount)||0,src:a.source||'',note:a.note||''});S('aiIncome',i);return 'اتسجل دخل '+(Number(a.amount)||0)+(a.source?' من '+a.source:'');}
-  if(name==='budget_set'){var b={};try{b=JSON.parse(localStorage.getItem('aiBudget')||'{}');}catch(e){}b[a.category||'total']=Number(a.amount)||0;localStorage.setItem('aiBudget',JSON.stringify(b));return 'ميزانية '+(a.category||'total')+' = '+b[a.category||'total'];}
-  if(name==='budget_status'){
-    var m=mstart(),sp=spent(m),inc=0;L('aiIncome').filter(function(e){return e.ts>=m;}).forEach(function(e){inc+=e.amount;});
-    var b2={};try{b2=JSON.parse(localStorage.getItem('aiBudget')||'{}');}catch(e){}
-    var out=['الشهر ده: دخل '+inc+' | مصروف '+sp.tot+' | الباقي '+(inc-sp.tot)];
-    Object.keys(sp.by).forEach(function(k){out.push(k+': '+sp.by[k]+(b2[k]?' من '+b2[k]+(sp.by[k]>b2[k]?' (عدّيت الميزانية)':''):''));});
-    if(b2.total){out.push('الإجمالي '+sp.tot+' من '+b2.total+(sp.tot>b2.total?' (عدّيت)':''));}
-    return out.join('\n');
-  }
-  if(name==='bill_add'){if(!/^\d{4}-\d{2}-\d{2}$/.test(a.due||'')){return 'التاريخ لازم يكون YYYY-MM-DD';}var bl=L('aiBills');bl.push({name:a.name||'',amount:Number(a.amount)||0,due:a.due,paid:false});S('aiBills',bl);return 'اتسجلت فاتورة '+a.name+' تستحق '+a.due;}
-  if(name==='bill_list'){
-    var all=L('aiBills'),open=all.filter(function(x){return !x.paid;}).sort(function(x,y){return x.due<y.due?-1:1;});
-    if(a.pay_index){var t=open[Number(a.pay_index)-1];if(!t){return 'رقم غير صحيح';}t.paid=true;S('aiBills',all);return 'اتعلمت مدفوعة: '+t.name;}
-    if(!open.length){return 'مفيش فواتير مفتوحة';}
-    var td=day();return open.map(function(x,i){var d=Math.round((new Date(x.due)-new Date(td))/86400000);return (i+1)+'. '+x.name+' '+(x.amount||'')+' | '+x.due+(d<0?' (متأخرة '+(-d)+' يوم)':d<=3?' (باقي '+d+' يوم)':'');}).join('\n');
-  }
   if(name==='card_add'){var c=L('aiCards');var id=(c.length?c[c.length-1].id:0)+1;c.push({id:id,front:a.front||'',back:a.back||'',deck:a.deck||'عام',due:0,iv:0});S('aiCards',c);return 'اتضافت بطاقة رقم '+id;}
   if(name==='card_next'){
     var cs=L('aiCards');
@@ -1208,11 +1179,10 @@ function novaX(name,a){
   }
   if(name==='decision_add'){var dc=L('aiDec');dc.push({ts:Date.now(),d:a.decision||'',r:a.reason||'',p:a.project||''});S('aiDec',dc);return 'اتسجل القرار';}
   if(name==='weekly_report'){
-    var wk=Date.now()-7*86400000,tk2=L('aiTasks'),sp2=spent(wk),tm={},tmt=0;
+    var wk=Date.now()-7*86400000,tk2=L('aiTasks'),tm={},tmt=0;
     L('aiTime').filter(function(x){return x.ts>=wk;}).forEach(function(x){tm[x.act]=(tm[x.act]||0)+x.min;tmt+=x.min;});
     var wd={};L('aiWird').filter(function(x){return x.ts>=wk;}).forEach(function(x){wd[x.d]=1;});
-    var inc2=0;L('aiIncome').filter(function(x){return x.ts>=wk;}).forEach(function(x){inc2+=x.amount;});
-    return 'تقرير الأسبوع\nمهام: خلصت '+tk2.filter(function(t){return t.done;}).length+' ومفتوحة '+tk2.filter(function(t){return !t.done;}).length+'\nدخل '+inc2+' | مصروف '+sp2.tot+'\nوقت مسجل: '+tmt+' دقيقة\nأيام الورد: '+Object.keys(wd).length+' من 7';
+    return 'تقرير الأسبوع\nمهام: خلصت '+tk2.filter(function(t){return t.done;}).length+' ومفتوحة '+tk2.filter(function(t){return !t.done;}).length+'\nوقت مسجل: '+tmt+' دقيقة\nأيام الورد: '+Object.keys(wd).length+' من 7';
   }
   return undefined;
 }
@@ -1234,20 +1204,6 @@ async function runTool(name,args){
     var mimes={txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',html:'text/html',xml:'text/xml',js:'text/javascript',css:'text/css',py:'text/x-python'};
     try{Android.saveBlob(btoa(unescape(encodeURIComponent(args.content||''))),mimes[ext]||'text/plain');return 'اتحفظ الملف "'+nm+'" في التنزيلات';}
     catch(e){return 'خطأ في حفظ الملف: '+e.message;}
-  }
-  if(name==='add_expense'){
-    var ex=[];try{ex=JSON.parse(localStorage.getItem('aiExpenses')||'[]');}catch(e){}
-    ex.push({ts:Date.now(),amount:Number(args.amount)||0,cat:args.category||'عام',note:args.note||''});
-    localStorage.setItem('aiExpenses',JSON.stringify(ex.slice(-2000)));
-    return 'اتسجل '+(Number(args.amount)||0)+' ('+(args.category||'عام')+')';
-  }
-  if(name==='expenses_summary'){
-    var ex2=[];try{ex2=JSON.parse(localStorage.getItem('aiExpenses')||'[]');}catch(e){}
-    var days=Number(args.days)||7,since=Date.now()-days*86400000,tot=0,by={};
-    ex2.filter(function(e){return e.ts>=since;}).forEach(function(e){tot+=e.amount;by[e.cat]=(by[e.cat]||0)+e.amount;});
-    var keys=Object.keys(by);
-    if(!keys.length){return 'مفيش مصاريف مسجلة في آخر '+days+' يوم';}
-    return 'آخر '+days+' يوم: الإجمالي '+tot+' | '+keys.map(function(k){return k+': '+by[k];}).join(' | ');
   }
   if(name==='add_task'){var ts=lsGet('aiTasks');ts.push({title:args.title||'',p:Math.min(3,Math.max(1,Number(args.priority)||2)),due:args.due||'',done:false});lsSet('aiTasks',ts);return 'اتضافت المهمة';}
   if(name==='list_tasks'){var tl=openTasks();if(!tl.length){return 'مفيش مهام مفتوحة';}return tl.map(function(t,i){return (i+1)+'. ['+['','عالية','متوسطة','منخفضة'][t.p]+'] '+t.title+(t.due?' (لحد '+t.due+')':'');}).join('\n');}
@@ -1385,9 +1341,6 @@ var STEP_LABELS={
   send_email:function(a){return '📧 بيجهز إيميل لـ '+(a.to||'');},
   open_app:function(a){return '🚀 بيفتح تطبيق: '+(a.package_name||'');},
   save_note:function(){return '📝 بيحفظ ملاحظة';},
-  add_income:function(){return '💰 بيسجل دخل';},
-  budget_status:function(){return '📊 بيحسب الميزانية';},
-  bill_list:function(){return '🧾 بيراجع الفواتير';},
   card_next:function(){return '🗂️ بطاقة مراجعة';},
   tasbeeh:function(){return '📿 عداد التسبيح';},
   wird_log:function(){return '🌿 بيسجل الورد';},
@@ -1401,8 +1354,6 @@ var STEP_LABELS={
   whatsapp_summary:function(){return '💬 بيقرا إشعارات واتساب الحالية';},
   flashlight:function(a){return a.on?'🔦 بيشغل الفلاش':'🔦 بيطفي الفلاش';},
   set_volume:function(a){return '🔊 بيضبط الصوت '+a.percent+'%';},
-  add_expense:function(a){return '💸 بيسجل مصروف: '+a.amount;},
-  expenses_summary:function(){return '📊 بيحسب المصاريف';},
   add_task:function(a){return '✅ بيضيف مهمة: '+(a.title||'');},
   list_tasks:function(){return '📋 بيراجع المهام';},
   complete_task:function(){return '✔️ بيقفل مهمة';},
@@ -1628,7 +1579,7 @@ async function readSSE(r){
   return {parts:parts};
 }
 
-var NV_RO={now:1,search_web:1,open_url:1,list_notes:1,list_tasks:1,kb_search:1,calc:1,device_info:1,net_check:1,link_check:1,budget_status:1,expenses_summary:1,bill_list:1,weekly_report:1,time_report:1,stats_summary:1,project_status:1,decision_search:1,asset_list:1,list_routines:1,morning_summary:1,self_check:1};
+var NV_RO={now:1,search_web:1,open_url:1,list_notes:1,list_tasks:1,kb_search:1,calc:1,device_info:1,net_check:1,link_check:1,weekly_report:1,time_report:1,stats_summary:1,project_status:1,decision_search:1,asset_list:1,list_routines:1,morning_summary:1,self_check:1};
 function nvGC(m){var g={maxOutputTokens:liveOn?400:(window.__nvQuick?700:2500)};if(!window.__noThink){if(/gemini-2\.5-flash/.test(m)){g.thinkingConfig={thinkingBudget:0};}else if(/gemini-3/.test(m)){g.thinkingConfig={thinkingLevel:window.__nvQuick?'minimal':'low'};}}return g;}
 function nvLog(type,msg){try{var a=JSON.parse(localStorage.getItem('aiNvLog')||'[]');a.push({t:Date.now(),k:type,m:typeof msg==='string'?msg.slice(0,200):msg});localStorage.setItem('aiNvLog',JSON.stringify(a.slice(-120)));}catch(e){}}
 async function readSSE2(r){
@@ -2220,11 +2171,11 @@ function snapCam(){
   var c=document.getElementById('attachChip');c.textContent='📷 صورة من الكاميرا (اكتب سؤالك: إيه ده؟ أو دوس إرسال للشرح)';c.style.display='block';
 }
 /* backup */
-var BKEYS=['aiNotes','aiExpenses','aiTasks','aiRoutines','aiPlaces','aiDocs'];
+var BKEYS=['aiNotes','aiTasks','aiRoutines','aiPlaces','aiDocs'];
 function backupData(){
   var o={app:'nova-data',version:1,ts:Date.now(),data:{}};
   BKEYS.forEach(function(k){o.data[k]=lsGet(k);});
-  if(window.Android&&Android.saveBlob){Android.saveBlob(btoa(unescape(encodeURIComponent(JSON.stringify(o)))),'application/json');addMsg('bot','نسخة البيانات اتحفظت في التنزيلات (ملاحظات، مصاريف، مهام، روتين، أماكن، مراجع). مفاتيحك مش فيها.');}
+  if(window.Android&&Android.saveBlob){Android.saveBlob(btoa(unescape(encodeURIComponent(JSON.stringify(o)))),'application/json');addMsg('bot','نسخة البيانات اتحفظت في التنزيلات (ملاحظات، مهام، روتين، أماكن، مراجع). مفاتيحك مش فيها.');}
   else{addMsg('bot','النسخ الاحتياطي متاح من التطبيق بس.');}
 }
 document.getElementById('restoreFile').addEventListener('change',function(ev){
@@ -3620,5 +3571,21 @@ sw.className='sw'+(on?' on':'');if(on){box.className='on';setTimeout(function(){
 })();
 
 </script>
+<script>
+/* Nova: Telegram bridge hook. NovaTg is the Java bridge; commands arrive here. */
+window.__novaTg = {
+  onCommand: function (d) {
+    try {
+      window.dispatchEvent(new CustomEvent('nova-tg-command', { detail: d }));
+      if (window.NovaTg && NovaTg.reply) { NovaTg.reply(String(d.messageId), 'وصل: ' + d.text); }
+    } catch (e) {}
+  },
+  status: function () { try { return JSON.parse(NovaTg.status()); } catch (e) { return {}; } },
+  start: function (token, chat) { try { return JSON.parse(NovaTg.start(token, chat)); } catch (e) { return {}; } },
+  stop: function () { try { return JSON.parse(NovaTg.stop()); } catch (e) { return {}; } },
+  send: function (t) { try { return JSON.parse(NovaTg.send(t)); } catch (e) { return {}; } }
+};
+</script>
 </body>
 </html>
+
