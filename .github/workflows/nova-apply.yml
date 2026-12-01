@@ -12,7 +12,9 @@ jobs:
       - name: Apply the updater change
         run: |
           set -e
-          test -f nova-upd.tar || { echo "no bundle"; exit 0; }
+          test -f nova-upd.b64 || { echo "no bundle"; exit 0; }
+          base64 -d nova-upd.b64 > nova-upd.tar
+          rm nova-upd.b64
           tar -xf nova-upd.tar
           rm nova-upd.tar
           python3 patch.py
