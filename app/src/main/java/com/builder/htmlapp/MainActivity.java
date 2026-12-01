@@ -548,6 +548,68 @@ public class MainActivity extends Activity {
                     return "{\"connected\":true,\"type\":\"" + t + "\"}";
                 } catch (Exception e) { return "{}"; }
             }
+            // Background updater (foreground service): survives leaving the app and locking the screen.
+            @JavascriptInterface public String updStart(String url, String token, String digest, String label) {
+                if (!isTrustedCaller()) { return "denied"; }
+                if (!NovaUpdateCore.isAllowedUrl(url) || token == null || token.length() < 10) { return "bad"; }
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4411); } catch (Exception ignored) {}
+                }
+                try {
+                    Intent si = new Intent(MainActivity.this, NovaUpdateService.class);
+                    si.setAction(NovaUpdateService.ACT_START);
+                    si.putExtra("url", url);
+                    si.putExtra("token", token);
+                    si.putExtra("digest", digest == null ? "" : digest);
+                    si.putExtra("label", label == null ? "Nova" : label);
+                    if (Build.VERSION.SDK_INT >= 26) { startForegroundService(si); } else { startService(si); }
+                    return "ok";
+                } catch (Exception e) { return "fail: " + e.getMessage(); }
+            }
+            @JavascriptInterface public String updStatus() {
+                if (!isTrustedCaller()) { return "{}"; }
+                try {
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("state", NovaUpdateService.state);
+                    o.put("done", NovaUpdateService.doneBytes);
+                    o.put("total", NovaUpdateService.totalBytes);
+                    o.put("stage", NovaUpdateService.stage);
+                    o.put("msg", NovaUpdateService.msg);
+                    o.put("label", NovaUpdateService.label);
+                    o.put("apk", NovaUpdateService.apkUri != null && NovaUpdateService.apkUri.length() > 0);
+                    o.put("sha", NovaUpdateService.apkSha);
+                    o.put("dig", NovaUpdateService.digestChecked);
+                    java.io.File pf = new java.io.File(new java.io.File(getFilesDir(), "update"), "nova.zip.part");
+                    o.put("part", pf.exists() ? pf.length() : 0);
+                    return o.toString();
+                } catch (Exception e) { return "{}"; }
+            }
+            @JavascriptInterface public void updCancel() {
+                if (!isTrustedCaller()) { return; }
+                try {
+                    Intent ci = new Intent(MainActivity.this, NovaUpdateService.class);
+                    ci.setAction(NovaUpdateService.ACT_CANCEL);
+                    startService(ci);
+                } catch (Exception ignored) {}
+            }
+            @JavascriptInterface public boolean updInstall() {
+                if (!isTrustedCaller()) { return false; }
+                String u = NovaUpdateService.apkUri;
+                if (u == null || u.length() == 0) { return false; }
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    showToast("Allow install from this app, then try again");
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                    return false;
+                }
+                try {
+                    Intent vi = new Intent(Intent.ACTION_VIEW);
+                    vi.setDataAndType(Uri.parse(u), "application/vnd.android.package-archive");
+                    vi.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    final Intent fvi = vi;
+                    runOnUiThread(new Runnable() { public void run() { try { startActivity(fvi); } catch (Exception e) { showToast("Install failed"); } }});
+                    return true;
+                } catch (Exception e) { return false; }
+            }
             @JavascriptInterface public void installApk(String b64, String name) {
                 if (!isTrustedCaller()) { return; }
                 if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {

@@ -812,7 +812,39 @@ async function nvUnzipFirst(ab){var dv=new DataView(ab),u8=new Uint8Array(ab),e=
  if(method!==8||typeof DecompressionStream==='undefined'){throw new Error('الموبايل مش بيدعم فك الضغط');}
  var out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return {name:name,bytes:new Uint8Array(out)};}
 function nvB64(u8){var s='',ch=0x8000;for(var i=0;i<u8.length;i+=ch){s+=String.fromCharCode.apply(null,u8.subarray(i,i+ch));}return btoa(s);}
-async function nvUpInstall(){var t=localStorage.getItem('aiGhTok');if(!t){nvUpMsg('الصق التوكن الأول واضغط حفظ.');return;}if(!(window.Android&&Android.installApk)){nvUpMsg('التثبيت المباشر مش متاح هنا. استخدم افتح التحميل.');return;}
+/* ===== background update: native foreground service downloads, resumes, checks and offers install ===== */
+var __upTimer=null,__upRun='';
+function nvUpMB(n){return Math.round((n||0)/1048576);}
+function nvUpPoll(runId){if(runId){__upRun=runId;}if(__upTimer){clearInterval(__upTimer);}
+ var tick=function(){var s;try{s=JSON.parse(Android.updStatus());}catch(e){return;}
+  var lb=s.label?(' '+s.label):'';
+  if(s.state==='running'){
+   if(s.stage==='download'){nvUpMsg('بنزّل Nova'+lb+': '+nvUpMB(s.done)+' / '+nvUpMB(s.total)+' ميجا. تقدر تخرج من التطبيق أو تقفل الشاشة والتحميل مكمل (فيه إشعار بالتقدم).');}
+   else if(s.stage==='verify'){nvUpMsg('بتأكد من الملف (الحجم وSHA-256)...');}
+   else if(s.stage==='unzip'||s.stage==='save'){nvUpMsg('بفك الملف وبجهز التثبيت...');}
+   else if(String(s.stage).indexOf('retry')===0){nvUpMsg('النت وقع، بحاول تاني من نفس المكان ('+nvUpMB(s.done)+' ميجا اتنزلوا)...');}
+   else{nvUpMsg('بتوصل بـ GitHub...');}
+   return;}
+  clearInterval(__upTimer);__upTimer=null;
+  if(s.state==='done'){if(__upRun){localStorage.setItem('aiBuildSeen',__upRun);}
+   nvUpMsg('التحميل خلص واتأكدت من الملف'+(s.dig?' (SHA-256 مطابق لـ GitHub)':' (الحجم وسلامة الملف اتأكدوا)')+'. شاشة التثبيت هتفتح. لازم تقول "Nova". لو طلب إذن "التثبيت من التطبيق ده" اسمح وجرب تاني. وفيه إشعار "جاهز للتثبيت" لو خرجت.');
+   try{Android.updInstall();}catch(e){}return;}
+  if(s.state==='error'){nvUpMsg('التحميل وقف: '+s.msg+'. اضغط "حمّل وثبّت مباشرة" تاني وهيكمل من مكانه.');return;}
+  if(s.state==='cancelled'){nvUpMsg('اتلغى التحميل.');return;}
+  if(s.part>0){nvUpMsg('في تحميل ناقص ('+nvUpMB(s.part)+' ميجا). اضغط "حمّل وثبّت مباشرة" وهيكمل من مكانه.');}
+ };
+ tick();__upTimer=setInterval(tick,1000);}
+async function nvUpBg(t){
+ var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};
+ try{nvUpMsg('بدور على آخر نسخة Nova...');var f=await nvUpFind(H);var a=f.art;
+  var url='https://api.github.com/repos/fathyoman/app-factory/actions/artifacts/'+a.id+'/zip';
+  var r=Android.updStart(url,t,a.digest||'','build '+f.num);
+  if(r!=='ok'){window.__upBgBroken=true;nvUpMsg('التحميل في الخلفية مش شغال ('+r+')، بجرب الطريقة العادية...');return nvUpInstall();}
+  nvUpPoll(f.runId);
+ }catch(e){nvUpMsg('وقف: '+((e&&e.message)||e));}}
+setTimeout(function(){try{if(window.Android&&Android.updStatus){var s=JSON.parse(Android.updStatus());if(s.state==='running'){nvUpPoll('');}}}catch(e){}},1500);
+
+async function nvUpInstall(){var t=localStorage.getItem('aiGhTok');if(!t){nvUpMsg('الصق التوكن الأول واضغط حفظ.');return;}if(window.Android&&Android.updStart&&!window.__upBgBroken){return nvUpBg(t);}if(!(window.Android&&Android.installApk)){nvUpMsg('التثبيت المباشر مش متاح هنا. استخدم افتح التحميل.');return;}
  var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};var stage='بدور على آخر نسخة Nova';
  try{nvUpMsg(stage+'...');var f=await nvUpFind(H);var a=f.art;
   stage='بنزّل Nova بيلد '+f.num+' ('+Math.round(a.size_in_bytes/1048576)+' ميجا)';nvUpMsg(stage+'...');var rz=await fetch('https://api.github.com/repos/fathyoman/app-factory/actions/artifacts/'+a.id+'/zip',{headers:H});if(!rz.ok){throw new Error('GitHub رد '+rz.status);}
