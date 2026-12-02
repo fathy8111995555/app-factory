@@ -6,9 +6,15 @@ on:
         description: 'Patch file in the repo to apply'
         required: true
         default: '.github/patches/wiring.patch'
+      base_sha:
+        description: 'sha256 of ai-agent/index.html before patch'
+        required: true
+      result_sha:
+        description: 'sha256 of ai-agent/index.html after patch'
+        required: true
       commit_message:
         required: true
-        default: 'ai-agent/index.html: voice latency wiring + updater fix'
+        default: 'ai-agent/index.html: apply queued patch'
 permissions:
   contents: write
 jobs:
@@ -24,10 +30,10 @@ jobs:
           git config user.name 'nova-integrator'
           git config user.email 'nova-integrator@users.noreply.github.com'
           git checkout origin/main -- ai-agent/index.html
-          echo "fe0db2186a612729128d3a217996a369d74dd9ce2d10ea702f585ad950970458  ai-agent/index.html" | sha256sum -c -
+          echo "${{ inputs.base_sha }}  ai-agent/index.html" | sha256sum -c -
           git apply --check "${{ inputs.patch_path }}"
           git apply "${{ inputs.patch_path }}"
-          echo "6f81da8cda1bbe185f8644941717850b44423bdbf6d5ccb456e2f946721dce4b  ai-agent/index.html" | sha256sum -c -
+          echo "${{ inputs.result_sha }}  ai-agent/index.html" | sha256sum -c -
           git add ai-agent/index.html
           git commit -m "${{ inputs.commit_message }}"
           git push
