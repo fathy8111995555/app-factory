@@ -34,6 +34,9 @@ jobs:
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
           CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
         run: |
+          # Nova must always build as com.fathyoman.aiagent, whatever the package input says.
+          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$PACKAGE_NAME" != "com.fathyoman.aiagent" ]; then echo "Forcing package com.fathyoman.aiagent for Nova (input was $PACKAGE_NAME)"; PACKAGE_NAME=com.fathyoman.aiagent; fi
+          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$PACKAGE_NAME" != "com.fathyoman.aiagent" ]; then echo "Nova package check failed"; exit 1; fi
           rm -rf app/src/main/assets/www
           mkdir -p app/src/main/assets/www
           cp -r "$CONTENT_DIR/." app/src/main/assets/www/
