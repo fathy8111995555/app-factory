@@ -109,17 +109,30 @@ jobs:
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/keystore.jks" --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEY_PASSWORD --ks-key-alias "$KEY_ALIAS" "$RUNNER_TEMP/signed.apk"
           "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk"
       - name: Release guard (package, signature, versionCode)
-        if: ${{ github.event.inputs.content_dir == 'ai-agent' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_PKG: ${{ github.event.inputs.package_name }}
+          CONTENT_DIR: ${{ github.event.inputs.content_dir }}
         run: |
-          set -e
-          PUB=$(gh release list -R "${{ github.repository }}" --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^v1\.0-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1 || true)
-          PUB=${PUB:-0}
-          python3 scripts/release-guard.py --app nova --apk "$RUNNER_TEMP/signed.apk" --published-vc "$PUB" --input-package "$INPUT_PKG" --out "$RUNNER_TEMP/guard-result.json"
+          set -eo pipefail
+          APP=auto
+          if [ "$CONTENT_DIR" = "ai-agent" ]; then APP=nova; fi
+          PUB=$(gh release list -R "$GITHUB_REPOSITORY" --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^v1\.0-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+          if [ -z "$PUB" ]; then echo "::error::could not read the published versionCode, failing closed"; exit 1; fi
+          python3 scripts/release-guard.py --app "$APP" --apk "$RUNNER_TEMP/signed.apk" --published-vc "$PUB" --input-package "$INPUT_PKG" --out "$RUNNER_TEMP/guard-result.json"
+      - name: Package marker for the in-app updater (Nova)
+        if: ${{ github.event.inputs.content_dir == 'ai-agent' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/marker"
+          echo "package=com.fathyoman.aiagent guard=ok" > "$RUNNER_TEMP/marker/pkg.txt"
+      - name: Upload package marker
+        if: ${{ github.event.inputs.content_dir == 'ai-agent' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nova-pkg-com.fathyoman.aiagent
+          path: ${{ runner.temp }}/marker/pkg.txt
       - name: Upload guard result
-        if: ${{ always() && github.event.inputs.content_dir == 'ai-agent' }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: guard-result
