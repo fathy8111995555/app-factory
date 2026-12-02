@@ -108,6 +108,24 @@ jobs:
           "$BT/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/signed.apk"
           "$BT/apksigner" sign --ks "$RUNNER_TEMP/keystore.jks" --ks-pass pass:$KEYSTORE_PASSWORD --key-pass pass:$KEY_PASSWORD --ks-key-alias "$KEY_ALIAS" "$RUNNER_TEMP/signed.apk"
           "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/signed.apk"
+      - name: Release guard (package, signature, versionCode)
+        if: ${{ github.event.inputs.content_dir == 'ai-agent' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_PKG: ${{ github.event.inputs.package_name }}
+        run: |
+          set -e
+          PUB=$(gh release list -R "${{ github.repository }}" --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^v1\.0-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1 || true)
+          PUB=${PUB:-0}
+          python3 scripts/release-guard.py --app nova --apk "$RUNNER_TEMP/signed.apk" --published-vc "$PUB" --input-package "$INPUT_PKG" --out "$RUNNER_TEMP/guard-result.json"
+      - name: Upload guard result
+        if: ${{ always() && github.event.inputs.content_dir == 'ai-agent' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: guard-result
+          path: ${{ runner.temp }}/guard-result.json
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Sign and verify AAB
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
