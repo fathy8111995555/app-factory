@@ -280,7 +280,7 @@ public class NativeTts {
                 float[] s = a.getSamples();
                 if (s == null || s.length == 0) { lastChunk = lastChunk + " (no audio, skipped)"; continue; }
                 int rate0 = a.getSampleRate();
-                if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.sampleRate(); } catch (Throwable e0) { rate0 = 0; } }
+                if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.getSampleRate(); } catch (Throwable e0) { rate0 = 0; } }
                 if (rate0 < 8000 || rate0 > 96000) { rate0 = 24000; }
                 lastAudioMs = (long) (s.length * 1000.0 / rate0);
                 if (stopFlag) { break; }
