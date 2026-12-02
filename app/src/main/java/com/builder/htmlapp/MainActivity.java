@@ -977,10 +977,12 @@ public class MainActivity extends Activity {
                 }
                 public void onBufferReceived(byte[] buf) {}
                 public void onEndOfSpeech() {}
-                public void onError(int error) { voiceCallback(null, error); }
+                public void onError(int error) { voiceCallback(null, error, 0f); }
                 public void onResults(Bundle results) {
                     java.util.ArrayList<String> l = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
-                    voiceCallback(l != null && !l.isEmpty() ? l.get(0) : null, 0);
+                    float[] cs = results.getFloatArray(android.speech.SpeechRecognizer.CONFIDENCE_SCORES);
+                    float conf = (cs != null && cs.length > 0) ? cs[0] : -1f;
+                    voiceCallback(l != null && !l.isEmpty() ? l.get(0) : null, 0, conf);
                 }
                 public void onPartialResults(Bundle b) {
                     java.util.ArrayList<String> pl = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
@@ -1305,10 +1307,10 @@ public class MainActivity extends Activity {
         if (w == null) { return; }
         w.post(new Runnable() { public void run() { w.evaluateJavascript("window.__onSpeakDone && window.__onSpeakDone()", null); }});
     }
-    private void voiceCallback(final String text, final int error) {
+    private void voiceCallback(final String text, final int error, final float conf) {
         if (w == null) { return; }
         final String f = text != null
-            ? "window.__onVoice && window.__onVoice(" + jsQuote(text) + ")"
+            ? "window.__onVoice && window.__onVoice(" + jsQuote(text) + "," + conf + ")"
             : "window.__onVoiceError && window.__onVoiceError(" + error + ")";
         w.post(new Runnable() { public void run() { w.evaluateJavascript(f, null); }});
     }
@@ -1440,4 +1442,3 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
-
