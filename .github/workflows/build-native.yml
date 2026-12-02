@@ -11,6 +11,10 @@ on:
       content_dir:
         description: Content folder to build
         default: ai-agent
+      allow_other_package:
+        description: 'Allow package ids other than com.fathyoman.aiagent (one-off builds only)'
+        required: false
+        default: 'false'
 
 jobs:
   build:
@@ -109,7 +113,10 @@ jobs:
         run: |
           ACTUAL=$("$ANDROID_HOME/build-tools/34.0.0/aapt2" dump packagename "$RUNNER_TEMP/signed.apk")
           echo "APK package: $ACTUAL"
-          test "$ACTUAL" = "com.fathyoman.aiagent" || { echo "FATAL: built APK package is $ACTUAL, expected com.fathyoman.aiagent"; exit 1; }
+          if [ "$ACTUAL" != "com.fathyoman.aiagent" ] && [ "${{ github.event.inputs.allow_other_package }}" != "true" ]; then
+            echo "FATAL: built APK package is $ACTUAL, expected com.fathyoman.aiagent (set allow_other_package=true for one-off builds)"
+            exit 1
+          fi
       - name: Sign and verify AAB
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
