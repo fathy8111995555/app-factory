@@ -1,0 +1,152 @@
+package com.builder.htmlapp.localbrain
+
+import java.io.File
+
+enum class BrainState { NOT_LOADED, LOADING, READY, ERROR }
+
+sealed class LoadResult {
+    data class Ok(val metrics: LoadMetrics?) : LoadResult()
+    data class AlreadyLoaded(val dummy: Boolean = true) : LoadResult()
+    data class Failed(val reason: String, val kind: FailureKind) : LoadResult()
+}
+
+enum class FailureKind { MODEL_FILE, STORAGE, OUT_OF_MEMORY, ENGINE, BUSY }
+
+sealed class GenResult {
+    data class Ok(val text: String, val metrics: ReplyMetrics) : GenResult()
+    data class Failed(val reason: String, val kind: FailureKind) : GenResult()
+}
+
+/**
+ * Owns one on-device Gemma engine. Nothing loads at construction. [load] is called on demand,
+ * on a background thread, and does nothing if the engine is already ready (no reload per message).
+ * Errors never escape: they set state ERROR and come back as results.
+ */
+class LocalBrainManager(
+    private val engineFactory: () -> LlmEngine,
+    private val modelFile: () -> File,
+    private val cacheDir: () -> File?,
+    private val freeSpaceBytes: () -> Long,
+    private val memoryProbe: MemoryProbe? = null,
+    private val clock: () -> Long = { System.nanoTime() / 1_000_000L },
+    val log: BrainLog = BrainLog(),
+    private val minFreeBytes: Long = DEFAULT_MIN_FREE_BYTES,
+    private val maxTokens: Int? = DEFAULT_MAX_TOKENS,
+    private val generateTimeoutMs: Long = 120_000L
+) {
+    companion object {
+        /** Room for the engine's cache files on top of the model itself. */
+        const val DEFAULT_MIN_FREE_BYTES = 300L * 1024 * 1024
+        const val DEFAULT_MAX_TOKENS = 1280
+    }
+
+    private val lock = Any()
+    @Volatile private var engine: LlmEngine? = null
+    @Volatile var state: BrainState = BrainState.NOT_LOADED
+        private set
+    @Volatile var lastError: String? = null
+        private set
+    @Volatile var lastLoadMetrics: LoadMetrics? = null
+        private set
+    @Volatile var lastReplyMetrics: ReplyMetrics? = null
+        private set
+    @Volatile var failureCount: Int = 0
+        private set
+    @Volatile private var generating = false
+
+    val isReady: Boolean get() = state == BrainState.READY
+
+    fun load(): LoadResult {
+        synchronized(lock) {
+            if (state == BrainState.READY && engine != null) return LoadResult.AlreadyLoaded()
+            if (generating) return LoadResult.Failed("busy", FailureKind.BUSY)
+            state = BrainState.LOADING
+            lastError = null
+            val file = modelFile()
+            val check = ModelFileCheck.check(file)
+            if (!check.ok) return fail("model file: ${check.reason}", FailureKind.MODEL_FILE)
+            val free = try { freeSpaceBytes() } catch (e: Throwable) { -1L }
+            if (free in 0 until minFreeBytes) {
+                return fail("not enough free storage: $free bytes free, $minFreeBytes needed", FailureKind.STORAGE)
+            }
+            var e: LlmEngine? = null
+            try {
+                val before = safeMemory()
+                val t0 = clock()
+                e = engineFactory()
+                e.load(file.absolutePath, cacheDir()?.absolutePath, maxTokens)
+                val ms = clock() - t0
+                engine = e
+                val m = LoadMetrics(ms, before, safeMemory())
+                lastLoadMetrics = m
+                state = BrainState.READY
+                log.add("load ok in $ms ms; pss=${m.after?.pssKb}kB heap=${m.after?.javaHeapUsedKb}kB")
+                return LoadResult.Ok(m)
+            } catch (t: OutOfMemoryError) {
+                closeQuietly(e)
+                return fail("out of memory while loading", FailureKind.OUT_OF_MEMORY)
+            } catch (t: Throwable) {
+                closeQuietly(e)
+                return fail("engine load failed: ${t.javaClass.simpleName}: ${t.message.orEmpty().take(200)}", FailureKind.ENGINE)
+            }
+        }
+    }
+
+    /** Loads if needed, then generates. [onChunk] receives streamed pieces when the runtime streams. */
+    fun generate(system: String?, prompt: String, onChunk: (String) -> Unit = {}): GenResult {
+        val loaded = load()
+        if (loaded is LoadResult.Failed) return GenResult.Failed(loaded.reason, loaded.kind)
+        val e: LlmEngine
+        synchronized(lock) {
+            e = engine ?: return GenResult.Failed("engine not available", FailureKind.ENGINE)
+            if (generating) return GenResult.Failed("busy with another reply", FailureKind.BUSY)
+            generating = true
+        }
+        try {
+            val t0 = clock()
+            var first = -1L
+            var chunks = 0
+            val text = e.generate(system, prompt, generateTimeoutMs) { piece ->
+                if (first < 0) first = clock() - t0
+                chunks++
+                onChunk(piece)
+            }
+            val total = clock() - t0
+            val m = ReplyMetrics(if (first < 0) total else first, total, chunks, text.length, safeMemory())
+            lastReplyMetrics = m
+            log.add("reply ok: first=${m.firstChunkMs}ms total=${m.totalMs}ms chars=${m.chars} chunks=${m.chunks} pss=${m.memory?.pssKb}kB")
+            return GenResult.Ok(text, m)
+        } catch (t: OutOfMemoryError) {
+            synchronized(lock) { closeQuietly(engine); engine = null; fail("out of memory while generating", FailureKind.OUT_OF_MEMORY) }
+            return GenResult.Failed("out of memory while generating", FailureKind.OUT_OF_MEMORY)
+        } catch (t: Throwable) {
+            val msg = "generation failed: ${t.javaClass.simpleName}: ${t.message.orEmpty().take(200)}"
+            synchronized(lock) { failureCount++; lastError = msg; log.add(msg) }
+            return GenResult.Failed(msg, FailureKind.ENGINE)
+        } finally {
+            generating = false
+        }
+    }
+
+    /** Releases the engine and its native memory. Safe to call any time; a later load() starts fresh. */
+    fun unload() {
+        synchronized(lock) {
+            closeQuietly(engine)
+            engine = null
+            state = BrainState.NOT_LOADED
+            log.add("unloaded")
+        }
+    }
+
+    private fun fail(reason: String, kind: FailureKind): LoadResult.Failed {
+        failureCount++
+        lastError = reason
+        state = BrainState.ERROR
+        engine = null
+        log.add("FAILED [$kind] $reason")
+        return LoadResult.Failed(reason, kind)
+    }
+
+    private fun closeQuietly(e: LlmEngine?) { try { e?.close() } catch (_: Throwable) {} }
+    private fun safeMemory(): MemorySnapshot? = try { memoryProbe?.snapshot() } catch (_: Throwable) { null }
+}

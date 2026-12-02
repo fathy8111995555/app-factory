@@ -4,17 +4,25 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId "__PACKAGE_NAME__"
-        minSdk 21
+        minSdk 23
         targetSdk 34
         versionCode 1
         versionName "1.0"
     }
-    kotlinOptions { jvmTarget = '1.8' }
+    kotlinOptions {
+        jvmTarget = '1.8'
+        // STAGE 1 ONLY, kept in its own commit so it can be reverted alone.
+        // litertlm-android 0.8.0 is compiled with Kotlin metadata 2.2.x; this project uses Kotlin 1.9.22,
+        // which reads up to 2.0.0. The flag lets 1.9.22 read that library metadata. Remove when Kotlin is upgraded.
+        freeCompilerArgs += ['-Xskip-metadata-version-check']
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 
 dependencies {
     implementation 'cz.adaptech.tesseract4android:tesseract4android:4.7.0'  // Apache-2.0, offline OCR
+    // Local brain (stage 1): on-device Gemma via LiteRT-LM. Apache-2.0. Pulls gson 2.13.2 and kotlinx-coroutines-android 1.9.0.
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.8.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }
