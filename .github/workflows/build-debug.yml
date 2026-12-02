@@ -37,7 +37,7 @@ jobs:
             sed "s/__NOVA_VC__/$((GITHUB_RUN_NUMBER + 1000))/" ota/nova-shell.html > app/src/main/assets/www/index.html
           fi
           sed -i "s/__APP_NAME__/Nova/" app/src/main/AndroidManifest.xml
-          sed -i "s/__PACKAGE_NAME__/com.fathyoman.appfactory/" app/build.gradle
+          sed -i "s/__PACKAGE_NAME__/com.fathyoman.aiagent/" app/build.gradle
           sed -i "s/versionCode 1/versionCode $((GITHUB_RUN_NUMBER + 1000))/" app/build.gradle
           mkdir -p app/src/main/res/drawable
           if [ -f app-content/icon.png ]; then cp app-content/icon.png app/src/main/res/drawable/app_icon.png; fi
