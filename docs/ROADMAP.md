@@ -1,6 +1,29 @@
-# NOVA 2.0 roadmap (input material, not a build order)
+# NOVA roadmap (input material, not a build order)
 
-Owner: supervisor. Updated: 2026-12-02. This file records the forwarded NOVA 2.0 vision document and the ChatGPT architecture batches (Series 03: skills 151-200, Series 04, skills 251-300, skills 301-450) as roadmap context. Nothing here outranks the voice-bug fixes. Do not restructure the repo from this file.
+Owner: supervisor. Updated: 2026-12-02. This file records the NOVA 0.1 target spec, the forwarded NOVA 2.0 vision document and the ChatGPT architecture batches (Series 03: skills 151-200, Series 04, skills 251-300, skills 301-450) as roadmap context. Nothing here outranks the voice-bug fixes. Do not restructure the repo from this file.
+
+## C85 FIRST (rule for every decision)
+
+Default target: Poco C85 - 8 GB RAM, MediaTek Helio G81-Ultra, eMMC storage. Anything that only works on the Poco F3 (Snapdragon 870, UFS 3.1) is NOT adopted. Every engine, model and memory decision is made for the C85.
+
+## NOVA 0.1 target spec (the first deliverable)
+
+One vertical slice that runs entirely offline on the C85: speak in Egyptian Arabic -> transcript -> route intent -> open a real app -> speak the result. Latency logged for STT, routing and tool execution; RAM and thermal measured via dumpsys. The slice ships WITHOUT the LLM, so voice bugs and brain bugs are never confused.
+
+Core design decision: direct commands never touch the LLM. A small intent router handles "open YouTube", "play the last recording", "open settings". The local LLM is the second path, only for compound or open requests.
+
+Engine set (numbers from the proposal; none measured on a C85 yet):
+- STT: Android on-device recognition (createOnDeviceSpeechRecognizer, Android 12+) first; Sherpa-ONNX Whisper Tiny multilingual INT8 (~58 MB download, ~103 MB unpacked) if the on-device Arabic pack is missing; Whisper Base as fallback. Explicitly not Small or Medium.
+- LLM (second path only): Gemma 3 1B IT, LiteRT dynamic INT4 QAT (~529 MB; ~1009 MB RSS measured on an S24 Ultra at 2K context). Not 3B or 7B.
+- TTS: an installed offline Arabic Android voice first; Piper ar_JO-kareem-medium (~63 MB) as an experiment (note: Jordanian voice, not Egyptian).
+- Tools: direct Kotlin. Memory: SQLite first, Room later. Execution: sequential, no multi-agent swarm.
+- No INTERNET permission in the first slice: silent cloud fallback is impossible by construction.
+
+Tool-calling contract: the model returns a structured decision (intent, arguments, requires_confirmation); Kotlin validates it against a registry of known intents, argument types, permissions and safety before anything executes. The model never emits executable code.
+
+Deleted from the design (enforced): two LLMs loaded at once; STT+LLM+TTS permanently resident; a 20-agent system; a vector database; continuous OCR or screen analysis; an always-on wake word; 16K-32K context; re-analysing every command through the model; models bundled inside the APK.
+
+Integrator's task after the APK ships (not tonight, and it must not delay the APK): assess the slice against what Nova already has, and say honestly whether it builds inside this repo or as a separate small module.
 
 ## Current gate
 
@@ -44,7 +67,3 @@ Voice bugs come first, always. Nobody starts subsystem build work (music, files,
 ## Exists vs name-in-a-list (to be filled by the integrator's gap assessment)
 
 The integrator's gap assessment maps each subsystem: exists / partial / absent. Known today: screen text extraction via Accessibility (exists), local llama engine (exists, proven on emulator), native TTS layer (exists, broken - see voice investigation), music/files/programming subsystems (names in a list).
-
-## Open question for Fa
-
-Target phone RAM, internal storage, processor. And: native Kotlin or HTML + Android bridge? (Main has asked him.)
