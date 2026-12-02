@@ -30,6 +30,10 @@ on:
         description: Optional. Expected signing cert SHA-256, no colons. Empty = only compare old vs new.
         default: ''
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
   update-test:
     runs-on: ubuntu-latest
