@@ -54,13 +54,13 @@ jobs:
         run: |
           set -e
           mkdir -p app/src/main/jniLibs app/src/main/assets app/src/main/java/com/k2fsa/sherpa/onnx
-          curl -fL --retry 3 -o /tmp/sherpa-android.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-android.tar.bz2
+          curl -fL --retry 3 -o /tmp/sherpa-android.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/sherpa-onnx-v1.12.14-android.tar.bz2
           mkdir -p /tmp/sherpa-android && tar xjf /tmp/sherpa-android.tar.bz2 -C /tmp/sherpa-android
           SO=$(find /tmp/sherpa-android -type d -name arm64-v8a | head -1)
           echo "jni dir: $SO"; ls -la "$SO"
           mkdir -p app/src/main/jniLibs/arm64-v8a
           cp "$SO"/*.so app/src/main/jniLibs/arm64-v8a/
-          git clone --depth 1 --branch v1.13.8 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
+          git clone --depth 1 --branch v1.12.14 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
           cp /tmp/sherpa-src/sherpa-onnx/java-api/src/main/java/com/k2fsa/sherpa/onnx/*.java app/src/main/java/com/k2fsa/sherpa/onnx/
           cp native-tts/NativeTts.java app/src/main/java/com/builder/htmlapp/NativeTts.java
           cp native-tts/MicQuiet.java app/src/main/java/com/builder/htmlapp/MicQuiet.java
@@ -76,29 +76,33 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           PY
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets
-      - name: Nabra audio proof (desktop, sherpa-onnx==1.13.8, FATAL on empty audio)
+      - name: Voice audio proof (desktop, Piper ar_JO SA_dii, sherpa-onnx==1.12.14, FATAL on empty audio)
         run: |
           set -e
-          pip install -q sherpa-onnx==1.13.8 numpy 2>&1 | tail -2
-          D=/tmp/nabra-82m-arabic-int8
-          ls -la "$D" | head -12
-          ls "$D/espeak-ng-data/ar_dict" "$D/espeak-ng-data/phontab"
+          pip install -q sherpa-onnx==1.12.14 numpy -f https://k2-fsa.github.io/sherpa/onnx/cpu.html 2>&1 | tail -2
+          D=/tmp/dii; mkdir -p $D
+          H=https://huggingface.co/csukuangfj/vits-piper-ar_JO-SA_dii-high-int8/resolve/main
+          curl -fL --retry 3 -o $D/ar_JO-SA_dii-high.onnx $H/ar_JO-SA_dii-high.onnx
+          curl -fL --retry 3 -o $D/tokens.txt $H/tokens.txt
+          SZ=$(stat -c %s $D/ar_JO-SA_dii-high.onnx); echo "model bytes: $SZ"
+          if [ "$SZ" != "18566251" ]; then echo "model size differs from the one pinned in NativeTts.java"; exit 1; fi
+          cp -r /tmp/nabra-82m-arabic-int8/espeak-ng-data $D/
           python3 - <<'PY'
           import sherpa_onnx, sys
           print('sherpa_onnx', sherpa_onnx.__version__)
-          d = '/tmp/nabra-82m-arabic-int8'
+          d = '/tmp/dii'
           texts = {'plain': '\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645 \u0648\u0631\u062d\u0645\u0629 \u0627\u0644\u0644\u0647\u060c \u0623\u0647\u0644\u0627 \u0628\u064a\u0643 \u0641\u064a \u062a\u0637\u0628\u064a\u0642\u064a \u0627\u0644\u062c\u062f\u064a\u062f.',
                    'tashkeel': '\u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627 \u0628\u0650\u0643\u064e \u0641\u0650\u064a \u0646\u064e\u0628\u0652\u0631\u064e\u0629'}
-          k = sherpa_onnx.OfflineTtsKokoroModelConfig(model=d + '/model.int8.onnx', voices=d + '/voices.bin', tokens=d + '/tokens.txt', data_dir=d + '/espeak-ng-data')
-          cfg = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=k, num_threads=2, provider='cpu'))
+          v = sherpa_onnx.OfflineTtsVitsModelConfig(model=d + '/ar_JO-SA_dii-high.onnx', tokens=d + '/tokens.txt', data_dir=d + '/espeak-ng-data')
+          cfg = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=v, num_threads=2, provider='cpu'))
           tts = sherpa_onnx.OfflineTts(cfg)
           bad = 0
           for n, t in texts.items():
               a = tts.generate(t, sid=0, speed=1.0)
-              print('SMOKE %s: samples=%d rate=%d' % (n, len(a.samples), a.sample_rate))
-              if len(a.samples) == 0 or a.sample_rate != 24000: bad += 1
-          if bad: sys.exit('NABRA SMOKE FAILED: empty audio or wrong rate')
-          print('NABRA SMOKE OK: non-empty 24kHz audio for plain+tashkeel')
+              print('PROOF %s: samples=%d rate=%d seconds=%.2f' % (n, len(a.samples), a.sample_rate, len(a.samples) / max(1, a.sample_rate)))
+              if len(a.samples) < 4000 or a.sample_rate < 8000: bad += 1
+          if bad: sys.exit('VOICE PROOF FAILED: empty or too short audio')
+          print('VOICE PROOF OK: non-empty audio for plain+tashkeel')
           PY
       - name: Prepare app icon
         env:
