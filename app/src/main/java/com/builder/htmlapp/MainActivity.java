@@ -21,6 +21,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 public class MainActivity extends Activity {
     private WebView w;
+    private static WebView sWebView;
     private ValueCallback<Uri[]> fileCallback;
     private android.view.View lockOverlay;
     private android.view.View splashView;
@@ -105,6 +106,7 @@ public class MainActivity extends Activity {
         super.onCreate(s);
         if (getIntent() != null && getIntent().getBooleanExtra("quicktalk", false)) { pendingTalk = true; }
         w = new WebView(this);
+        sWebView = w;
         w.getSettings().setJavaScriptEnabled(true);
         w.getSettings().setDomStorageEnabled(true);
         w.getSettings().setDatabaseEnabled(true);
@@ -574,7 +576,24 @@ public class MainActivity extends Activity {
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                     final Intent fi = i;
                     runOnUiThread(new Runnable() { public void run() { try { startActivity(fi); } catch (Exception e) { showToast("Install failed"); } }});
-                } catch (Exception e) { showToast("Install failed"); }
+                } catch (Throwable e) { showToast("Install failed"); }
+            }
+            @JavascriptInterface public boolean updateApkNative(String url, String token, String name) {
+                if (!isTrustedCaller()) { return false; }
+                try {
+                    if (Build.VERSION.SDK_INT < 29) { showToast("Install needs Android 10+"); return false; }
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        showToast("Allow install from this app, then try again");
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                        return false;
+                    }
+                    Intent ui = new Intent(MainActivity.this, ApkUpdateService.class);
+                    ui.putExtra("url", url);
+                    ui.putExtra("token", token);
+                    ui.putExtra("name", name);
+                    if (Build.VERSION.SDK_INT >= 26) { startForegroundService(ui); } else { startService(ui); }
+                    return true;
+                } catch (Throwable t) { showToast("Update start failed"); return false; }
             }
             @JavascriptInterface public void startVoiceInput() {
                 if (!isTrustedCaller()) { return; }
@@ -955,6 +974,26 @@ public class MainActivity extends Activity {
         runOnUiThread(new Runnable() { public void run() {
             Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
         }});
+    }
+    private static String jsStr(String s) {
+        if (s == null) { return "''"; }
+        return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ").replace("\r", " ") + "'";
+    }
+    private static void evalJs(final String js) {
+        final WebView w = sWebView;
+        if (w == null) { return; }
+        w.post(new Runnable() { public void run() {
+            try { w.evaluateJavascript(js, null); } catch (Throwable ignored) {}
+        }});
+    }
+    static void reportUpdateProgress(final int pct, final String stage) {
+        evalJs("if(window.__upProgress){window.__upProgress(" + pct + "," + jsStr(stage) + ");}");
+    }
+    static void reportUpdateError(final String msg) {
+        evalJs("if(window.__upError){window.__upError(" + jsStr(msg) + ");}");
+    }
+    static void reportUpdateDone() {
+        evalJs("if(window.__upDone){window.__upDone();}");
     }
     private long lastRmsMs = 0;
     private void startListening() {
@@ -1441,4 +1480,4 @@ public class MainActivity extends Activity {
         if (sr != null) { try { sr.destroy(); } catch (Exception ignored) {} sr = null; }
         super.onDestroy();
     }
-}
+                }
