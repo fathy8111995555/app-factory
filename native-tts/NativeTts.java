@@ -202,6 +202,14 @@ public class NativeTts {
                 .setKokoro(k).setNumThreads(threads).setDebug(false).setProvider("cpu").build();
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
+            try {
+                GeneratedAudio ga = tts.generate("\u0645\u0631\u062d\u0628\u0627", 0, 1.0f);
+                if (ga == null || ga.getSamples() == null || ga.getSamples().length == 0) { throw new Exception("engine made no audio (no text-to-phoneme step in this build)"); }
+            } catch (Throwable te) {
+                try { tts.release(); } catch (Throwable t2) { }
+                tts = null;
+                throw new Exception("selftest: " + te.getMessage());
+            }
             initMs = System.currentTimeMillis() - t0;
             ready = true;
             msg = "ready";
