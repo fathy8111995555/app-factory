@@ -806,6 +806,12 @@ async function nvUpFind(H){
   if(!r.ok){throw new Error('GitHub رد '+r.status+(r.status===401||r.status===404?' (التوكن غلط أو من غير صلاحية Actions read)':''));}
   var arts=((await r.json()).artifacts||[]).filter(function(a){return a.name==='Nova-apk'&&!a.expired;});
   if(!arts.length){throw new Error('مفيش ملف Nova-apk صالح في GitHub');}
+  /* Package guard: the build publishes a marker artifact named Nova-pkg-<package id> in the same run. Offer only runs whose marker is com.fathyoman.aiagent. */
+  var mr=await fetch('https://api.github.com/repos/fathyoman/app-factory/actions/artifacts?name=Nova-pkg-com.fathyoman.aiagent&per_page=30',{headers:H});
+  var okRuns={};
+  if(mr.ok){((await mr.json()).artifacts||[]).forEach(function(m){if(m.name==='Nova-pkg-com.fathyoman.aiagent'&&!m.expired&&m.workflow_run){okRuns[m.workflow_run.id]=1;}});}
+  arts=arts.filter(function(x){return x.workflow_run&&okRuns[x.workflow_run.id];});
+  if(!arts.length){throw new Error('مفيش نسخة Nova بنفس اسم الحزمة com.fathyoman.aiagent. ممكن النسخة الأخيرة غلط، فمش هنزّل حاجة.');}
   var a=arts[0],runId=a.workflow_run&&a.workflow_run.id,num='?',url='https://github.com/fathyoman/app-factory/actions';
   if(runId){url=url+'/runs/'+runId;try{var rr=await fetch('https://api.github.com/repos/fathyoman/app-factory/actions/runs/'+runId,{headers:H});if(rr.ok){var rj=await rr.json();num=rj.run_number;url=rj.html_url||url;}}catch(e){}}
   return {art:a,runId:String(runId||''),num:num,url:url};
