@@ -1,0 +1,44 @@
+name: Publish release APK
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Actions run id whose APK artifact to publish'
+        required: true
+      artifact_name:
+        description: 'Artifact name'
+        required: true
+        default: 'App Factory-apk'
+      tag:
+        description: 'Release tag to create'
+        required: true
+        default: 'v1.0-1016'
+      title:
+        description: 'Release title'
+        required: true
+        default: 'Nova 1.0 (build 1016, run 16)'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact from run
+        run: |
+          gh run download "${{ inputs.run_id }}" --name "${{ inputs.artifact_name }}" --dir dl
+          find dl -type f -exec ls -la {} \;
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Hash and publish release
+        run: |
+          apk=$(find dl -name '*.apk' | head -1)
+          test -n "$apk" || { echo 'no apk found'; exit 1; }
+          sha256sum "$apk" | tee apk.sha256
+          gh release create "${{ inputs.tag }}" "$apk" apk.sha256 \
+            --title "${{ inputs.title }}" \
+            --notes "Signed release APK from build-native run 16 (commit 9c91fe1). Includes the voice PCM fix. Verify with the attached apk.sha256."
+          echo "RELEASE_URL=$(gh release view "${{ inputs.tag }}" --json url -q .url)"
+          gh release view "${{ inputs.tag }}" --json assets -q '.assets[] | .name + " " + .url'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
