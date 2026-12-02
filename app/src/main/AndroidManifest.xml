@@ -46,6 +46,7 @@
         </receiver>
         <service android:name=".GuardService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <service android:name=".ApkUpdateService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <service android:name="com.builder.htmlapp.localbrain.LocalModelService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
