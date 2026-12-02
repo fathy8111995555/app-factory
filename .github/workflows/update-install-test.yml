@@ -71,7 +71,12 @@ jobs:
           NEW=$(find new -name '*.apk' | head -1)
           echo "OLD=$OLD"; echo "NEW=$NEW"
           test -n "$OLD" -a -n "$NEW"
-          echo "$OLD" > /tmp/oldpath; echo "$NEW" > /tmp/newpath
+          # Copy to fixed absolute paths: the emulator step must not depend on /tmp or on
+          # shell variables from another step.
+          mkdir -p "$GITHUB_WORKSPACE/qa"
+          cp -f "$OLD" "$GITHUB_WORKSPACE/qa/old.apk"
+          cp -f "$NEW" "$GITHUB_WORKSPACE/qa/new.apk"
+          ls -l "$GITHUB_WORKSPACE/qa"
 
           pkg_old=$("$BT/aapt2" dump badging "$OLD" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
           pkg_new=$("$BT/aapt2" dump badging "$NEW" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
@@ -123,7 +128,10 @@ jobs:
           script: |
             set -euo pipefail
             PKG="${{ inputs.package_id }}"
-            OLD=$(cat /tmp/oldpath); NEW=$(cat /tmp/newpath)
+            OLD="$GITHUB_WORKSPACE/qa/old.apk"
+            NEW="$GITHUB_WORKSPACE/qa/new.apk"
+            ls -l "$OLD" "$NEW"
+            [ -s "$OLD" ] && [ -s "$NEW" ] || { echo "::error::APK missing inside the emulator step"; exit 1; }
             adb root || true
             adb wait-for-device
             adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
