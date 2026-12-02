@@ -4,6 +4,63 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <meta name="app-allow-remote" content="true">
+<script>/* Local Gemma settings section */
+(function(){
+var B=window.NovaLocalModel,timer=null;
+function $(i){return document.getElementById(i)}
+var ERR={TOKEN_FORMAT:"التوكن شكله غلط (لازم يبدأ بـ hf_)",NO_TOKEN:"احفظ التوكن الأول",AUTH:"التوكن مرفوض أو لسه مواقفتش على رخصة Gemma",STORAGE:"مفيش مساحة كفاية على الموبايل",NETWORK:"النت وقع، دوس تحميل عشان يكمل من نفس المكان",INTERRUPTED:"التحميل اتقطع، دوس تحميل عشان يكمل",HASH:"الملف اتلف واتمسح، حمّل تاني",BAD_FILE:"الملف مش سليم واتمسح، حمّل تاني",SIZE:"حجم الملف غلط واتمسح",REDIRECT_REFUSED:"التحميل اتحظر لأسباب أمان",NOT_FOUND:"الملف مش موجود على Hugging Face",SERVICE_START:"مقدرتش أشغّل خدمة التحميل"};
+function mb(n){return Math.round(n/1048576)+" ميجا"}
+function parse(s){try{return JSON.parse(s)}catch(e){return null}}
+function render(st){
+ if(!st){return}
+ var pct=st.total>0?Math.min(100,Math.floor(st.bytes*100/st.total)):0;
+ $("lmBar").style.width=(st.installed?100:pct)+"%";
+ var t;
+ if(st.state==="downloading"){t="بينزّل... "+pct+"% ("+mb(st.bytes)+" من "+mb(st.total)+")"}
+ else if(st.installed){t="النموذج جاهز ("+mb(st.bytes)+")"}
+ else if(st.state==="failed"||st.error){t=ERR[st.error]||("فشل: "+st.error)}
+ else if(st.state==="cancelled"){t="اتوقف. دوس تحميل عشان يكمل"}
+ else if(st.bytes>0){t="تحميل ناقص ("+mb(st.bytes)+"). دوس تحميل عشان يكمل"}
+ else{t="مش متحمّل"}
+ if(!st.hasToken&&!st.installed&&st.state!=="downloading"){t+=" | مفيش توكن محفوظ"}
+ $("lmStatus").textContent=t;
+ $("lmFree").textContent=st.free>=0?("المساحة الفاضية: "+mb(st.free)):"";
+ var dl=st.state==="downloading";
+ $("lmDl").style.display=(dl||st.installed)?"none":"";
+ $("lmCancel").style.display=dl?"":"none";
+ $("lmDel").style.display=(dl||(!st.installed&&!(st.bytes>0)))?"none":"";
+ $("lmClearTok").style.display=st.hasToken?"":"none";
+ if(dl&&!timer){timer=setInterval(poll,1000)}
+ if(!dl&&timer){clearInterval(timer);timer=null}
+}
+function poll(){if(B)render(parse(B.status()))}
+window.lmSaveTok=function(){
+ if(!B){return}
+ var el=$("lmTok"),v=el.value;el.value="";
+ var r=parse(B.saveToken(v));v=null;
+ if(r&&!r.ok){$("lmStatus").textContent=ERR[r.error]||r.error}else{poll()}
+};
+window.lmClearTok=function(){if(B){B.clearToken();poll()}};
+window.lmStart=function(){if(B){render(parse(B.start()))}};
+window.lmCancel=function(){if(B){render(parse(B.cancel()))}};
+window.lmDelete=function(){if(B&&confirm("تمسح النموذج المحلي من الموبايل؟")){render(parse(B.delete()))}};
+window.lmToggle=function(on){try{localStorage.setItem("localBrainOn",on?"1":"0")}catch(e){}};
+function mount(){
+ if($("lmCard"))return;
+ var hs=[].slice.call(document.querySelectorAll(".sech")).filter(function(e){return e.textContent.indexOf("الذكاء الاصطناعي والمفاتيح")>=0})[0];
+ if(!hs)return;
+ hs.insertAdjacentHTML("beforebegin","<div class=\"sech\"><span class=\"tile t1\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M9 9h6v6H9z\"/></svg></span>النموذج المحلي</div><div class=\"card\" id=\"lmCard\"><div class=\"s pad\">نموذج Gemma 3 1B بيشتغل على موبايلك من غير نت (حوالي 557 ميجا). لازم توافق على الرخصة من صفحة النموذج بنفسك وتعمل توكن قراءة (Read) من Hugging Face.</div><div class=\"s pad\"><a href=\"https://huggingface.co/litert-community/Gemma3-1B-IT\" target=\"_blank\" rel=\"noopener\" style=\"color:#8ab4f8\">صفحة النموذج (وافق على الرخصة)</a> &nbsp;|&nbsp; <a href=\"https://huggingface.co/settings/tokens\" target=\"_blank\" rel=\"noopener\" style=\"color:#8ab4f8\">إنشاء توكن</a></div><div class=\"fld\"><label>توكن Hugging Face (بيتحفظ على الموبايل بس ومبيتبعتش غير لـ huggingface.co)</label><input type=\"password\" id=\"lmTok\" placeholder=\"hf_...\" autocomplete=\"off\"></div><div class=\"fld\"><button type=\"button\" id=\"lmSaveTok\" onclick=\"lmSaveTok()\">حفظ التوكن</button> <button type=\"button\" id=\"lmClearTok\" onclick=\"lmClearTok()\">مسح التوكن</button></div><div class=\"fld\"><button type=\"button\" id=\"lmDl\" onclick=\"lmStart()\">تحميل النموذج</button> <button type=\"button\" id=\"lmCancel\" onclick=\"lmCancel()\" style=\"display:none\">إيقاف</button> <button type=\"button\" id=\"lmDel\" onclick=\"lmDelete()\">حذف النموذج</button></div><div class=\"fld\"><div style=\"height:8px;background:#1e293b;border-radius:6px;overflow:hidden\"><div id=\"lmBar\" style=\"height:8px;width:0%;background:#4f8cff\"></div></div></div><div class=\"s pad\" id=\"lmStatus\">جاري الفحص...</div><div class=\"s pad\" id=\"lmFree\"></div><div class=\"fld\"><label style=\"display:flex;gap:8px;align-items:center\"><input type=\"checkbox\" id=\"lmOn\" onchange=\"lmToggle(this.checked)\"> استخدم النموذج المحلي في المحادثة (افتراضي: مقفول، Gemini هو الأساسي)</label></div></div>\n");
+}
+function init(){
+ mount();
+ if(!$("lmCard"))return;
+ if(!B){$("lmStatus").textContent="النموذج المحلي مش متاح في النسخة دي";["lmSaveTok","lmClearTok","lmDl","lmDel","lmOn"].forEach(function(i){$(i).disabled=true});return}
+ try{$("lmOn").checked=localStorage.getItem("localBrainOn")==="1"}catch(e){}
+ poll();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
 <title>Nova</title>
 <style>
 html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior:none}
