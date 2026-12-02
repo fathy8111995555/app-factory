@@ -1,6 +1,3 @@
-
-
-
 # Integrator/tester log
 
 Run 1 (30 Nov 2026)
@@ -89,4 +86,14 @@ Run 9 (2 Dec 2026, ~3 AM, first app-factory run)
 - Survey: main is green via manual dispatch (Build debug + emulator test #1; the workflow runs assembleDebug + testDebugUnitTest, so the merged suite incl. money gates, parser edge tests and SelfHeal tests passed, plus the emulator OCR self-test). CI in this repo is workflow_dispatch only - no push or PR triggers - so green-before-merge here means a manual dispatch on the branch, and a manual dispatch on main after merging. docs/engineers carried over (scout/integrator/innovator). Branches: main, nova-bg-updater (5 behind), nova-app-merge-2026-12-01 (1 ahead).
 - Log sync: this file was missing the #61/#62 bullets from the nova-app era (snapshot predated them); restored above.
 - Next (integrator lane, claimed for deconfliction): the optString "null"-string emulator check in the llama-infer harness (llama-infer-test.yml, scripts/emu-llama.sh, LlamaInferTestReceiver) - measure what Android JSONObject.optString returns for JSON null in action text/why fields vs the JVM blank. Then whisper tiny-only last (never claim usable), Vosk first for offline STT.
+- Not tested on Fa phone.
+
+
+Run 10 (2 Dec 2026, morning - voice-fix delivery + Local Brain merge)
+- OTA web bundle published: Nova-web-v2-b1017-m1012 (run 46797019383, branch integrator/voice-latency-wiring, commit cf8261a). Carries the updater fix (nvUpFind rewrite: main+success runs only, newest by run id, displays versionCode=run_number+1000) plus voice latency wiring A-H. ota.json base bumped 1012 -> 1017 so a VC-1014 phone passes the updater's base<VC refuse check. Safe on run-14 native: the JS defines window.__onSpeakDone itself and guards every native-callback use. Fa's route: open Nova, run update check, download, apply.
+- PR #4 (integrator/voice-latency-wiring -> main) merged as 5f48c5d after branch CI green: build-debug run 46794926015 (emulator OCR test) and build-native run 46794995760.
+- Release v1.0-1018 published: build-native run 46797894831 (#18) on main, signed.apk 34,561,145 bytes, sha256 04616fa68f9b79bd406c9f5be2aaefc8096cf655333a249247dd13a34c1c2ad9. publish-release.yml fixed first (gh calls needed -R; the job has no checkout). APK delivered to Fa through main (Telegram); the google-drive tool caps uploads at 25 MB, so no Drive copy.
+- Correction of record: my earlier claim that the PCM fix was not in this build was wrong. PR #2 (PCM_FLOAT -> PCM_16BIT in native-tts/NativeTts.java) was already merged; PCM_16BIT verified present at commit 5f48c5d. Release v1.0-1018 carries both voice fixes.
+- PR #3 (Nova local brain stage 1, Gemma 3 1B via LiteRT-LM) reviewed and merged as feac09e. Review PASS: minSdk 21 -> 23 + litertlm-android 0.8.0 (Apache-2.0), -Xskip-metadata-version-check documented as stage-1-only, LocalBrainDevActivity debug-only. Full-diff scan: no network URLs, no new permissions, no payment paths, no hardcoded secrets. Post-merge build-native run 46818365926 green.
+- Post-merge build-debug + emulator test on main: run 46818972440 dispatched this morning (result in next entry if not back yet).
 - Not tested on Fa phone.
