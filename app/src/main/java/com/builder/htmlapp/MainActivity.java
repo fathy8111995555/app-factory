@@ -244,7 +244,7 @@ public class MainActivity extends Activity {
         NovaTelegram tg = NovaTelegram.get(MainActivity.this);
         tg.attach(w);
         w.addJavascriptInterface(tg, "NovaTg");
-        w.addJavascriptInterface(new Object() {
+        w.addJavascriptInterface(new Object () {
             // Native copy of keys and tokens. WebView localStorage can be reset by a reinstall or storage clear; this copy is restored into it on start.
             private android.content.SharedPreferences sp() { return getSharedPreferences("nova_keep", MODE_PRIVATE); }
             @JavascriptInterface public String get(String k) { if (!isTrustedCaller() || k == null) { return ""; } String v = sp().getString(k, ""); return v == null ? "" : v; }
