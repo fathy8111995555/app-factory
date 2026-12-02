@@ -75,6 +75,29 @@ jobs:
           open(p, "w", encoding="utf-8").write(s)
           PY
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets
+      - name: Nabra smoke test (desktop, non-fatal)
+        continue-on-error: true
+        run: |
+          pip install -q sherpa-onnx numpy 2>&1 | tail -2
+          D=/tmp/nabra-82m-arabic-int8
+          ls -la $D | head -20
+          ls $D/espeak-ng-data | head -5; ls -la $D/espeak-ng-data/ar_dict $D/espeak-ng-data/phontab || true
+          python3 - <<'PY'
+          import sherpa_onnx, os
+          d = '/tmp/nabra-82m-arabic-int8'
+          texts = {'plain': '\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645 \u0648\u0631\u062d\u0645\u0629 \u0627\u0644\u0644\u0647\u060c \u0623\u0647\u0644\u0627 \u0628\u064a\u0643 \u0641\u064a \u062a\u0637\u0628\u064a\u0642\u064a \u0627\u0644\u062c\u062f\u064a\u062f.',
+                   'tashkeel': '\u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627 \u0628\u0650\u0643\u064e \u0641\u0650\u064a \u0646\u064e\u0628\u0652\u0631\u064e\u0629'}
+          for lang in ('ar', ''):
+              try:
+                  k = sherpa_onnx.OfflineTtsKokoroModelConfig(model=d + '/model.int8.onnx', voices=d + '/voices.bin', tokens=d + '/tokens.txt', data_dir=d + '/espeak-ng-data', lang=lang)
+                  cfg = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=k, num_threads=2, provider='cpu'))
+                  tts = sherpa_onnx.OfflineTts(cfg)
+                  for n, t in texts.items():
+                      a = tts.generate(t, sid=0, speed=1.0)
+                      print('SMOKE lang=%r %s: samples=%d rate=%d' % (lang, n, len(a.samples), a.sample_rate))
+              except Exception as e:
+                  print('SMOKE lang=%r failed: %s' % (lang, e))
+          PY
       - name: Prepare app icon
         env:
           CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
