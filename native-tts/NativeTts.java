@@ -1,3 +1,4 @@
+
 package com.builder.htmlapp;
 
 import android.app.Activity;
@@ -282,16 +283,31 @@ public class NativeTts {
                 if (stopFlag) { break; }
                 if (at == null) {
                     int rate = a.getSampleRate();
-                    int minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
-                    int size = Math.max(minBuf, rate * 4 * 20);
+                    if (rate < 4000 || rate > 48000) {
+                        throw new IllegalStateException("bad sample rate from engine: " + rate);
+                    }
+                    // PCM_16BIT: guaranteed on every device (PCM_FLOAT is not, and
+                    // getMinBufferSize is only documented for PCM 8/16-bit). Float samples
+                    // are clamped to [-1,1] on conversion so loud parts cannot clip/crackle.
+                    int minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                    if (minBuf <= 0) {
+                        throw new IllegalStateException("getMinBufferSize=" + minBuf + " at " + rate + "Hz/16bit");
+                    }
+                    int size = Math.max(minBuf, rate * 2 * 10);
                     at = new AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO,
-                        AudioFormat.ENCODING_PCM_FLOAT, size, AudioTrack.MODE_STREAM);
+                        AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
                     synchronized (lock) { track = at; }
                     at.play();
                 }
+                short[] pcm = new short[s.length];
+                for (int k = 0; k < s.length; k++) {
+                    float v = s[k];
+                    if (v > 1.0f) { v = 1.0f; } else if (v < -1.0f) { v = -1.0f; }
+                    pcm[k] = (short) (v * 32767);
+                }
                 int off = 0;
-                while (off < s.length && !stopFlag) {
-                    int w = at.write(s, off, s.length - off, AudioTrack.WRITE_BLOCKING);
+                while (off < pcm.length && !stopFlag) {
+                    int w = at.write(pcm, off, pcm.length - off, AudioTrack.WRITE_BLOCKING);
                     if (w <= 0) { break; }
                     off += w;
                 }
