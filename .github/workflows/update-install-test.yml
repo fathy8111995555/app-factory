@@ -119,71 +119,14 @@ jobs:
 
       - name: Emulator update test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QA_OLD: ${{ github.workspace }}/qa/old.apk
+          QA_NEW: ${{ github.workspace }}/qa/new.apk
+          QA_PKG: ${{ inputs.package_id }}
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: |
-            set -euo pipefail
-            PKG="${{ inputs.package_id }}"
-            OLD="$GITHUB_WORKSPACE/qa/old.apk"
-            NEW="$GITHUB_WORKSPACE/qa/new.apk"
-            ls -l "$OLD" "$NEW"
-            [ -s "$OLD" ] && [ -s "$NEW" ] || { echo "::error::APK missing inside the emulator step"; exit 1; }
-            adb root || true
-            adb wait-for-device
-            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
-
-            echo "== install old build =="
-            adb install -r "$OLD"
-            adb shell pm path "$PKG"
-
-            echo "== seed data the way a real user would: open the app once =="
-            adb shell am start -W -n "$PKG/com.builder.htmlapp.MainActivity" || \
-              adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-            sleep 15
-            adb shell "ls -la /data/data/$PKG | head -20"
-
-            echo "== write a sentinel into the app's private data =="
-            adb shell "mkdir -p /data/data/$PKG/shared_prefs"
-            adb shell "printf '%s' '<map><string name=\"qa_sentinel\">keep-me-42</string></map>' > /data/data/$PKG/shared_prefs/qa_sentinel.xml"
-            adb shell "ls -d /data/data/$PKG/app_webview || echo 'no app_webview dir yet'"
-            SENT_BEFORE=$(adb shell "cat /data/data/$PKG/shared_prefs/qa_sentinel.xml" | tr -d '\r')
-            echo "sentinel before: $SENT_BEFORE"
-            VC_BEFORE=$(adb shell dumpsys package "$PKG" | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1)
-            echo "installed versionCode before: $VC_BEFORE"
-
-            echo "== update in place =="
-            set +e
-            OUT=$(adb install -r "$NEW" 2>&1); RC=$?
-            set -e
-            echo "$OUT"
-            echo "$OUT" | grep -E 'INSTALL_FAILED|Failure' && { echo "::error::install -r failed"; exit 1; } || true
-            [ $RC -eq 0 ] || { echo "::error::adb install -r exited $RC"; exit 1; }
-
-            echo "== data survived? =="
-            SENT_AFTER=$(adb shell "cat /data/data/$PKG/shared_prefs/qa_sentinel.xml" | tr -d '\r')
-            echo "sentinel after: $SENT_AFTER"
-            [ "$SENT_AFTER" = "$SENT_BEFORE" ] || { echo "::error::app data was wiped by the update"; exit 1; }
-            adb shell "ls -d /data/data/$PKG/app_webview" || { echo "::error::WebView storage (where the keys live) is gone after the update"; exit 1; }
-
-            VC_AFTER=$(adb shell dumpsys package "$PKG" | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -1)
-            echo "installed versionCode after: $VC_AFTER"
-            [ "$VC_AFTER" != "$VC_BEFORE" ] || { echo "::error::versionCode did not change, the update did not install"; exit 1; }
-
-            echo "== still one app, still the same package =="
-            adb shell pm list packages | grep -c "package:$PKG"
-
-            echo "== app still launches =="
-            adb logcat -c
-            adb shell am start -W -n "$PKG/com.builder.htmlapp.MainActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
-            sleep 20
-            adb shell "pidof $PKG" || { echo "::error::app process is not running after the update"; exit 1; }
-            if adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG"; then
-              echo "::error::app crashed after the update"
-              exit 1
-            fi
-            adb logcat -d | tail -50
-            echo "UPDATE TEST PASSED"
+          script: bash "${{ github.workspace }}/qa/update-test.sh"
