@@ -9,11 +9,35 @@ import org.json.JSONObject
 
 /**
  * JS bridge, registered later as "NovaLocalModel". Only small JSON strings cross it, never file bytes.
- * start(token) keeps the token in memory for the running download only.
+ * The token is saved natively by saveToken() and only read by start(); JS never sees it again.
  */
 class NovaLocalModelBridge(private val ctx: Context) {
-    @JavascriptInterface fun start(token: String?): String {
-        if (!LocalModelDownloader.validToken(token)) return json("failed", "TOKEN_FORMAT")
+    private val prefs get() = ctx.getSharedPreferences("nova_local_model", Context.MODE_PRIVATE)
+
+    /**
+     * Saves the Hugging Face token in app-private storage. It is never returned to JS, never logged, never
+     * put in localStorage. Returns {ok, hasToken, error}; the token value is not echoed.
+     */
+    @JavascriptInterface fun saveToken(token: String?): String {
+        if (!LocalModelDownloader.validToken(token)) return JSONObject().put("ok", false).put("hasToken", hasStored()).put("error", "TOKEN_FORMAT").toString()
+        prefs.edit().putString("hf", token!!.trim()).apply()
+        return JSONObject().put("ok", true).put("hasToken", true).put("error", "").toString()
+    }
+
+    /** Removes the saved token. */
+    @JavascriptInterface fun clearToken(): String {
+        prefs.edit().remove("hf").apply()
+        return JSONObject().put("ok", true).put("hasToken", false).put("error", "").toString()
+    }
+
+    @JavascriptInterface fun hasToken(): Boolean = hasStored()
+
+    private fun hasStored(): Boolean = LocalModelDownloader.validToken(prefs.getString("hf", null))
+
+    /** Starts (or resumes) the download with the saved token. JS passes nothing. */
+    @JavascriptInterface fun start(): String {
+        val token = prefs.getString("hf", null)
+        if (!LocalModelDownloader.validToken(token)) return json("failed", "NO_TOKEN")
         if (LocalModelService.isRunning()) return json("downloading", "")
         LocalModelState.token = token!!.trim()
         LocalModelState.cancel = false
@@ -52,6 +76,7 @@ class NovaLocalModelBridge(private val ctx: Context) {
         o.put("total", GemmaSource.SIZE_BYTES)
         o.put("free", LocalModelState.freeBytes(ctx))
         o.put("error", err)
+        o.put("hasToken", hasStored())
         return o.toString()
     }
 }
