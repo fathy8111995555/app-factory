@@ -1,0 +1,57 @@
+name: Publish release APK
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Actions run id whose APK artifact to publish'
+        required: true
+      artifact_name:
+        description: 'Artifact name'
+        required: true
+        default: 'Nova-apk'
+      tag:
+        description: 'Release tag to create, v1.0-<versionCode of the APK>'
+        required: true
+      title:
+        description: 'Release title'
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download artifact from run
+        run: |
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" --name "${{ inputs.artifact_name }}" --dir dl
+          find dl -type f -exec ls -la {} \;
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release guard on the APK to publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "build-tools;34.0.0" || true
+          apk=$(find dl -name '*.apk' | head -1)
+          test -n "$apk" || { echo 'no apk found'; exit 1; }
+          PUB=$(gh release list -R "${{ github.repository }}" --limit 100 --json tagName -q '.[].tagName' | sed -n 's/^v1\.0-\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1 || true)
+          python3 scripts/release-guard.py --app nova --apk "$apk" --published-vc "${PUB:-0}"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          vc=$("$BT/aapt2" dump badging "$apk" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
+          [ "v1.0-$vc" = "${{ inputs.tag }}" ] || { echo "tag ${{ inputs.tag }} does not match APK versionCode $vc"; exit 1; }
+      - name: Hash and publish release
+        run: |
+          apk=$(find dl -name '*.apk' | head -1)
+          test -n "$apk" || { echo 'no apk found'; exit 1; }
+          sha256sum "$apk" | tee apk.sha256
+          gh release create "${{ inputs.tag }}" "$apk" apk.sha256 -R "${{ github.repository }}" \
+            --title "${{ inputs.title }}" \
+            --notes "Signed release APK from build-native run ${{ inputs.run_id }}. Verify with the attached apk.sha256."
+          echo "RELEASE_URL=$(gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json url -q .url)"
+          gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json assets -q '.assets[] | .name + " " + .url'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
