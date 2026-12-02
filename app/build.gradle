@@ -4,7 +4,7 @@ android {
     compileSdk 34
     defaultConfig {
         applicationId "__PACKAGE_NAME__"
-        minSdk 21
+        minSdk 23
         targetSdk 34
         versionCode 1
         versionName "1.0"
@@ -15,6 +15,8 @@ android {
 
 dependencies {
     implementation 'cz.adaptech.tesseract4android:tesseract4android:4.7.0'  // Apache-2.0, offline OCR
+    // Local brain (stage 1): on-device Gemma via LiteRT-LM. Apache-2.0. Pulls gson 2.13.2 and kotlinx-coroutines-android 1.9.0.
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.8.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
 }
