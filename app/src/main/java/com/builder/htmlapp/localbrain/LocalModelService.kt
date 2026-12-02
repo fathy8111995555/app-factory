@@ -45,32 +45,50 @@ class LocalModelService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (running) return START_NOT_STICKY
-        val token = LocalModelState.token
-        if (token == null) { stopSelf(); return START_NOT_STICKY }
-        running = true
+        // Always enter the foreground first: startForegroundService requires it even if we stop right after.
         startFg(0)
+        val token = LocalModelState.token
+        if (running || token == null) {
+            if (!running) { LocalModelState.state = "failed"; LocalModelState.error = "NO_TOKEN" }
+            if (!running) leaveFg()
+            return START_NOT_STICKY
+        }
+        running = true
         Thread({
             val st = LocalModelState
-            st.state = "downloading"; st.error = ""; st.cancel = false
-            val dest = st.modelFile(this)
-            val d = LocalModelDownloader()
-            val r = d.download(token, dest, { st.freeBytes(this) }, { st.cancel }) { b, t ->
-                st.bytes = b; st.total = t
-                notify(if (t > 0) (b * 100 / t).toInt() else 0)
+            try {
+                st.state = "downloading"; st.error = ""
+                // st.cancel is reset by the bridge before the service starts, so a cancel() that arrives now is kept.
+                val dest = st.modelFile(this)
+                var lastPct = -1
+                val r = LocalModelDownloader().download(token, dest, { st.freeBytes(this) }, { st.cancel }) { b, t ->
+                    st.bytes = b; st.total = t
+                    val pct = if (t > 0) (b * 100 / t).toInt() else 0
+                    if (pct != lastPct) { lastPct = pct; notify(pct) }
+                }
+                when (r) {
+                    is DlResult.Done -> { st.state = "done"; st.bytes = st.total }
+                    is DlResult.Refused -> { st.state = "failed"; st.error = r.code }
+                    is DlResult.Failed -> { st.state = "failed"; st.error = r.code }
+                    is DlResult.Cancelled -> { st.state = "cancelled" }
+                }
+            } catch (e: Throwable) {
+                st.state = "failed"; st.error = "ERROR_" + e.javaClass.simpleName
+            } finally {
+                st.token = null
+                running = false
+                if (st.state == "downloading") { st.state = "failed"; st.error = "ABORTED" }
+                leaveFg()
             }
-            st.token = null
-            when (r) {
-                is DlResult.Done -> { st.state = "done"; st.bytes = st.total }
-                is DlResult.Refused -> { st.state = "failed"; st.error = r.code }
-                is DlResult.Failed -> { st.state = "failed"; st.error = r.code }
-                is DlResult.Cancelled -> { st.state = "cancelled" }
-            }
-            running = false
-            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
-            stopSelf()
         }, "nova-model-dl").start()
         return START_NOT_STICKY
+    }
+
+    private fun leaveFg() {
+        try {
+            if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true)
+        } catch (_: Throwable) {}
+        stopSelf()
     }
 
     override fun onDestroy() {
