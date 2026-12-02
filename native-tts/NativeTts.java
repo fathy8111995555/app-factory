@@ -33,6 +33,7 @@ public class NativeTts {
     private static final long MODEL_SIZE = 83192213L;
 
     private final Activity act;
+    private final WebView web;
     private final File dir;
     private volatile boolean downloading = false;
     private volatile long dlDone = 0;
@@ -56,6 +57,7 @@ public class NativeTts {
 
     public NativeTts(Activity a, WebView w) {
         this.act = a;
+        this.web = w;
         this.dir = new File(a.getFilesDir(), "nabra82");
         if (!dir.exists()) { dir.mkdirs(); }
     }
@@ -266,6 +268,11 @@ public class NativeTts {
         return out;
     }
 
+    private void jsCb(final String name) {
+        if (web == null) { return; }
+        web.post(new Runnable() { public void run() { web.evaluateJavascript("window." + name + " && window." + name + "()", null); }});
+    }
+
     private void doSpeak(String text, float speed, boolean quiet) {
         speaking = true;
         AudioTrack at = null;
@@ -298,6 +305,7 @@ public class NativeTts {
                         AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
                     synchronized (lock) { track = at; }
                     at.play();
+                    jsCb("__onSpeakStart");
                 }
                 short[] pcm = new short[s.length];
                 for (int k = 0; k < s.length; k++) {
@@ -329,6 +337,7 @@ public class NativeTts {
             try { if (at != null) { at.stop(); at.release(); } } catch (Throwable t) { }
             synchronized (lock) { if (track == at) { track = null; } }
             speaking = false;
+            jsCb("__onSpeakDone");
         }
     }
 
