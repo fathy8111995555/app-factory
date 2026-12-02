@@ -26,7 +26,7 @@ class LocalModelDownloaderTest {
         calls.add(Call(url, h))
         when {
             url.startsWith("https://huggingface.co/") ->
-                HttpReply(302, { n -> if (n == "Location") "https://cdn-lfs.hf.co/signed?x=1" else null }, null, {})
+                HttpReply(302, { n -> when (n) { "Location" -> "https://cdn-lfs.hf.co/signed?x=1"; "X-Linked-Etag" -> sha?.let { "\"$it\"" }; else -> null } }, null, {})
             url.startsWith("https://cdn-lfs.hf.co/") -> {
                 val range = h["Range"]?.substringAfter("bytes=")?.substringBefore("-")?.toInt() ?: 0
                 var slice = data.copyOfRange(range, data.size)
@@ -34,7 +34,7 @@ class LocalModelDownloaderTest {
                 val code = if (range > 0 && rangeOk) 206 else 200
                 if (code == 200) slice = data.let { if (cut >= 0) it.copyOf(cut) else it }
                 HttpReply(code, { n ->
-                    when (n) { "Content-Range" -> "bytes $range-${data.size - 1}/${data.size}"; "X-Linked-Etag" -> sha?.let { "\"$it\"" }; else -> null }
+                    when (n) { "Content-Range" -> "bytes $range-${data.size - 1}/${data.size}"; else -> null }
                 }, ByteArrayInputStream(slice), {})
             }
             else -> HttpReply(404, { null }, null, {})
@@ -65,11 +65,11 @@ class LocalModelDownloaderTest {
     @Test fun redirectToForeignHostIsRefused() {
         val o = HttpOpener { _, _ -> HttpReply(302, { n -> if (n == "Location") "https://evil.example.com/a" else null }, null, {}) }
         val r = dl(o).download(TOKEN, tmp(), { 1L shl 30 })
-        assertEquals(DlResult.Failed("NETWORK", true), r)
+        assertEquals(DlResult.Failed("REDIRECT_REFUSED", false), r)
     }
     @Test fun redirectToHttpIsRefused() {
         val o = HttpOpener { _, _ -> HttpReply(302, { n -> if (n == "Location") "http://cdn-lfs.hf.co/a" else null }, null, {}) }
-        assertEquals(DlResult.Failed("NETWORK", true), dl(o).download(TOKEN, tmp(), { 1L shl 30 }))
+        assertEquals(DlResult.Failed("REDIRECT_REFUSED", false), dl(o).download(TOKEN, tmp(), { 1L shl 30 }))
     }
     @Test fun lookalikeHostsRejected() {
         assertFalse(LocalModelDownloader.allowedHost("evilhuggingface.co"))
@@ -127,5 +127,50 @@ class LocalModelDownloaderTest {
         val o = HttpOpener { _, _ -> throw RuntimeException("boom $TOKEN") }
         val r = dl(o).download(TOKEN, tmp(), { 1L shl 30 })
         assertFalse(r.toString().contains(TOKEN))
+    }
+
+    @Test fun hashComesFromRedirectReplyAndCatchesCorruptMiddle() {
+        val calls = mutableListOf<Call>(); val d = model(); val bad = d.copyOf(); bad[2000] = 99
+        val r = dl(opener(bad, calls, sha(d))).download(TOKEN, tmp(), { 1L shl 30 })
+        assertEquals(DlResult.Failed("HASH", false), r)
+    }
+    @Test fun completePartIsVerifiedAndRenamedNotRedownloaded() {
+        val calls = mutableListOf<Call>(); val d = model(); val dest = tmp()
+        dest.parentFile!!.mkdirs(); File(dest.path + ".part").writeBytes(d)
+        val o = HttpOpener { url, h ->
+            calls.add(Call(url, h))
+            if (url.startsWith("https://huggingface.co/")) HttpReply(302, { n -> when (n) { "Location" -> "https://cdn-lfs.hf.co/s"; "X-Linked-Etag" -> "\"" + sha(d) + "\""; else -> null } }, null, {})
+            else HttpReply(416, { null }, null, {})
+        }
+        assertEquals(DlResult.Done, dl(o).download(TOKEN, dest, { 1L shl 30 }))
+        assertEquals(sha(d), sha(dest.readBytes()))
+    }
+    @Test fun completePartWithWrongHashIsDeleted() {
+        val d = model(); val dest = tmp()
+        dest.parentFile!!.mkdirs(); File(dest.path + ".part").writeBytes(d)
+        val o = HttpOpener { url, _ ->
+            if (url.startsWith("https://huggingface.co/")) HttpReply(302, { n -> when (n) { "Location" -> "https://cdn-lfs.hf.co/s"; "X-Linked-Etag" -> "\"" + "1".repeat(64) + "\""; else -> null } }, null, {})
+            else HttpReply(416, { null }, null, {})
+        }
+        assertEquals(DlResult.Failed("HASH", false), dl(o).download(TOKEN, dest, { 1L shl 30 }))
+        assertFalse(File(dest.path + ".part").exists())
+    }
+    @Test fun oversizedStreamStopsMidway() {
+        val big = ByteArray((SIZE * 3).toInt()); model().copyInto(big)
+        val o = HttpOpener { url, _ ->
+            if (url.startsWith("https://huggingface.co/")) HttpReply(302, { n -> if (n == "Location") "https://cdn-lfs.hf.co/s" else null }, null, {})
+            else HttpReply(200, { null }, ByteArrayInputStream(big), {})
+        }
+        val dest = tmp()
+        assertEquals(DlResult.Failed("SIZE", false), dl(o).download(TOKEN, dest, { 1L shl 30 }))
+        assertFalse(File(dest.path + ".part").exists())
+    }
+    @Test fun noSpaceMapsToStorage() {
+        val d = model()
+        val o = HttpOpener { url, _ ->
+            if (url.startsWith("https://huggingface.co/")) HttpReply(302, { n -> if (n == "Location") "https://cdn-lfs.hf.co/s" else null }, null, {})
+            else HttpReply(200, { null }, object : java.io.InputStream() { override fun read(): Int = throw java.io.IOException("write failed: ENOSPC (No space left on device)") }, {})
+        }
+        assertEquals(DlResult.Failed("STORAGE", true), dl(o).download(TOKEN, tmp(), { 1L shl 30 }))
     }
 }
