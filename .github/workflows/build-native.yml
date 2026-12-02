@@ -4,13 +4,13 @@ on:
     inputs:
       app_name:
         description: App display name
-        default: App Factory
+        default: Nova
       package_name:
         description: Package id (e.g. com.example.myapp)
         default: com.fathyoman.appfactory
       content_dir:
         description: Content folder to build
-        default: app-content
+        default: ai-agent
 
 jobs:
   build:
@@ -30,9 +30,9 @@ jobs:
           sdkmanager "platforms;android-34" "build-tools;34.0.0" || true
       - name: Inject app content
         env:
-          APP_NAME: ${{ github.event.inputs.app_name || 'App Factory' }}
+          APP_NAME: ${{ github.event.inputs.app_name || 'Nova' }}
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
-          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
+          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'ai-agent' }}
         run: |
           rm -rf app/src/main/assets/www
           mkdir -p app/src/main/assets/www
@@ -74,7 +74,7 @@ jobs:
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets
       - name: Prepare app icon
         env:
-          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
+          CONTENT_DIR: ${{ github.event.inputs.content_dir || 'ai-agent' }}
         run: |
           mkdir -p app/src/main/res/drawable
           if [ -f "$CONTENT_DIR/icon.png" ]; then
