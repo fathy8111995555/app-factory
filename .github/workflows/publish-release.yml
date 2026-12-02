@@ -8,15 +8,15 @@ on:
       artifact_name:
         description: 'Artifact name'
         required: true
-        default: 'App Factory-apk'
+        default: 'Nova-apk'
       tag:
         description: 'Release tag to create'
         required: true
-        default: 'v1.0-1016'
+        default: 'v1.0-1018'
       title:
         description: 'Release title'
         required: true
-        default: 'Nova 1.0 (build 1016, run 16)'
+        default: 'Nova 1.0 (build 1018, run 18)'
 permissions:
   contents: write
   actions: read
@@ -26,7 +26,7 @@ jobs:
     steps:
       - name: Download artifact from run
         run: |
-          gh run download "${{ inputs.run_id }}" --name "${{ inputs.artifact_name }}" --dir dl
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" --name "${{ inputs.artifact_name }}" --dir dl
           find dl -type f -exec ls -la {} \;
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,10 +35,10 @@ jobs:
           apk=$(find dl -name '*.apk' | head -1)
           test -n "$apk" || { echo 'no apk found'; exit 1; }
           sha256sum "$apk" | tee apk.sha256
-          gh release create "${{ inputs.tag }}" "$apk" apk.sha256 \
+          gh release create "${{ inputs.tag }}" "$apk" apk.sha256 -R "${{ github.repository }}" \
             --title "${{ inputs.title }}" \
-            --notes "Signed release APK from build-native run 16 (commit 9c91fe1). Includes the voice PCM fix. Verify with the attached apk.sha256."
-          echo "RELEASE_URL=$(gh release view "${{ inputs.tag }}" --json url -q .url)"
-          gh release view "${{ inputs.tag }}" --json assets -q '.assets[] | .name + " " + .url'
+            --notes "Signed release APK from build-native run ${{ inputs.run_id }}. Verify with the attached apk.sha256."
+          echo "RELEASE_URL=$(gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json url -q .url)"
+          gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json assets -q '.assets[] | .name + " " + .url'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
