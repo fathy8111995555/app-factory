@@ -245,6 +245,13 @@ public class MainActivity extends Activity {
         tg.attach(w);
         w.addJavascriptInterface(tg, "NovaTg");
         w.addJavascriptInterface(new Object() {
+            // Native copy of keys and tokens. WebView localStorage can be reset by a reinstall or storage clear; this copy is restored into it on start.
+            private android.content.SharedPreferences sp() { return getSharedPreferences("nova_keep", MODE_PRIVATE); }
+            @JavascriptInterface public String get(String k) { if (!isTrustedCaller() || k == null) { return ""; } String v = sp().getString(k, ""); return v == null ? "" : v; }
+            @JavascriptInterface public void put(String k, String v) { if (!isTrustedCaller() || k == null || v == null || v.length() > 20000) { return; } sp().edit().putString(k, v).apply(); }
+            @JavascriptInterface public void del(String k) { if (!isTrustedCaller() || k == null) { return; } sp().edit().remove(k).apply(); }
+        }, "NovaStore");
+        w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void share(String text) {
                 if (!isTrustedCaller()) { return; }
                 Intent i = new Intent(Intent.ACTION_SEND);
