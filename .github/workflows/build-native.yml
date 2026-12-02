@@ -34,9 +34,9 @@ jobs:
           PACKAGE_NAME: ${{ github.event.inputs.package_name || 'com.fathyoman.appfactory' }}
           CONTENT_DIR: ${{ github.event.inputs.content_dir || 'app-content' }}
         run: |
-          # Nova must always build as com.fathyoman.aiagent, whatever the package input says.
-          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$PACKAGE_NAME" != "com.fathyoman.aiagent" ]; then echo "Forcing package com.fathyoman.aiagent for Nova (input was $PACKAGE_NAME)"; PACKAGE_NAME=com.fathyoman.aiagent; fi
-          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$PACKAGE_NAME" != "com.fathyoman.aiagent" ]; then echo "Nova package check failed"; exit 1; fi
+          # Nova must always build as com.fathyoman.aiagent with app name Nova. A mismatch fails the build.
+          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$PACKAGE_NAME" != "com.fathyoman.aiagent" ]; then echo "::error::Nova must use package com.fathyoman.aiagent, got $PACKAGE_NAME"; exit 1; fi
+          if [ "$CONTENT_DIR" = "ai-agent" ] && [ "$APP_NAME" != "Nova" ]; then echo "::error::Nova app_name must be Nova, got $APP_NAME"; exit 1; fi
           rm -rf app/src/main/assets/www
           mkdir -p app/src/main/assets/www
           cp -r "$CONTENT_DIR/." app/src/main/assets/www/
@@ -119,12 +119,12 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.inputs.app_name || 'app' }}-apk
+          name: ${{ (github.event.inputs.content_dir == 'ai-agent' && 'Nova') || github.event.inputs.app_name || 'app' }}-apk
           path: ${{ runner.temp }}/signed.apk
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ github.event.inputs.app_name || 'app' }}-aab
+          name: ${{ (github.event.inputs.content_dir == 'ai-agent' && 'Nova') || github.event.inputs.app_name || 'app' }}-aab
           path: app/build/outputs/bundle/release/app-release.aab
 
 
