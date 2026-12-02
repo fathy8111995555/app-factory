@@ -278,12 +278,18 @@ public class NativeTts {
                 GeneratedAudio a = tts.generate(p, 0, speed);
                 lastSynthMs = System.currentTimeMillis() - t0;
                 float[] s = a.getSamples();
-                lastAudioMs = (long) (s.length * 1000.0 / a.getSampleRate());
+                if (s == null || s.length == 0) { lastChunk = lastChunk + " (no audio, skipped)"; continue; }
+                int rate0 = a.getSampleRate();
+                if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.sampleRate(); } catch (Throwable e0) { rate0 = 0; } }
+                if (rate0 < 8000 || rate0 > 96000) { rate0 = 24000; }
+                lastAudioMs = (long) (s.length * 1000.0 / rate0);
                 if (stopFlag) { break; }
                 if (at == null) {
-                    int rate = a.getSampleRate();
+                    int rate = rate0;
                     int minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_FLOAT);
                     int size = Math.max(minBuf, rate * 4 * 20);
+                    size = ((size + 3) / 4) * 4;
+                    if (size < 4096) { size = 4096; }
                     at = new AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO,
                         AudioFormat.ENCODING_PCM_FLOAT, size, AudioTrack.MODE_STREAM);
                     synchronized (lock) { track = at; }
