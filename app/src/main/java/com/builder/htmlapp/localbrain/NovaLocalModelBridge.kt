@@ -16,6 +16,7 @@ class NovaLocalModelBridge(private val ctx: Context) {
         if (!LocalModelDownloader.validToken(token)) return json("failed", "TOKEN_FORMAT")
         if (LocalModelService.isRunning()) return json("downloading", "")
         LocalModelState.token = token!!.trim()
+        LocalModelState.cancel = false
         LocalModelState.state = "downloading"
         LocalModelState.error = ""
         val i = Intent(ctx, LocalModelService::class.java).setAction(LocalModelService.ACTION_START)
