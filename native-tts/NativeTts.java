@@ -203,8 +203,8 @@ public class NativeTts {
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
             try {
-                GeneratedAudio ga = tts.generate("\u0645\u0631\u062d\u0628\u0627", 0, 1.0f);
-                if (ga == null || ga.getSamples() == null || ga.getSamples().length == 0) { throw new Exception("engine made no audio (no text-to-phoneme step in this build)"); }
+                GeneratedAudio ga = gen("\u0645\u0631\u062d\u0628\u0627", 1.0f);
+                if (ga == null || ga.getSamples() == null || ga.getSamples().length == 0) { throw new Exception("engine made no audio (front end missing)"); }
             } catch (Throwable te) {
                 try { tts.release(); } catch (Throwable t2) { }
                 tts = null;
@@ -243,7 +243,8 @@ public class NativeTts {
                     String r = "";
                     for (int i = 0; i < 2; i++) {
                         long t0 = System.currentTimeMillis();
-                        GeneratedAudio a = tts.generate(s, 0, 1.0f);
+                        GeneratedAudio a = gen(s, 1.0f);
+                        if (a == null || a.getSamples().length == 0) { throw new Exception("no audio"); }
                         long ms = System.currentTimeMillis() - t0;
                         long au = (long) (a.getSamples().length * 1000.0 / a.getSampleRate());
                         r += "run" + (i + 1) + ": synth " + ms + "ms for " + au + "ms audio (x" + String.format("%.2f", au / (double) Math.max(1, ms)) + " realtime); ";
@@ -252,6 +253,11 @@ public class NativeTts {
                 } catch (Throwable e) { bench = "bench failed: " + e; }
             }
         }, "nabra-bench").start();
+    }
+
+    /* sherpa-onnx 1.12.x has the espeak front end, so plain text works. Diacritized text sounds better. */
+    private GeneratedAudio gen(String text, float speed) {
+        return tts.generate(text, 0, speed);
     }
 
     private List<String> split(String text) {
@@ -283,8 +289,9 @@ public class NativeTts {
                 if (p.replaceAll("[\\s\\p{Punct}]", "").length() == 0) { continue; }
                 lastChunk = "chunk " + (i + 1) + "/" + parts.size();
                 long t0 = System.currentTimeMillis();
-                GeneratedAudio a = tts.generate(p, 0, speed);
+                GeneratedAudio a = gen(p, speed);
                 lastSynthMs = System.currentTimeMillis() - t0;
+                if (a == null) { lastChunk = lastChunk + " (no tokens, skipped)"; continue; }
                 float[] s = a.getSamples();
                 if (s == null || s.length == 0) { lastChunk = lastChunk + " (no audio, skipped)"; continue; }
                 int rate0 = a.getSampleRate();
@@ -359,3 +366,4 @@ public class NativeTts {
         f.delete();
     }
 }
+
