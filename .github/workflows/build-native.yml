@@ -50,32 +50,6 @@ jobs:
           sed -i "s/__PACKAGE_NAME__/$PACKAGE_NAME/" app/build.gradle
           sed -i "s/versionCode 1/versionCode $((GITHUB_RUN_NUMBER + 1000))/" app/build.gradle
           grep -n versionCode app/build.gradle
-      - name: Add native TTS (trial copy, runner only)
-        run: |
-          set -e
-          mkdir -p app/src/main/jniLibs app/src/main/assets app/src/main/java/com/k2fsa/sherpa/onnx
-          curl -fL --retry 3 -o /tmp/sherpa-android.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
-          mkdir -p /tmp/sherpa-android && tar xjf /tmp/sherpa-android.tar.bz2 -C /tmp/sherpa-android
-          SO=$(find /tmp/sherpa-android -type d -name arm64-v8a | head -1)
-          echo "jni dir: $SO"; ls -la "$SO"
-          mkdir -p app/src/main/jniLibs/arm64-v8a
-          cp "$SO"/*.so app/src/main/jniLibs/arm64-v8a/
-          git clone --depth 1 --branch v2.0.3 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
-          cp /tmp/sherpa-src/sherpa-onnx/java-api/src/main/java/com/k2fsa/sherpa/onnx/*.java app/src/main/java/com/k2fsa/sherpa/onnx/
-          cp native-tts/NativeTts.java app/src/main/java/com/builder/htmlapp/NativeTts.java
-          cp native-tts/MicQuiet.java app/src/main/java/com/builder/htmlapp/MicQuiet.java
-          curl -fL --retry 3 -o /tmp/nabra.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/nabra-82m-arabic-int8.tar.bz2
-          tar xjf /tmp/nabra.tar.bz2 -C /tmp
-          (cd /tmp/nabra-82m-arabic-int8 && zip -qr "$GITHUB_WORKSPACE/app/src/main/assets/nabra-esp.zip" espeak-ng-data)
-          python3 - <<'PY'
-          p = "app/src/main/java/com/builder/htmlapp/MainActivity.java"
-          s = open(p, encoding="utf-8").read()
-          key = "        w.addJavascriptInterface(new Object() {"
-          assert s.count(key) == 1, s.count(key)
-          s = s.replace(key, '        w.addJavascriptInterface(new NativeTts(MainActivity.this, w), "NativeTts");\n        w.addJavascriptInterface(new MicQuiet(MainActivity.this), "MicQuiet");\n' + key)
-          open(p, "w", encoding="utf-8").write(s)
-          PY
-          ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets
       - name: Prepare app icon
         env:
           CONTENT_DIR: ${{ github.event.inputs.content_dir || 'ai-agent' }}
