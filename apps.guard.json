@@ -1,0 +1,33 @@
+{
+  "_note": "Source of truth for release identity. Change only on Fathy's say-so via the release guard. cert_sha256 null means NOT RECORDED: the check fails closed until it is filled in.",
+  "apps": {
+    "nova": {
+      "package": "com.fathyoman.aiagent",
+      "cert_sha256": "896f488a5be06beb38c2419c9c4797016bffd1d410a3dae3811556ddec5968a7",
+      "cert_reference": "apksigner output in the logs of build-native runs 46713054227 (#13), 46720959877 (#14) and 46836626720 (#24), package com.fathyoman.aiagent",
+      "versionCode_rule": "strictly greater than the highest published release versionCode (tags v1.0-NNNN). versionCode = GITHUB_RUN_NUMBER + 1000 only while ONE workflow produces releases.",
+      "updater_artifact": "Nova-apk",
+      "app_name": "Nova",
+      "known_bad_packages": ["com.fathyoman.appfactory"]
+    },
+    "awrad": {
+      "package": "com.fathyoman.awrad",
+      "cert_sha256": "497d0cc2a833a105c46825f23352091dffe78a992f39b405f0c8fdfe2efa7a6c",
+      "cert_reference": "signature of awrad.apk in fathyoman/awrad-updates release app-latest (versionCode 1333)",
+      "versionCode_rule": "strictly greater than versionCode in apk.json of release app-latest (currently 1333); apk-prev holds the previous build",
+      "updater_artifact": "awrad-updates releases app-latest/apk-prev, apk.json fields versionCode, sha256, cert",
+      "package_note": "package string com.fathyoman.awrad found in classes.dex; binary manifest not decoded. Confirm with aapt2 before relying on it."
+    },
+    "aura-desktop": {
+      "appId": "com.fathyoman.auradesktop",
+      "platform": "windows-electron",
+      "signing": "none",
+      "check": "package.json build.appId must equal appId"
+    },
+    "html2apk-template": {
+      "package": "set per app at dispatch (default com.fathyoman.htmlapp)",
+      "cert_sha256": null,
+      "note": "template, no single package. Guard each generated app by its own entry."
+    }
+  }
+}
