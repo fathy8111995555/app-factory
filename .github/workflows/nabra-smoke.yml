@@ -1,0 +1,35 @@
+name: nabra-smoke
+on:
+  push:
+    branches: [nova-bg-updater]
+    paths: ['.github/workflows/nabra-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - name: run
+        continue-on-error: true
+        run: |
+          curl -fL --retry 3 -o /tmp/n.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/nabra-82m-arabic-int8.tar.bz2
+          tar xjf /tmp/n.tar.bz2 -C /tmp
+          cat /tmp/nabra-82m-arabic-int8/README.md | head -30
+          cat > /tmp/t.py <<'PYEOF'
+          import sys, sherpa_onnx
+          d='/tmp/nabra-82m-arabic-int8'
+          print('VERSION', getattr(sherpa_onnx,'__version__','?'))
+          texts={"official": "\u062a\u062d\u0648\u0644 \u062a\u0642\u0646\u064a\u0629 \u062a\u062d\u0648\u064a\u0644 \u0627\u0644\u0646\u0635 \u0625\u0644\u0649 \u0643\u0644\u0627\u0645 \u0627\u0644\u062c\u0645\u0644 \u0625\u0644\u0649 \u0635\u0648\u062a \u0648\u0627\u0636\u062d\u0627.", "bench": "\u0627\u0644\u0633\u0644\u0627\u0645 \u0639\u0644\u064a\u0643\u0645 \u0648\u0631\u062d\u0645\u0629 \u0627\u0644\u0644\u0647\u060c \u0623\u0647\u0644\u0627 \u0628\u064a\u0643 \u0641\u064a \u062a\u0637\u0628\u064a\u0642\u064a \u0627\u0644\u062c\u062f\u064a\u062f.", "short": "\u0645\u0631\u062d\u0628\u0627", "tashkeel": "\u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627 \u0628\u0650\u0643\u064e \u0641\u0650\u064a \u0646\u064e\u0628\u0652\u0631\u064e\u0629", "egy": "\u0627\u0632\u064a\u0643 \u064a\u0627 \u0635\u0627\u062d\u0628\u064a \u0639\u0627\u0645\u0644 \u0627\u064a\u0647 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0647"}
+          k=sherpa_onnx.OfflineTtsKokoroModelConfig(model=d+'/model.int8.onnx', voices=d+'/voices.bin', tokens=d+'/tokens.txt', data_dir=d+'/espeak-ng-data', lang='ar')
+          tts=sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(kokoro=k, num_threads=2, provider='cpu')))
+          for n,x in texts.items():
+              a=tts.generate(x, sid=0, speed=1.0)
+              print('SMOKE2', n, 'samples=%d rate=%d' % (len(a.samples), a.sample_rate), flush=True)
+
+          PYEOF
+          for V in 2.0.3 latest; do
+            python3 -m venv /tmp/v$V
+            if [ "$V" = latest ]; then /tmp/v$V/bin/pip install -q sherpa-onnx 2>&1 | tail -2; else /tmp/v$V/bin/pip install -q sherpa-onnx==$V 2>&1 | tail -2; fi
+            echo "== pip version $V"; /tmp/v$V/bin/pip list 2>/dev/null | grep -i sherpa
+            /tmp/v$V/bin/python /tmp/t.py 2>&1 | tail -20
+          done
