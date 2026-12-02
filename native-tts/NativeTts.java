@@ -3,6 +3,7 @@ package com.builder.htmlapp;
 
 import android.app.Activity;
 import android.content.Context;
+import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioTrack;
@@ -52,6 +53,13 @@ public class NativeTts {
     private volatile String lastChunk = "";
     private volatile String bench = "";
     private volatile int threads = 4;
+    private volatile boolean debug = false;
+    private volatile long warmMs = -1;
+    private volatile int lastRate = 0;
+    private volatile long lastSamples = 0;
+    private volatile int lastWriteRet = 1;
+    private volatile long lastFrames = 0;
+    private volatile long drainMs = -1;
     private OfflineTts tts = null;
     private AudioTrack track = null;
     private final Object lock = new Object();
@@ -98,6 +106,8 @@ public class NativeTts {
         return b.toString();
     }
 
+    @JavascriptInterface public void setDebug(boolean d) { debug = d; }
+
     @JavascriptInterface public String status() {
         String abi = "";
         try { abi = Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : ""; } catch (Throwable t) { abi = ""; }
@@ -111,6 +121,9 @@ public class NativeTts {
             + ",\"abi\":\"" + esc(abi) + "\""
             + ",\"msg\":\"" + esc(msg) + "\",\"err\":\"" + esc(err) + "\""
             + ",\"esp\":\"" + esc(espInfo()) + "\""
+            + ",\"warmMs\":" + warmMs
+            + ",\"rate\":" + lastRate + ",\"samples\":" + lastSamples
+            + ",\"writeRet\":" + lastWriteRet + ",\"frames\":" + lastFrames + ",\"drainMs\":" + drainMs
             + ",\"chunk\":\"" + esc(lastChunk) + "\",\"bench\":\"" + esc(bench) + "\"}";
     }
 
@@ -217,11 +230,16 @@ public class NativeTts {
                 .setDataDir(new File(dir, "espeak-ng-data").getAbsolutePath())
                 .build();
             OfflineTtsModelConfig m = OfflineTtsModelConfig.builder()
-                .setKokoro(k).setNumThreads(threads).setDebug(true).setProvider("cpu").build();
+                .setKokoro(k).setNumThreads(threads).setDebug(debug).setProvider("cpu").build();
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
             initMs = System.currentTimeMillis() - t0;
             ready = true;
+            // One throwaway synth so the first real speak() skips the ONNX cold start.
+            msg = "warming up";
+            long w0 = System.currentTimeMillis();
+            try { GeneratedAudio w = tts.generate("\u0645", 0, 1.0f); if (w != null) { w.getSamples(); } } catch (Throwable t) { }
+            warmMs = System.currentTimeMillis() - w0;
             msg = "ready";
         } catch (Throwable t) {
             err = "init: " + t;
@@ -291,6 +309,7 @@ public class NativeTts {
     private void doSpeak(String text, float speed, boolean quiet) {
         speaking = true;
         AudioTrack at = null;
+        long totalFrames = 0;
         try {
             List<String> parts = split(text);
             for (int i = 0; i < parts.size() && !stopFlag; i++) {
@@ -320,8 +339,21 @@ public class NativeTts {
                         throw new IllegalStateException("getMinBufferSize=" + minBuf + " at " + rate + "Hz/16bit");
                     }
                     int size = Math.max(minBuf, rate * 2 * 10);
-                    at = new AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
+                    // Builder + explicit attributes: the legacy STREAM_MUSIC constructor misroutes on some devices.
+                    at = new AudioTrack.Builder()
+                        .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build())
+                        .setAudioFormat(new AudioFormat.Builder()
+                            .setSampleRate(rate)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .build())
+                        .setBufferSizeInBytes(size)
+                        .setTransferMode(AudioTrack.MODE_STREAM)
+                        .build();
+                    lastRate = rate;
                     synchronized (lock) { track = at; }
                     at.play();
                     jsCb("__onSpeakStart");
@@ -332,23 +364,31 @@ public class NativeTts {
                     if (v > 1.0f) { v = 1.0f; } else if (v < -1.0f) { v = -1.0f; }
                     pcm[k] = (short) (v * 32767);
                 }
+                lastSamples = s.length;
                 int off = 0;
                 while (off < pcm.length && !stopFlag) {
                     int w = at.write(pcm, off, pcm.length - off, AudioTrack.WRITE_BLOCKING);
-                    if (w <= 0) { break; }
+                    lastWriteRet = w;
+                    if (w < 0) {
+                        err = "speak: AudioTrack write=" + w + " state=" + at.getState() + " play=" + at.getPlayState();
+                        break;
+                    }
+                    if (w == 0) { break; }
                     off += w;
+                    totalFrames += w;
+                    lastFrames = at.getPlaybackHeadPosition() & 0xffffffffL;
                 }
             }
             if (at != null && !stopFlag) {
-                // wait for playback to drain
-                long end = System.currentTimeMillis() + 60000;
-                int last = -1;
+                // drain until the head has played every written frame; a stall is not "done"
+                long d0 = System.currentTimeMillis();
+                long end = d0 + 60000;
                 while (!stopFlag && System.currentTimeMillis() < end) {
                     int pos = at.getPlaybackHeadPosition();
-                    if (pos == last) { break; }
-                    last = pos;
-                    Thread.sleep(400);
+                    if (pos >= totalFrames) { break; }
+                    Thread.sleep(200);
                 }
+                drainMs = System.currentTimeMillis() - d0;
             }
         } catch (Throwable t) {
             err = "speak: " + t;
