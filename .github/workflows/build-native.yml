@@ -53,13 +53,13 @@ jobs:
         run: |
           set -e
           mkdir -p app/src/main/jniLibs app/src/main/assets app/src/main/java/com/k2fsa/sherpa/onnx
-          curl -fL --retry 3 -o /tmp/sherpa-android.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-android.tar.bz2
+          curl -fL --retry 3 -o /tmp/sherpa-android.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.14/sherpa-onnx-v1.12.14-android.tar.bz2
           mkdir -p /tmp/sherpa-android && tar xjf /tmp/sherpa-android.tar.bz2 -C /tmp/sherpa-android
           SO=$(find /tmp/sherpa-android -type d -name arm64-v8a | head -1)
           echo "jni dir: $SO"; ls -la "$SO"
           mkdir -p app/src/main/jniLibs/arm64-v8a
           cp "$SO"/*.so app/src/main/jniLibs/arm64-v8a/
-          git clone --depth 1 --branch v2.0.3 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
+          git clone --depth 1 --branch v1.12.14 https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
           cp /tmp/sherpa-src/sherpa-onnx/java-api/src/main/java/com/k2fsa/sherpa/onnx/*.java app/src/main/java/com/k2fsa/sherpa/onnx/
           cp native-tts/NativeTts.java app/src/main/java/com/builder/htmlapp/NativeTts.java
           cp native-tts/MicQuiet.java app/src/main/java/com/builder/htmlapp/MicQuiet.java
@@ -78,7 +78,7 @@ jobs:
       - name: Nabra smoke test (desktop, non-fatal)
         continue-on-error: true
         run: |
-          pip install -q sherpa-onnx numpy 2>&1 | tail -2
+          pip install -q sherpa-onnx==1.12.14 numpy -f https://k2-fsa.github.io/sherpa/onnx/cpu.html 2>&1 | tail -2
           D=/tmp/nabra-82m-arabic-int8
           ls -la $D | head -20
           ls $D/espeak-ng-data | head -5; ls -la $D/espeak-ng-data/ar_dict $D/espeak-ng-data/phontab || true
@@ -180,5 +180,6 @@ jobs:
         with:
           name: ${{ (github.event.inputs.content_dir == 'ai-agent' && 'Nova') || github.event.inputs.app_name || 'app' }}-aab
           path: app/build/outputs/bundle/release/app-release.aab
+
 
 
