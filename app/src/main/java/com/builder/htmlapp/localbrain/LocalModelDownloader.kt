@@ -97,9 +97,15 @@ class LocalModelDownloader(
             val free = try { freeBytes() } catch (e: Throwable) { -1L }
             if (free in 0 until (expectedSize - have) + minFreeMargin) return DlResult.Refused("STORAGE")
 
-            var reply = fetch(tok, have) ?: return DlResult.Failed("NETWORK", true)
+            var f = fetch(tok, have) ?: return DlResult.Failed("NETWORK", true)
+            var reply = f.reply
             try {
-                if (reply.code == 416 && have > 0) { reply.close(); part.delete(); have = 0L; reply = fetch(tok, 0) ?: return DlResult.Failed("NETWORK", true) }
+                if (reply.code == 416 && have > 0) {
+                    if (have == expectedSize) return finalize(part, dest, f.etagSha)   // complete .part: verify, do not re-download
+                    reply.close(); part.delete(); have = 0L
+                    f = fetch(tok, 0) ?: return DlResult.Failed("NETWORK", true)
+                    reply = f.reply
+                }
                 when {
                     reply.code == 401 || reply.code == 403 -> return DlResult.Failed("AUTH", false)
                     reply.code == 404 -> return DlResult.Failed("NOT_FOUND", false)
@@ -111,8 +117,7 @@ class LocalModelDownloader(
                     }
                     else -> return DlResult.Failed("HTTP_${reply.code}", true)
                 }
-                val linked = reply.header("X-Linked-Etag")?.trim()?.trim('"')?.lowercase()
-                val serverSha = if (linked != null && SHA_RE.matches(linked)) linked else null
+                val serverSha = f.etagSha ?: shaOf(reply.header("X-Linked-Etag"))
                 val body = reply.body ?: return DlResult.Failed("NETWORK", true)
                 RandomAccessFile(part, "rw").use { out ->
                     out.seek(have)
@@ -125,24 +130,21 @@ class LocalModelDownloader(
                         if (n < 0) break
                         out.write(buf, 0, n)
                         total += n
+                        if (total > expectedSize) { part.delete(); return DlResult.Failed("SIZE", false) }
                         if (total - lastReport >= 262_144) { onProgress(total, expectedSize); lastReport = total }
                     }
                     onProgress(total, expectedSize)
                 }
-                val size = part.length()
-                if (size < expectedSize) return DlResult.Failed("INTERRUPTED", true)
-                if (size > expectedSize) { part.delete(); return DlResult.Failed("SIZE", false) }
-                if (!headerOk(part)) { part.delete(); return DlResult.Failed("BAD_FILE", false) }
-                val want = if (pinnedSha256.isNotEmpty()) pinnedSha256.lowercase() else serverSha
-                if (want != null && sha256(part) != want) { part.delete(); return DlResult.Failed("HASH", false) }
-                if (dest.exists()) dest.delete()
-                if (!part.renameTo(dest)) { part.delete(); return DlResult.Failed("RENAME", false) }
-                return DlResult.Done
+                if (part.length() < expectedSize) return DlResult.Failed("INTERRUPTED", true)
+                return finalize(part, dest, serverSha)
             } finally {
                 try { reply.close() } catch (_: Throwable) {}
             }
+        } catch (e: RedirectRefused) {
+            return DlResult.Failed("REDIRECT_REFUSED", false)
         } catch (e: java.io.IOException) {
-            return DlResult.Failed("NETWORK", true)
+            val m = e.message ?: ""
+            return if (m.contains("ENOSPC") || m.contains("No space left", true)) DlResult.Failed("STORAGE", true) else DlResult.Failed("NETWORK", true)
         } catch (e: OutOfMemoryError) {
             return DlResult.Failed("MEMORY", true)
         } catch (e: Exception) {
@@ -150,26 +152,49 @@ class LocalModelDownloader(
         }
     }
 
-    /** GET with manual redirects. Returns null on a network error or a refused redirect. */
-    private fun fetch(token: String, from: Long): HttpReply? {
+    private class RedirectRefused : Exception()
+    private class Fetched(val reply: HttpReply, val etagSha: String?)
+
+    private fun shaOf(raw: String?): String? {
+        val v = raw?.trim()?.trim('"')?.lowercase() ?: return null
+        return if (SHA_RE.matches(v)) v else null
+    }
+
+    private fun finalize(part: File, dest: File, serverSha: String?): DlResult {
+        if (part.length() != expectedSize) { part.delete(); return DlResult.Failed("SIZE", false) }
+        if (!headerOk(part)) { part.delete(); return DlResult.Failed("BAD_FILE", false) }
+        val want = if (pinnedSha256.isNotEmpty()) pinnedSha256.lowercase() else serverSha
+        if (want != null && sha256(part) != want) { part.delete(); return DlResult.Failed("HASH", false) }
+        if (dest.exists()) dest.delete()
+        if (!part.renameTo(dest)) { part.delete(); return DlResult.Failed("RENAME", false) }
+        return DlResult.Done
+    }
+
+    /**
+     * GET with manual redirects. Returns null on a network error. Throws RedirectRefused for a bad redirect target.
+     * HF puts X-Linked-Etag (the file sha256) on the huggingface.co 302 reply, so it is captured from every hop.
+     */
+    private fun fetch(token: String, from: Long): Fetched? {
         var cur = url
         var hops = 0
+        var etag: String? = null
         while (true) {
-            val uri = try { URI(cur) } catch (e: Exception) { return null }
-            if (uri.scheme != "https" || !allowedHost(uri.host)) return null
+            val uri = try { URI(cur) } catch (e: Exception) { throw RedirectRefused() }
+            if (uri.scheme != "https" || !allowedHost(uri.host)) throw RedirectRefused()
             val headers = HashMap<String, String>()
             if (uri.host.equals(GemmaSource.HOST, ignoreCase = true)) headers["Authorization"] = "Bearer $token"
             if (from > 0) headers["Range"] = "bytes=$from-"
             headers["User-Agent"] = "NovaLocalModel/1"
             val r = try { opener.open(cur, headers) } catch (e: Exception) { return null }
+            etag = etag ?: shaOf(r.header("X-Linked-Etag"))
             if (r.code in intArrayOf(301, 302, 303, 307, 308)) {
                 val loc = r.header("Location")
                 r.close()
-                if (loc.isNullOrBlank() || ++hops > MAX_REDIRECTS) return null
-                cur = try { uri.resolve(loc).toString() } catch (e: Exception) { return null }
+                if (loc.isNullOrBlank() || ++hops > MAX_REDIRECTS) throw RedirectRefused()
+                cur = try { uri.resolve(loc).toString() } catch (e: Exception) { throw RedirectRefused() }
                 continue
             }
-            return r
+            return Fetched(r, etag)
         }
     }
 
