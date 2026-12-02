@@ -28,9 +28,11 @@ import java.util.zip.ZipInputStream;
 /* Native Nabra-82M TTS (sherpa-onnx, JNI). Runs on its own threads, never on the UI thread.
    JS bridge name: NativeTts. All methods return quickly. */
 public class NativeTts {
-    private static final String BASE = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main/";
+    private static final String BASE = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/7fe12ea85baeb7a38c58d7c5370c87c95b16adb9/";
     private static final String MODEL = "model.int8.onnx";
     private static final long MODEL_SIZE = 83192213L;
+    private static final long TOKENS_SIZE = 697L;
+    private static final long VOICES_SIZE = 522240L;
 
     private final Activity act;
     private final WebView web;
@@ -77,10 +79,23 @@ public class NativeTts {
 
     private boolean filesOk() {
         File m = new File(dir, MODEL);
+        File tk = new File(dir, "tokens.txt");
+        File vb = new File(dir, "voices.bin");
         return m.exists() && m.length() == MODEL_SIZE
-            && new File(dir, "tokens.txt").exists()
-            && new File(dir, "voices.bin").exists()
-            && new File(dir, "espeak-ng-data/phontab").exists();
+            && tk.exists() && tk.length() == TOKENS_SIZE
+            && vb.exists() && vb.length() == VOICES_SIZE
+            && new File(dir, "espeak-ng-data/phontab").exists()
+            && new File(dir, "espeak-ng-data/ar_dict").exists();
+    }
+
+    private String espInfo() {
+        String[] keys = {"ar_dict", "phondata", "phonindex", "phontab", "intonations"};
+        StringBuilder b = new StringBuilder();
+        for (String k : keys) {
+            if (b.length() > 0) { b.append(','); }
+            b.append(k).append(new File(dir, "espeak-ng-data/" + k).exists() ? ":y" : ":NO");
+        }
+        return b.toString();
     }
 
     @JavascriptInterface public String status() {
@@ -95,6 +110,7 @@ public class NativeTts {
             + ",\"threads\":" + threads + ",\"cores\":" + Runtime.getRuntime().availableProcessors()
             + ",\"abi\":\"" + esc(abi) + "\""
             + ",\"msg\":\"" + esc(msg) + "\",\"err\":\"" + esc(err) + "\""
+            + ",\"esp\":\"" + esc(espInfo()) + "\""
             + ",\"chunk\":\"" + esc(lastChunk) + "\",\"bench\":\"" + esc(bench) + "\"}";
     }
 
@@ -112,8 +128,8 @@ public class NativeTts {
         try {
             msg = "unpacking speech data";
             unpackEspeak();
-            fetch("tokens.txt", 0);
-            fetch("voices.bin", 0);
+            fetch("tokens.txt", TOKENS_SIZE);
+            fetch("voices.bin", VOICES_SIZE);
             dlDone = 0;
             msg = "downloading model";
             fetch(MODEL, MODEL_SIZE);
@@ -199,10 +215,9 @@ public class NativeTts {
                 .setVoices(new File(dir, "voices.bin").getAbsolutePath())
                 .setTokens(new File(dir, "tokens.txt").getAbsolutePath())
                 .setDataDir(new File(dir, "espeak-ng-data").getAbsolutePath())
-                .setLang("ar")
                 .build();
             OfflineTtsModelConfig m = OfflineTtsModelConfig.builder()
-                .setKokoro(k).setNumThreads(threads).setDebug(false).setProvider("cpu").build();
+                .setKokoro(k).setNumThreads(threads).setDebug(true).setProvider("cpu").build();
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
             initMs = System.currentTimeMillis() - t0;
@@ -286,6 +301,10 @@ public class NativeTts {
                 GeneratedAudio a = tts.generate(p, 0, speed);
                 lastSynthMs = System.currentTimeMillis() - t0;
                 float[] s = a.getSamples();
+                if (s == null || s.length == 0 || a.getSampleRate() <= 0) {
+                    err = "speak: engine returned empty audio for: " + (p.length() > 40 ? p.substring(0, 40) : p);
+                    break;
+                }
                 lastAudioMs = (long) (s.length * 1000.0 / a.getSampleRate());
                 if (stopFlag) { break; }
                 if (at == null) {
