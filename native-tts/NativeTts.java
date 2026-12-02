@@ -302,6 +302,7 @@ public class NativeTts {
                     off += w;
                 }
             }
+            if (at == null && !stopFlag) { err = "speak: native voice made no audio (no text-to-phoneme step in this engine build)"; }
             if (at != null && !stopFlag) {
                 // wait for playback to drain
                 long end = System.currentTimeMillis() + 60000;
