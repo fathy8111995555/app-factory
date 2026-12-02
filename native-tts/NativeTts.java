@@ -11,7 +11,7 @@ import android.webkit.WebView;
 import com.k2fsa.sherpa.onnx.GeneratedAudio;
 import com.k2fsa.sherpa.onnx.OfflineTts;
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig;
-import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig;
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -27,9 +27,9 @@ import java.util.zip.ZipInputStream;
 /* Native Nabra-82M TTS (sherpa-onnx, JNI). Runs on its own threads, never on the UI thread.
    JS bridge name: NativeTts. All methods return quickly. */
 public class NativeTts {
-    private static final String BASE = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/main/";
-    private static final String MODEL = "model.int8.onnx";
-    private static final long MODEL_SIZE = 83192213L;
+    private static final String BASE = "https://huggingface.co/csukuangfj/vits-piper-ar_JO-SA_dii-high-int8/resolve/main/";
+    private static final String MODEL = "ar_JO-SA_dii-high.onnx";
+    private static final long MODEL_SIZE = 18566251L;
 
     private final Activity act;
     private final File dir;
@@ -55,7 +55,7 @@ public class NativeTts {
 
     public NativeTts(Activity a, WebView w) {
         this.act = a;
-        this.dir = new File(a.getFilesDir(), "nabra82");
+        this.dir = new File(a.getFilesDir(), "dii18");
         if (!dir.exists()) { dir.mkdirs(); }
     }
 
@@ -76,7 +76,6 @@ public class NativeTts {
         File m = new File(dir, MODEL);
         return m.exists() && m.length() == MODEL_SIZE
             && new File(dir, "tokens.txt").exists()
-            && new File(dir, "voices.bin").exists()
             && new File(dir, "espeak-ng-data/phontab").exists();
     }
 
@@ -110,7 +109,6 @@ public class NativeTts {
             msg = "unpacking speech data";
             unpackEspeak();
             fetch("tokens.txt", 0);
-            fetch("voices.bin", 0);
             dlDone = 0;
             msg = "downloading model";
             fetch(MODEL, MODEL_SIZE);
@@ -191,19 +189,17 @@ public class NativeTts {
             long t0 = System.currentTimeMillis();
             int n = Runtime.getRuntime().availableProcessors();
             threads = n >= 6 ? 4 : (n >= 3 ? 3 : 2);
-            OfflineTtsKokoroModelConfig k = OfflineTtsKokoroModelConfig.builder()
+            OfflineTtsVitsModelConfig k = OfflineTtsVitsModelConfig.builder()
                 .setModel(new File(dir, MODEL).getAbsolutePath())
-                .setVoices(new File(dir, "voices.bin").getAbsolutePath())
                 .setTokens(new File(dir, "tokens.txt").getAbsolutePath())
                 .setDataDir(new File(dir, "espeak-ng-data").getAbsolutePath())
-                .setLang("ar")
                 .build();
             OfflineTtsModelConfig m = OfflineTtsModelConfig.builder()
-                .setKokoro(k).setNumThreads(threads).setDebug(false).setProvider("cpu").build();
+                .setVits(k).setNumThreads(threads).setDebug(false).setProvider("cpu").build();
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
             try {
-                GeneratedAudio ga = gen("\u0645\u0631\u062d\u0628\u0627", 1.0f);
+                GeneratedAudio ga = gen("\u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627", 1.0f);
                 if (ga == null || ga.getSamples() == null || ga.getSamples().length == 0) { throw new Exception("engine made no audio (front end missing)"); }
             } catch (Throwable te) {
                 try { tts.release(); } catch (Throwable t2) { }
@@ -296,7 +292,7 @@ public class NativeTts {
                 if (s == null || s.length == 0) { lastChunk = lastChunk + " (no audio, skipped)"; continue; }
                 int rate0 = a.getSampleRate();
                 if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.getSampleRate(); } catch (Throwable e0) { rate0 = 0; } }
-                if (rate0 < 8000 || rate0 > 96000) { rate0 = 24000; }
+                if (rate0 < 8000 || rate0 > 96000) { rate0 = 22050; }
                 lastAudioMs = (long) (s.length * 1000.0 / rate0);
                 if (stopFlag) { break; }
                 if (at == null) {
