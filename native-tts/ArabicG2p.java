@@ -130,7 +130,8 @@ public class ArabicG2p {
             if (ch == '\u0624' && v == 0) { v = 'u'; }
             if (ch == '\u0626' && v == 0) { v = 'i'; }
             if (ch == '\u0629' && last && v == 0) {
-                out.add("a");
+                String pt = out.size() > 0 ? out.get(out.size() - 1) : "";
+                if (!(pt.equals("a") || pt.equals("i") || pt.equals("u") || pt.equals("\u02d0"))) { out.add("a"); }
                 continue;
             }
             if (ch == '\u0649' && k == 0) { out.add("a"); out.add("\u02d0"); continue; }
