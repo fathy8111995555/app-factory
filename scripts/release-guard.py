@@ -34,7 +34,14 @@ def main():
     print(f"APK package={pkg} versionCode={vc} cert_sha256={','.join(certs)}")
     if a.print:
         return
-    g = json.load(open(a.guard))["apps"][a.app]
+    allg = json.load(open(a.guard))["apps"]
+    if a.app == "auto":
+        hit = [k for k, x in allg.items() if x.get("package") == pkg]
+        if not hit:
+            print("GUARD SKIP: no entry in apps.guard.json for package " + pkg)
+            return
+        a.app = hit[0]
+    g = allg[a.app]
     errs = []
     if pkg != g["package"]:
         errs.append(f"package {pkg} != recorded {g['package']}")
