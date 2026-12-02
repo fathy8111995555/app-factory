@@ -577,6 +577,7 @@ public class MainActivity extends Activity {
                     final Intent fi = i;
                     runOnUiThread(new Runnable() { public void run() { try { startActivity(fi); } catch (Exception e) { showToast("Install failed"); } }});
                 } catch (Throwable e) { showToast("Install failed"); }
+            }
             @JavascriptInterface public boolean updateApkNative(String url, String token, String name) {
                 if (!isTrustedCaller()) { return false; }
                 try {
@@ -593,7 +594,6 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 26) { startForegroundService(ui); } else { startService(ui); }
                     return true;
                 } catch (Throwable t) { showToast("Update start failed"); return false; }
-            }
             }
             @JavascriptInterface public void startVoiceInput() {
                 if (!isTrustedCaller()) { return; }
@@ -1480,4 +1480,4 @@ public class MainActivity extends Activity {
         if (sr != null) { try { sr.destroy(); } catch (Exception ignored) {} sr = null; }
         super.onDestroy();
     }
-    }
+                }
