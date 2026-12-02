@@ -99,6 +99,8 @@ public class NovaUpdateService extends Service {
     private void work(NovaUpdateCore c, File part, File apk, String lbl) {
         try {
             NovaUpdateCore.Result r = c.run();
+            stage = "verify";
+            verifyApk(apk);
             stage = "save";
             Uri uri = publish(apk, lbl);
             apkSha = r.apkSha256; digestChecked = r.digestChecked;
@@ -137,6 +139,37 @@ public class NovaUpdateService extends Service {
             try { if (wl != null && wl.isHeld()) { wl.release(); } } catch (Exception ignored) {}
             stopSelf();
         }
+    }
+
+    /** Refuse an APK that is not this app: same package id and same signing certificate as the running install. */
+    private void verifyApk(File apk) throws NovaUpdateCore.Failure {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.PackageInfo ni = pm.getPackageArchiveInfo(apk.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            if (ni == null) { throw new NovaUpdateCore.Failure("the file is not a valid APK", false, null); }
+            if (!getPackageName().equals(ni.packageName)) { throw new NovaUpdateCore.Failure("wrong package, refused: " + ni.packageName, false, null); }
+            android.content.pm.PackageInfo oi = pm.getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            java.util.HashSet<String> mine = certs(oi), theirs = certs(ni);
+            if (mine.isEmpty() || theirs.isEmpty() || !mine.containsAll(theirs)) { throw new NovaUpdateCore.Failure("signing certificate differs, refused", false, null); }
+        } catch (NovaUpdateCore.Failure f) {
+            throw f;
+        } catch (Exception e) {
+            throw new NovaUpdateCore.Failure("could not check the APK: " + e.getMessage(), false, e);
+        }
+    }
+
+    private static java.util.HashSet<String> certs(android.content.pm.PackageInfo pi) throws Exception {
+        java.util.HashSet<String> out = new java.util.HashSet<String>();
+        if (pi.signingInfo == null) { return out; }
+        android.content.pm.Signature[] sg = pi.signingInfo.getApkContentsSigners();
+        if (sg == null) { return out; }
+        for (android.content.pm.Signature x : sg) {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(x.toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (byte q : d) { sb.append(String.format("%02x", q)); }
+            out.add(sb.toString());
+        }
+        return out;
     }
 
     /** Copy the verified APK to the public Downloads folder so the installer can read it. */
