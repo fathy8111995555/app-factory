@@ -77,7 +77,7 @@ public class NativeTts {
 
     private boolean filesOk() {
         File m = new File(dir, MODEL);
-        return m.exists() && m.length() == MODEL_SIZE        return m.exists() && m.length() == MODEL_SIZE
+        return m.exists() && m.length() == MODEL_SIZE
             && new File(dir, "tokens.txt").exists()
             && new File(dir, "espeak-ng-data/phontab").exists();
     }
@@ -204,7 +204,7 @@ public class NativeTts {
             int n = Runtime.getRuntime().availableProcessors();
             threads = n >= 6 ? 4 : (n >= 3 ? 3 : 2);
             OfflineTtsVitsModelConfig k = OfflineTtsVitsModelConfig.builder()
-                .setModel(new File(dir, MODEL).getAbsolutePath())                .setModel(new File(dir, MODEL).getAbsolutePath())
+                .setModel(new File(dir, MODEL).getAbsolutePath())
                 .setTokens(new File(dir, "tokens.txt").getAbsolutePath())
                 .setDataDir(new File(dir, "espeak-ng-data").getAbsolutePath())
                 .build();
@@ -305,9 +305,9 @@ public class NativeTts {
                 lastChunk = "chunk " + (i + 1) + "/" + parts.size();
                 long t0 = System.currentTimeMillis();
                 GeneratedAudio a = gen(p, speed);
-                lastSynthMs = System.currentTimeMillis() - t0;                lastSynthMs = System.currentTimeMillis() - t0;
+                lastSynthMs = System.currentTimeMillis() - t0;
                 if (a == null) { lastChunk = lastChunk + " (no tokens, skipped)"; continue; }
-                float[] s = a.getSamples();                float[] s = a.getSamples();
+                float[] s = a.getSamples();
                 int rate0 = a.getSampleRate();
                 if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.getSampleRate(); } catch (Throwable e0) { rate0 = 0; } }
                 if (rate0 < 8000 || rate0 > 96000) { rate0 = 22050; }
