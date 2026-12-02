@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
         NovaTelegram tg = NovaTelegram.get(MainActivity.this);
         tg.attach(w);
         w.addJavascriptInterface(tg, "NovaTg");
-        w.addJavascriptInterface(new com.builder.htmlapp.localbrain.NovaLocalModelBridge(MainActivity.this), "NovaLocalModel");
+        w.addJavascriptInterface(new com.builder.htmlapp.localbrain.NovaLocalModelBridge(MainActivity.this, MainActivity.this::isTrustedCaller), "NovaLocalModel");
         w.addJavascriptInterface(new Object() {
             @JavascriptInterface public void share(String text) {
                 if (!isTrustedCaller()) { return; }
