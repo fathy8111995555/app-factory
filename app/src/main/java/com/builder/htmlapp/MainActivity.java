@@ -324,6 +324,49 @@ public class MainActivity extends Activity {
                 if (!isTrustedCaller()) { return; }
                 MainActivity.this.runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(MainActivity.this, NovaControlActivity.class)); } });
             }
+            @JavascriptInterface public String auditRows(String text, String outcome, int limit) {
+                if (!isTrustedCaller()) { return "[]"; }
+                try {
+                    java.util.List<String> lines = new java.util.ArrayList<String>();
+                    lines.addAll(auditTail("nova-audit.jsonl", 600));
+                    lines.addAll(auditTail("nova-actions.jsonl", 600));
+                    com.builder.htmlapp.engine.AuditView av = com.builder.htmlapp.engine.AuditView.INSTANCE;
+                    java.util.List<com.builder.htmlapp.engine.AuditRow> sel = av.select(av.parseLines(lines), text == null ? "" : text, outcome == null ? "" : outcome, limit);
+                    org.json.JSONArray arr = new org.json.JSONArray();
+                    for (com.builder.htmlapp.engine.AuditRow r : sel) {
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        o.put("time", av.time(r.getTs()));
+                        o.put("source", r.getSource());
+                        o.put("outcome", r.getOutcome());
+                        o.put("title", r.getTitle());
+                        o.put("detail", r.getDetail());
+                        arr.put(o);
+                    }
+                    return arr.toString();
+                } catch (Exception e) { return "[]"; }
+            }
+            @JavascriptInterface public String auditCsv(String text, String outcome) {
+                if (!isTrustedCaller()) { return ""; }
+                try {
+                    java.util.List<String> lines = new java.util.ArrayList<String>();
+                    lines.addAll(auditTail("nova-audit.jsonl", 600));
+                    lines.addAll(auditTail("nova-actions.jsonl", 600));
+                    com.builder.htmlapp.engine.AuditView av = com.builder.htmlapp.engine.AuditView.INSTANCE;
+                    return av.toCsv(av.select(av.parseLines(lines), text == null ? "" : text, outcome == null ? "" : outcome, com.builder.htmlapp.engine.AuditView.MAX_ROWS));
+                } catch (Exception e) { return ""; }
+            }
+            private java.util.List<String> auditTail(String name, int keep) {
+                java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+                java.io.File f = new java.io.File(getFilesDir(), name);
+                if (!f.exists()) { return out; }
+                try {
+                    java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(f), "UTF-8"));
+                    String ln;
+                    while ((ln = br.readLine()) != null) { out.add(ln); if (out.size() > keep * 2) { out = new java.util.ArrayList<String>(out.subList(out.size() - keep, out.size())); } }
+                    br.close();
+                } catch (Exception e) { }
+                return com.builder.htmlapp.engine.AuditView.INSTANCE.trimmed(out, keep);
+            }
             @JavascriptInterface public void lockApp() {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { showLock(); }});
