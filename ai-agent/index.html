@@ -811,7 +811,7 @@ async function nvUpFind(H){
   }
   if(!best){throw new Error('مفيش بيلد ناجح على main باسم Nova-apk');}
   /* رقم النسخة اللي بيتعرض = نفس الـ versionCode المخبوز جوه الـ APK (run_number + 1000 في الووركفلو) */
-  return {art:best.art,runId:String(best.rid),num:best.num,vc:(best.num||0)+1000,url:best.url};
+  return {art:best.art,runId:String(best.rid),num:best.num,vc:(best.num||0)+1100,url:best.url};
 }
 async function nvUpCheck0(){var t=localStorage.getItem('aiGhTok');if(!t){nvUpMsg('الصق التوكن الأول واضغط حفظ.');return;}nvUpMsg('بشيك على آخر نسخة Nova...');
  try{var H={'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'};var f=await nvUpFind(H);var seen=localStorage.getItem('aiBuildSeen')||'';var d=new Date(f.art.created_at).toLocaleString('ar-EG');window.__upUrl=f.url;window.__upId=f.runId;
