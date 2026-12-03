@@ -50,6 +50,16 @@ public class NovaCommands {
             arg = text.substring(sp + 1).trim();
         }
         verb = verb.toLowerCase(Locale.US);
+        if (raw != null && !raw.trim().startsWith("/")) {
+            try {
+                JSONObject ar = new JSONObject(ArabicRouter.INSTANCE.handle(ctx, raw));
+                if (ar.optBoolean("matched")) {
+                    String arReply = ar.optString("reply");
+                    audit(ctx, raw, arReply);
+                    return arReply;
+                }
+            } catch (Throwable ignored) { }
+        }
         if (!verb.equals("note") && !verb.equals("say")
                 && com.builder.htmlapp.engine.RiskGate.INSTANCE.classify(text) == com.builder.htmlapp.engine.Risk.MONEY) {
             String refusal = com.builder.htmlapp.engine.RiskGate.MONEY_REFUSAL;
