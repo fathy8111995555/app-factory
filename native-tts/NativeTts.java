@@ -110,7 +110,7 @@ public class NativeTts {
                     doInit();
                 }
             } finally { ensuring = false; }
-        }, "nabra-ensure").start();
+        } }, "nabra-ensure").start();
     }
 
     private boolean filesOk() {
