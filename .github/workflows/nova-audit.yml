@@ -1,0 +1,65 @@
+name: Nova audit (emulator)
+
+# Runs on a push to any branch except main that changes qa/audit.sh. Installs the previous main build, updates it to the
+# newest main build, then drives the app on an emulator and publishes screenshots and a report to
+# the audit-shots branch. Emulator only. Never touches a real device.
+on:
+  push:
+    branches-ignore: [main, audit-shots]
+    paths: ['qa/audit.sh']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download old and new APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p old new qa
+          gh run download 47075866888 -n Nova-apk -D old --repo "${{ github.repository }}"
+          gh run download 47077399627 -n Nova-apk -D new --repo "${{ github.repository }}"
+          cp -f "$(find old -name '*.apk' | head -1)" qa/old.apk
+          cp -f "$(find new -name '*.apk' | head -1)" qa/new.apk
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          for f in qa/old.apk qa/new.apk; do
+            "$BT/aapt2" dump badging "$f" | sed -n "s/^package: name='\([^']*\)'.*versionCode='\([0-9]*\)'.*/$f \1 versionCode=\2/p"
+            "$BT/apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: /cert /p'
+          done
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator audit
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash "${{ github.workspace }}/qa/audit.sh"
+
+      - name: Publish screenshots and report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd shots
+          cat report.txt || true
+          git init -q
+          git checkout -q -b audit-shots
+          git add -A
+          git -c user.name=nova-audit -c user.email=nova-audit@users.noreply.github.com commit -qm "audit shots $GITHUB_RUN_ID"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" audit-shots
