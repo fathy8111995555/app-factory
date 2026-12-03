@@ -320,6 +320,10 @@ public class MainActivity extends Activity {
                     }});
                 }
             }
+            @JavascriptInterface public void openControl() {
+                if (!isTrustedCaller()) { return; }
+                MainActivity.this.runOnUiThread(new Runnable() { public void run() { startActivity(new Intent(MainActivity.this, NovaControlActivity.class)); } });
+            }
             @JavascriptInterface public void lockApp() {
                 if (!isTrustedCaller()) { return; }
                 runOnUiThread(new Runnable() { public void run() { showLock(); }});
