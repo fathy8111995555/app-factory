@@ -31,7 +31,7 @@ jobs:
           cp -f "$(find new -name '*.apk' | head -1)" qa/new.apk
           BT="$ANDROID_HOME/build-tools/34.0.0"
           for f in qa/old.apk qa/new.apk; do
-            "$BT/aapt2" dump badging "$f" | sed -n "s/^package: name='\([^']*\)'.*versionCode='\([0-9]*\)'.*/$f \1 versionCode=\2/p"
+            "$BT/aapt2" dump badging "$f" | sed -n "s/^package: name='\([^']*\)'.*versionCode='\([0-9]*\)'.*/${f##*/} \1 versionCode=\2/p"
             "$BT/apksigner" verify --print-certs "$f" | sed -n 's/^Signer #1 certificate SHA-256 digest: /cert /p'
           done
 
@@ -56,6 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          mkdir -p shots
           cd shots
           cat report.txt || true
           git init -q
