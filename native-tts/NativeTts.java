@@ -49,6 +49,8 @@ public class NativeTts {
     private volatile long lastAudioMs = -1;
     private volatile String lastChunk = "";
     private volatile String bench = "";
+    private volatile long played = 0;
+    private volatile boolean ensuring = false;
     private volatile int threads = 4;
     private OfflineTts tts = null;
     private AudioTrack track = null;
@@ -73,6 +75,42 @@ public class NativeTts {
             else { b.append(c); }
         }
         return b.toString();
+    }
+
+    private int vol(boolean max) {
+        try {
+            AudioManager am = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+            return max ? am.getStreamMaxVolume(AudioManager.STREAM_MUSIC) : am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        } catch (Throwable t) { return -1; }
+    }
+
+    /* One call does everything: download what is missing (with retries), then load the model.
+       Safe to call many times. The page polls status() to show progress. */
+    @JavascriptInterface public void ensure() {
+        synchronized (lock) {
+            if (ensuring || downloading || loading || ready) { return; }
+            ensuring = true;
+        }
+        err = "";
+        new Thread(new Runnable() { public void run() {
+            try {
+                if (!filesOk()) {
+                    synchronized (lock) { downloading = true; }
+                    for (int i = 0; i < 3 && !filesOk(); i++) {
+                        err = "";
+                        doDownload();
+                        synchronized (lock) { downloading = true; }
+                        if (!filesOk() && i < 2) { try { Thread.sleep(2000); } catch (Throwable t) { } }
+                    }
+                    synchronized (lock) { downloading = false; }
+                }
+                if (filesOk() && !ready) {
+                    synchronized (lock) { if (loading) { return; } loading = true; }
+                    err = "";
+                    doInit();
+                }
+            } finally { ensuring = false; }
+        }, "nabra-ensure").start();
     }
 
     private boolean filesOk() {
@@ -105,6 +143,7 @@ public class NativeTts {
             + ",\"abi\":\"" + esc(abi) + "\""
             + ",\"msg\":\"" + esc(msg) + "\",\"err\":\"" + esc(err) + "\""
             + ",\"esp\":\"" + esc(espInfo()) + "\""
+            + ",\"played\":" + played + ",\"vol\":" + vol(false) + ",\"volMax\":" + vol(true)
             + ",\"chunk\":\"" + esc(lastChunk) + "\",\"bench\":\"" + esc(bench) + "\"}";
     }
 
@@ -236,6 +275,7 @@ public class NativeTts {
         if (!ready || tts == null) { err = "speak: not ready"; return; }
         stop();
         stopFlag = false;
+        err = "";
         final String t = text == null ? "" : text;
         final float sp = (speed < 0.5f || speed > 2.0f) ? 1.0f : speed;
         worker = new Thread(new Runnable() { public void run() { doSpeak(t, sp, false); } }, "nabra-speak");
@@ -345,8 +385,9 @@ public class NativeTts {
                 int off = 0;
                 while (off < pcm.length && !stopFlag) {
                     int w = at.write(pcm, off, pcm.length - off, AudioTrack.WRITE_BLOCKING);
-                    if (w <= 0) { break; }
+                    if (w <= 0) { err = "speak: AudioTrack.write returned " + w; break; }
                     off += w;
+                    played += w;
                 }
             }
             if (at != null && !stopFlag) {
