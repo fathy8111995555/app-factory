@@ -2242,6 +2242,22 @@ function humanErr(s){
   var cm=s.match(/\b([45]\d\d)\b/);return 'حصلت مشكلة في الرد'+(cm?' (كود '+cm[1]+')':'')+'. '+(cm&&/^(404|503|500)$/.test(cm[1])?'موديل Gemini مش متاح دلوقتي، جربت البدائل وكلها مشغولة. ':'')+'جرب تاني بعد شوية، أو غيّر المزود من ⚙️.';
 }
 async function send(){
+  try{
+    var _i=document.getElementById('input');var _t=_i?_i.value.trim():'';
+    if(_t&&!pendingAttach&&window.Android&&Android.nova2){
+      var _p0=performance.now();var _r=null;
+      try{_r=JSON.parse(Android.nova2(_t));}catch(e){_r=null;}
+      if(_r&&_r.matched){
+        var _ms=Math.round((performance.now()-_p0)*10)/10;
+        _i.value='';
+        addMsg('me',_t);
+        addMsg('bot',_r.reply+'\n('+_ms+' ms)');
+        try{await DB.add('user',_t);HIST.push({role:'user',text:_t,ts:Date.now()});await DB.add('model',_r.reply);HIST.push({role:'model',text:_r.reply,ts:Date.now()});}catch(e){}
+        try{if((voiceOn||liveOn)&&window.Android){speakReply(_r.reply);}}catch(e){}
+        return;
+      }
+    }
+  }catch(e){}
   if(busy||!ready){return;}
   var order=buildOrder();
   if(!order.length){openSettings();addMsg('bot','الصق مفتاح أي مزود من ⚙️ واضغط حفظ، أو اختار Pollinations (بدون مفتاح).');return;}
@@ -2877,6 +2893,7 @@ async function nbReady(){
   nbEnsure();
   if(NB.ctx.state!=='running'){try{await Promise.race([NB.ctx.resume(),new Promise(function(r){setTimeout(r,800);})]);}catch(e){}}
 }
+try{if(window.Android&&Android.nova2Warm){Android.nova2Warm();}}catch(e){}
 window.nbReady=nbReady;window.nbPlay=function(a,l){return nbPlay(a,l);};window.NB=NB;
 function nbPlay(a,last){
   nbEnsure();
