@@ -3754,6 +3754,31 @@ async function vvTest(){
 window.vvTest=vvTest;
 })();
 </script>
-</body>
+<div id="auditPg" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:9998;background:#0b1220;color:#e2e8f0;flex-direction:column;direction:rtl"><div style="display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid #334155"><button onclick="closeAudit()" aria-label="back" style="background:#334155;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:14px">رجوع</button><b style="flex:1">سجل العمليات</b><span id="auMs" style="font-size:12px;color:#94a3b8"></span></div><div style="display:flex;gap:6px;padding:8px"><input id="auQ" placeholder="بحث" oninput="auditLoad()" style="flex:2;min-width:0"><select id="auO" onchange="auditLoad()" style="flex:1;padding:8px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#e2e8f0"><option value="">الكل</option><option value="OK">تم</option><option value="REFUSED">مرفوض</option><option value="DENIED">اتمنع</option><option value="FAILED">فشل</option></select></div><div style="display:flex;gap:6px;padding:0 8px 8px"><button onclick="auditLoad()" style="flex:1;background:#3b5bdb;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">تحديث</button><button onclick="auditExport()" style="flex:1;background:#0e7490;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px">تصدير CSV</button></div><div id="auList" style="flex:1;overflow:auto;padding:0 8px 16px"></div></div><script>
+function openAudit(){var p=document.getElementById('auditPg');p.style.display='flex';auditLoad();}
+function closeAudit(){document.getElementById('auditPg').style.display='none';}
+function auditLoad(){
+  var box=document.getElementById('auList');box.textContent='';
+  if(!(window.Android&&Android.auditRows)){box.textContent='السجل مش متاح في النسخة دي';return;}
+  var t0=performance.now();var rows=[];
+  try{rows=JSON.parse(Android.auditRows(document.getElementById('auQ').value,document.getElementById('auO').value,200));}catch(e){rows=[];}
+  var ms=Math.round(performance.now()-t0);
+  if(!rows.length){box.textContent='السجل فاضي';}
+  rows.forEach(function(r){
+    var d=document.createElement('div');d.style.cssText='border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:6px 0;background:#0f172a';
+    var h=document.createElement('div');h.style.cssText='font-size:12px;color:#94a3b8;direction:ltr;text-align:right';h.textContent=r.time+'  '+r.outcome;
+    var a=document.createElement('div');a.style.cssText='font-size:14px;word-break:break-word';a.textContent=r.title;
+    var b=document.createElement('div');b.style.cssText='font-size:12px;color:#cbd5e1;word-break:break-word';b.textContent=r.detail;
+    d.appendChild(h);d.appendChild(a);if(r.detail){d.appendChild(b);}box.appendChild(d);
+  });
+  document.getElementById('auMs').textContent=rows.length+' سطر في '+ms+' مللي';
+}
+function auditExport(){
+  if(!(window.Android&&Android.auditCsv)){return;}
+  var c='';try{c=Android.auditCsv(document.getElementById('auQ').value,document.getElementById('auO').value);}catch(e){}
+  if(!c){document.getElementById('auMs').textContent='مفيش حاجة تتصدّر';return;}
+  try{Android.share(c);}catch(e){}
+}
+</script></body>
 </html>
 
