@@ -716,6 +716,14 @@ public class MainActivity extends Activity {
                     return true;
                 } catch (Throwable t) { showToast("Update start failed"); return false; }
             }
+            @JavascriptInterface public String nova2(String text) {
+                if (!isTrustedCaller()) { return "{\"matched\":false}"; }
+                return ArabicRouter.INSTANCE.handle(MainActivity.this, text == null ? "" : text);
+            }
+            @JavascriptInterface public void nova2Warm() {
+                if (!isTrustedCaller()) { return; }
+                ArabicRouter.INSTANCE.warm(MainActivity.this);
+            }
             @JavascriptInterface public void startVoiceInput() {
                 if (!isTrustedCaller()) { return; }
                 if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
