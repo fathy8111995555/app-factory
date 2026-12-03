@@ -1,0 +1,14 @@
+install new exit=0
+launch: 0 nodes with text: 
+after hamburger: 19 nodes with text: Nova [0,42][720,1600] | ✦Nova [308,64][413,120] | المحادثات [568,70][694,105] | ✕ [294,64][320,110] | ✕ [294,77][320,106] | + محادثة جديدة [280,136][708,211] | المحادثة الأولى [533,248][680,276] | rename [308,232][369,292] | ملف الذاكرة (معلومات عنك) [367,339][694,369] | ملف الذاكرة (معلومات عنك) [367,339][694,369] | الخميس، ٣ ديسمبر ٢٠٢٦ (اليوم) [280,395][708,470] | الإعدادات [526,1540][635,1569] | أهلا! أنا Nova. دلوقتي بفتكر كل كلمة بينا على موبايلك. من ⚙️ الصق مفتاح Gemini المجاني وابدأ كلمنا. [28,169][694,292] | الوضع: تلقائي [532,1436][698,1482] | attachBtn [288,1503][355,1576] | camBtn [225,1503][292,1576] | studyBtn [162,1503][229,1576] | micBtn [99,1503][166,1576] | ➤ [28,1501][103,1578]
+after speaker icon: 11 nodes with text: Thu, Dec 3 [67,154][681,195] | Home [0,42][720,1558] | Phone [42,1265][142,1378] | Messages [176,1265][276,1378] | Nova [310,1265][410,1378] | Chrome [444,1265][544,1378] | Camera [578,1265][678,1378] | Search [42,1417][678,1527] | Google app [49,1430][133,1514] | Voice search [503,1417][587,1527] | Google Lens [587,1417][671,1527]
+fatals=0
+480x854 pid=4974 fatals=0
+Starting: Intent { cmp=com.fathyoman.aiagent/com.builder.htmlapp.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.fathyoman.aiagent/com.builder.htmlapp.MainActivity
+TotalTime: 1655
+WaitTime: 1675
+Complete
+stage=done
