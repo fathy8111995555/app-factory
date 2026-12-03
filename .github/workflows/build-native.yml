@@ -117,8 +117,16 @@ jobs:
           W = H = 192
           def chunk(t, d):
               return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
-          ihdr = struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0)
-          raw = b"".join(b"\x00" + bytes([79, 70, 229]) * W for _ in range(H))
+          ihdr = struct.pack(">IIBBBBB", W, H, 8, 6, 0, 0, 0)
+          def px(x, y):
+              dx, dy = x - 96, y - 96
+              if dx * dx + dy * dy > 92 * 92:
+                  return bytes([0, 0, 0, 0])
+              if 48 <= y <= 144 and (56 <= x <= 72 or 120 <= x <= 136 or (56 <= x <= 136 and abs((x - 64) - (y - 48) * 0.6667) <= 11)):
+                  return bytes([255, 255, 255, 255])
+              t = (x + y) / 384.0
+              return bytes([int(79 + 89 * t), int(70 + 15 * t), int(229 + 18 * t), 255])
+          raw = b"".join(b"\x00" + b"".join(px(x, y) for x in range(W)) for y in range(H))
           png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
           open("app/src/main/res/drawable/app_icon.png", "wb").write(png)
           PY
