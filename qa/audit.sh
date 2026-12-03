@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nova emulator audit v1. Emulator only. Writes shots/report.txt and screenshots.
+# Nova emulator audit v1.1. Emulator only. Writes shots/report.txt and screenshots.
 cd "$GITHUB_WORKSPACE" || exit 0
 mkdir -p shots
 PKG=com.fathyoman.aiagent
