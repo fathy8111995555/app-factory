@@ -2865,11 +2865,10 @@ async function nbSynth(chunk,speed){
   return a;
 }
 function nbEnsure(){
-  if(!NB.ctx){var AC=window.AudioContext||window.webkitAudioContext;NB.ctx=new AC();NB.out=null;}
+  if(!NB.ctx){var AC=window.AudioContext||window.webkitAudioContext;try{NB.ctx=new AC({latencyHint:0.12});}catch(e0){NB.ctx=new AC();}NB.out=null;}
   if(!NB.out||NB.outCtx!==NB.ctx){
     var c=NB.ctx,g=c.createGain();g.gain.value=0.88;
-    var comp=null;try{comp=c.createDynamicsCompressor();comp.threshold.value=-8;comp.knee.value=12;comp.ratio.value=8;comp.attack.value=0.003;comp.release.value=0.15;}catch(e){comp=null;}
-    if(comp){g.connect(comp);comp.connect(c.destination);}else{g.connect(c.destination);}
+    g.connect(c.destination);
     NB.out=g;NB.outCtx=c;
   }
   return NB.ctx;
@@ -2885,10 +2884,10 @@ function nbPlay(a,last){
   if(wasSusp){try{NB.ctx.resume();}catch(e){}}
   var sr0=(a.sr>=8000&&a.sr<=48000)?a.sr:24000;
   var g=new Float32Array(a.length);g.set(a);
-  var fi=Math.min(g.length>>1,Math.round(0.008*sr0)),fo=Math.min(g.length>>1,Math.round((last?0.06:0.012)*sr0));
+  var fi=Math.min(g.length>>1,Math.round(0.008*sr0)),fo=Math.min(g.length>>1,Math.round((last?0.02:0.012)*sr0));
   for(var q=0;q<fi;q++){var w1=q/fi;g[q]*=w1*w1;}
   for(var q2=0;q2<fo;q2++){var w2=q2/fo;g[g.length-1-q2]*=w2*w2;}
-  var tail=last?Math.round(0.15*sr0):0;var b=NB.ctx.createBuffer(1,g.length+tail,sr0);b.getChannelData(0).set(g);
+  var tail=last?Math.round(0.03*sr0):0;var b=NB.ctx.createBuffer(1,g.length+tail,sr0);b.getChannelData(0).set(g);
   var s=NB.ctx.createBufferSource();s.buffer=b;s.connect(NB.out);
   var t=Math.max(NB.ctx.currentTime+(wasSusp?0.15:0.05),NB.endT);s.start(t);NB.endT=t+b.duration;NB.srcs.push(s);
   s.onended=function(){var i=NB.srcs.indexOf(s);if(i>=0){NB.srcs.splice(i,1);}};
@@ -3336,7 +3335,7 @@ async function gSpeak(text){
     lastEnd=nbPlay(a,i===parts.length-1);
     if(!started){started=true;clearTimeout(speakWatch);if(window.__onSpeakStart){window.__onSpeakStart();}}
   }
-  var wait=Math.max(0,(lastEnd-NB.ctx.currentTime)*1000)+250;
+  var wait=Math.max(0,(lastEnd-NB.ctx.currentTime)*1000)+20;
   setTimeout(function(){if(my===NB.gen&&window.__onSpeakDone){window.__onSpeakDone();}},wait);
 }
 window.gSpeak=gSpeak;window.GT=GT;window.gtFetch=gtFetch;window.gtChunks=gtChunks;
@@ -3643,6 +3642,100 @@ window.__novaTg = {
   stop: function () { try { return JSON.parse(NovaTg.stop()); } catch (e) { return {}; } },
   send: function (t) { try { return JSON.parse(NovaTg.send(t)); } catch (e) { return {}; } }
 };
+/* ===== v69 voice: low latency, no overlap, visible status, Piper off by default ===== */
+(function(){
+var VV={tReady:0,firstMs:-1,lastMs:-1,fetchMs:-1,note:''};window.VV=VV;
+/* 1. Piper (native) is off unless explicitly enabled. Saved pick of it is cleared once. */
+try{if(!localStorage.getItem('aiPiperOff69')){localStorage.setItem('aiPiperOff69','1');if(localStorage.getItem('aiVoicePick')==='nn'){localStorage.removeItem('aiVoicePick');}}}catch(e){}
+try{if(localStorage.getItem('aiPiperEnable')!=='1'&&window.NativeTts){try{delete window.NativeTts;}catch(e){}if(window.NativeTts){try{window.NativeTts=undefined;}catch(e){}}}}catch(e){}
+/* 2. prefetch: start the Gemini request for a sentence the moment it is queued, reuse it when its turn comes */
+var cache={};
+try{
+  var gf0=window.gtFetch||gtFetch;
+  var gf1=function(text,voice){var k=voice+'|'+text;if(cache[k]){var c=cache[k];delete cache[k];return c;}return gf0(text,voice);};
+  gtFetch=gf1;window.gtFetch=gf1;
+  window.vvPrefetch=function(text){try{if(!gkey()||vpk().indexOf('gm:')!==0){return;}var voice=localStorage.getItem('aiGeminiVoice')||'Achernar';var ch=gtChunks(text);if(!ch.length){return;}var k=voice+'|'+ch[0];if(cache[k]){return;}var pr=gf0(ch[0],voice);pr.catch(function(){});cache[k]=pr;setTimeout(function(){if(cache[k]===pr){delete cache[k];}},60000);}catch(e){}};
+}catch(e){}
+try{var sp0=sqPush;sqPush=function(s){try{vvPrefetch(s);}catch(e){}return sp0(s);};}catch(e){}
+/* 3. one speaker at a time: stop everything before a new reply starts, measure time to first audio */
+try{
+  var sr0=speakReply;
+  speakReply=function(text){
+    VV.tReady=Date.now();VV.firstMs=-1;
+    try{if(!window.sqActive||!window.sqSpeaking){}}catch(e){}
+    try{NB.gen++;NB.srcs.slice().forEach(function(s){try{s.stop();}catch(e){}});NB.srcs=[];NB.endT=0;if(window.Android&&Android.stopSpeaking){Android.stopSpeaking();}}catch(e){}
+    try{if(localStorage.getItem('aiVoiceSrc')==='el'&&localStorage.getItem('aiElKey')&&window.Android&&Android.speakEleven){window.__eng='ElevenLabs';try{ttsOn=true;}catch(e){}Android.speakEleven(String(text||''),localStorage.getItem('aiElKey'),localStorage.getItem('aiElVoice')||'');return;}}catch(e){}
+    return sr0(text);
+  };
+  var os0=window.__onSpeakStart;
+  window.__onSpeakStart=function(){if(VV.tReady&&VV.firstMs<0){VV.firstMs=Date.now()-VV.tReady;VV.lastMs=VV.firstMs;}return os0&&os0.apply(this,arguments);};
+}catch(e){}
+/* 4. warm up: open the TLS connection to Gemini, init system TTS, wake the audio context */
+function warm(){try{if(gkey()){fetch('https://generativelanguage.googleapis.com/',{method:'HEAD',mode:'no-cors'}).catch(function(){});}}catch(e){}try{if(window.Android&&Android.ttsProbe){Android.ttsProbe();}}catch(e){}try{if(window.nbReady){nbReady();}}catch(e){}}
+setTimeout(warm,2500);
+document.addEventListener('click',function(){try{if(window.nbReady){nbReady();}}catch(e){}},{capture:true,passive:true});
+/* 5. visible Arabic status + test button in the voice settings */
+function vsEl(tag,txt,css){var e=document.createElement(tag);if(txt){e.textContent=txt;}if(css){e.style.cssText=css;}return e;}
+var VS_CH={g:['#334155','#e2e8f0'],o:['#065f46','#d1fae5'],a:['#92400e','#fef3c7'],r:['#991b1b','#fee2e2'],b:['#1e3a8a','#dbeafe']};
+function sysInfo(){try{if(window.Android&&Android.ttsInfo){return JSON.parse(Android.ttsInfo());}}catch(e){}return {state:'unknown',err:''};}
+function status(){
+  var p=vpk(),si=sysInfo(),det=[],kind='o',txt='';
+  if(p.indexOf('gm:')===0&&gkey()){
+    txt='Gemini العصبي ('+(localStorage.getItem('aiGeminiVoice')||'Achernar')+')';
+    if(window.GT&&GT.until&&Date.now()<GT.until){kind='a';txt+=' الحد المجاني خلص، بيتكلم بصوت الموبايل';}
+    else if(window.GT&&GT.err){kind='a';det.push('آخر خطأ: '+gtFriendly(GT.err)+' (بيتكلم بصوت تاني)');}
+    else if(window.GT&&GT.ok){det.push('اشتغل '+GT.ok+' مرة'+(GT.ms?(' | آخر طلب '+GT.ms+' مللي'):''));}
+    else{det.push('لسه ما اتجرّبش');}
+  }else{
+    txt='صوت الموبايل (Android)';
+    if(p.indexOf('gm:')!==0){det.push('مفيش مفتاح Gemini، عشان كده بيستخدم صوت الموبايل. حط المفتاح من الإعدادات لصوت أنضف.');}
+  }
+  if(localStorage.getItem('aiVoiceSrc')==='el'){
+    if(!localStorage.getItem('aiElKey')){kind='a';txt='ElevenLabs: لسه مفيش مفتاح (مش مجرّب)';det.push('الصق المفتاح تحت واختبر الصوت.');}
+    else{txt='ElevenLabs (مفتاحك، مش مجرّب لحد ما تختبر)';if(si.elErr){kind='a';det.push('آخر خطأ ElevenLabs: '+si.elErr+' (اتكلم بصوت الموبايل)');}else if(si.elOk){det.push('اشتغل '+si.elOk+' مرة، أول صوت '+si.elMs+' مللي');}}
+  }
+  if(si.state==='ar-missing'){kind='r';det.push('صوت الموبايل: العربي مش متسطّب على جهازك. ثبّت "Speech Services by Google" وحمّل العربي.');}
+  else if(si.state==='no-engine'){kind='r';det.push('مفيش محرك نطق شغال على الموبايل ('+(si.err||'')+').');}
+  else if(si.state==='ok'){det.push('صوت الموبايل جاهز'+(si.engine?(' ('+si.engine+')'):''));}
+  if(si.err&&si.state==='ok'){det.push('آخر خطأ في صوت الموبايل: '+si.err);}
+  if(VV.lastMs>=0){det.push('آخر تأخير لحد أول صوت: '+VV.lastMs+' مللي');}
+  if(VV.note){det.push(VV.note);}
+  return {kind:kind,txt:txt,det:det.join(' | ')};
+}
+function render(){
+  var P=document.getElementById('vsPanel');if(!P){return;}
+  var b=document.getElementById('vvBox');
+  if(!b){b=vsEl('div',null,'padding:10px;margin-bottom:8px;border:1px solid #334155;border-radius:10px;background:#0f172a');b.id='vvBox';
+    var h=vsEl('div',null,'display:flex;justify-content:space-between;align-items:center;gap:8px');
+    var l=vsEl('b','',"font-size:14px");l.id='vvLine';h.appendChild(l);var c=vsEl('span','','font-size:12px;padding:3px 10px;border-radius:99px');c.id='vvChip';h.appendChild(c);b.appendChild(h);
+    var d=vsEl('div','','font-size:12px;color:#94a3b8;margin-top:6px;word-break:break-word');d.id='vvDet';b.appendChild(d);
+    var t=vsEl('button','اختبر الصوت','margin-top:8px;padding:8px 14px;border-radius:8px;border:0;background:#059669;color:#fff;font-size:14px');t.id='vvTest';t.onclick=function(){vvTest();};b.appendChild(t);
+    var sl=vsEl('select','','margin-top:8px;padding:8px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #334155;width:100%');sl.id='vvSrc';
+    [['gm','Gemini (مفتاحك المجاني) / صوت الموبايل'],['el','ElevenLabs (مفتاح مجاني، اختياري)']].forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];sl.appendChild(op);});
+    sl.value=localStorage.getItem('aiVoiceSrc')==='el'?'el':'gm';sl.onchange=function(){localStorage.setItem('aiVoiceSrc',sl.value);render();};b.appendChild(sl);
+    var ki=vsEl('input','','margin-top:8px;padding:8px;border-radius:8px;background:#1e293b;color:#fff;border:1px solid #334155;width:100%');ki.id='vvEl';ki.type='password';ki.placeholder='مفتاح ElevenLabs (بيتحفظ على موبايلك بس)';ki.onchange=function(){localStorage.setItem('aiElKey',ki.value.trim());render();};b.appendChild(ki);
+    var s=vsEl('button','إعدادات النطق في الموبايل','margin-top:8px;margin-right:8px;padding:8px 14px;border-radius:8px;border:0;background:#334155;color:#fff;font-size:14px');s.onclick=function(){try{Android.ttsOpenSettings();}catch(e){}};b.appendChild(s);
+  }
+  if(P.firstChild!==b){P.insertBefore(b,P.firstChild);}
+  var st=status();
+  document.getElementById('vvLine').textContent=st.txt;
+  var ch=document.getElementById('vvChip');ch.textContent=st.kind==='o'?'تمام':(st.kind==='a'?'تنبيه':'مشكلة');ch.style.background=VS_CH[st.kind][0];ch.style.color=VS_CH[st.kind][1];
+  document.getElementById('vvDet').textContent=st.det;
+}
+window.vvRender=render;
+var vu0=vsUpdate;vsUpdate=async function(){try{await vu0();}catch(e){}render();};window.vsUpdate=vsUpdate;
+setInterval(function(){var P=document.getElementById('vsPanel');if(P&&P.offsetParent!==null){render();}},1500);
+async function vvTest(){
+  var d=document.getElementById('vvDet'),t0=Date.now();VV.note='بجرّب...';render();
+  VV.firstMs=-1;
+  try{speakReply('أهلا يا فتحي، ده اختبار الصوت. لو سامعني يبقى الصوت شغال.');}catch(e){VV.note='الاختبار فشل: '+(e&&e.message||e);render();return;}
+  var w=0;while(w<12000&&VV.firstMs<0){await new Promise(function(r){setTimeout(r,200);});w+=200;}
+  if(VV.firstMs>=0){VV.note='الاختبار: أول صوت بعد '+VV.firstMs+' مللي';}
+  else{var si=sysInfo();VV.note='الاختبار: مفيش صوت خلال 12 ثانية. '+(si.state==='ar-missing'?'العربي مش متسطّب في صوت الموبايل.':(si.state==='no-engine'?'مفيش محرك نطق.':'اتأكد إن صوت الميديا مش مكتوم.'));}
+  render();
+}
+window.vvTest=vvTest;
+})();
 </script>
 </body>
 </html>
