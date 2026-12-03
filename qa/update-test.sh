@@ -64,7 +64,13 @@ echo "== the app still launches and does not crash =="
 adb logcat -c
 adb shell am start -W -n "$PKG/com.builder.htmlapp.MainActivity" || adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1
 sleep 20
-adb shell "pidof $PKG" || { echo "::error::app process is not running after the update"; exit 1; }
+if ! adb shell "pidof $PKG"; then
+  echo "== app not running: logcat evidence =="
+  adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in|Process $PKG|has died|am_crash|am_proc_died|SIGSEGV|signal [0-9]+|UnsatisfiedLinkError|Fatal signal|Force finishing" | head -60 || true
+  echo "== logcat tail =="; adb logcat -d | tail -80
+  adb shell dumpsys activity processes | grep -i "$PKG" | head -5 || true
+  echo "::error::app process is not running after the update"; exit 1
+fi
 if adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG"; then echo "::error::app crashed after the update"; exit 1; fi
 adb logcat -d | tail -30
 
