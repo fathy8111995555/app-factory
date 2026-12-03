@@ -12,7 +12,7 @@ import android.webkit.WebView;
 import com.k2fsa.sherpa.onnx.GeneratedAudio;
 import com.k2fsa.sherpa.onnx.OfflineTts;
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig;
-import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig;
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -28,11 +28,9 @@ import java.util.zip.ZipInputStream;
 /* Native Nabra-82M TTS (sherpa-onnx, JNI). Runs on its own threads, never on the UI thread.
    JS bridge name: NativeTts. All methods return quickly. */
 public class NativeTts {
-    private static final String BASE = "https://huggingface.co/marwanelamami/nabra-82m-sherpa-onnx/resolve/7fe12ea85baeb7a38c58d7c5370c87c95b16adb9/";
-    private static final String MODEL = "model.int8.onnx";
-    private static final long MODEL_SIZE = 83192213L;
-    private static final long TOKENS_SIZE = 697L;
-    private static final long VOICES_SIZE = 522240L;
+    private static final String BASE = "https://huggingface.co/csukuangfj/vits-piper-ar_JO-SA_dii-high-int8/resolve/main/";
+    private static final String MODEL = "ar_JO-SA_dii-high.onnx";
+    private static final long MODEL_SIZE = 18566251L;
 
     private final Activity act;
     private final WebView web;
@@ -60,7 +58,7 @@ public class NativeTts {
     public NativeTts(Activity a, WebView w) {
         this.act = a;
         this.web = w;
-        this.dir = new File(a.getFilesDir(), "nabra82");
+        this.dir = new File(a.getFilesDir(), "dii18");
         if (!dir.exists()) { dir.mkdirs(); }
     }
 
@@ -79,13 +77,9 @@ public class NativeTts {
 
     private boolean filesOk() {
         File m = new File(dir, MODEL);
-        File tk = new File(dir, "tokens.txt");
-        File vb = new File(dir, "voices.bin");
         return m.exists() && m.length() == MODEL_SIZE
-            && tk.exists() && tk.length() == TOKENS_SIZE
-            && vb.exists() && vb.length() == VOICES_SIZE
-            && new File(dir, "espeak-ng-data/phontab").exists()
-            && new File(dir, "espeak-ng-data/ar_dict").exists();
+            && new File(dir, "tokens.txt").exists()
+            && new File(dir, "espeak-ng-data/phontab").exists();
     }
 
     private String espInfo() {
@@ -128,8 +122,7 @@ public class NativeTts {
         try {
             msg = "unpacking speech data";
             unpackEspeak();
-            fetch("tokens.txt", TOKENS_SIZE);
-            fetch("voices.bin", VOICES_SIZE);
+            fetch("tokens.txt", 0);
             dlDone = 0;
             msg = "downloading model";
             fetch(MODEL, MODEL_SIZE);
@@ -210,16 +203,23 @@ public class NativeTts {
             long t0 = System.currentTimeMillis();
             int n = Runtime.getRuntime().availableProcessors();
             threads = n >= 6 ? 4 : (n >= 3 ? 3 : 2);
-            OfflineTtsKokoroModelConfig k = OfflineTtsKokoroModelConfig.builder()
+            OfflineTtsVitsModelConfig k = OfflineTtsVitsModelConfig.builder()
                 .setModel(new File(dir, MODEL).getAbsolutePath())
-                .setVoices(new File(dir, "voices.bin").getAbsolutePath())
                 .setTokens(new File(dir, "tokens.txt").getAbsolutePath())
                 .setDataDir(new File(dir, "espeak-ng-data").getAbsolutePath())
                 .build();
             OfflineTtsModelConfig m = OfflineTtsModelConfig.builder()
-                .setKokoro(k).setNumThreads(threads).setDebug(true).setProvider("cpu").build();
+                .setVits(k).setNumThreads(threads).setDebug(false).setProvider("cpu").build();
             OfflineTtsConfig cfg = OfflineTtsConfig.builder().setModel(m).build();
             tts = new OfflineTts(cfg);
+            try {
+                GeneratedAudio ga = gen("\u0645\u064e\u0631\u0652\u062d\u064e\u0628\u064b\u0627", 1.0f);
+                if (ga == null || ga.getSamples() == null || ga.getSamples().length == 0) { throw new Exception("engine made no audio (front end missing)"); }
+            } catch (Throwable te) {
+                try { tts.release(); } catch (Throwable t2) { }
+                tts = null;
+                throw new Exception("selftest: " + te.getMessage());
+            }
             initMs = System.currentTimeMillis() - t0;
             ready = true;
             msg = "ready";
@@ -253,7 +253,8 @@ public class NativeTts {
                     String r = "";
                     for (int i = 0; i < 2; i++) {
                         long t0 = System.currentTimeMillis();
-                        GeneratedAudio a = tts.generate(s, 0, 1.0f);
+                        GeneratedAudio a = gen(s, 1.0f);
+                        if (a == null || a.getSamples().length == 0) { throw new Exception("no audio"); }
                         long ms = System.currentTimeMillis() - t0;
                         long au = (long) (a.getSamples().length * 1000.0 / a.getSampleRate());
                         r += "run" + (i + 1) + ": synth " + ms + "ms for " + au + "ms audio (x" + String.format("%.2f", au / (double) Math.max(1, ms)) + " realtime); ";
@@ -262,6 +263,11 @@ public class NativeTts {
                 } catch (Throwable e) { bench = "bench failed: " + e; }
             }
         }, "nabra-bench").start();
+    }
+
+    /* sherpa-onnx 1.12.x has the espeak front end, so plain text works. Diacritized text sounds better. */
+    private GeneratedAudio gen(String text, float speed) {
+        return tts.generate(text, 0, speed);
     }
 
     private List<String> split(String text) {
@@ -298,17 +304,21 @@ public class NativeTts {
                 if (p.replaceAll("[\\s\\p{Punct}]", "").length() == 0) { continue; }
                 lastChunk = "chunk " + (i + 1) + "/" + parts.size();
                 long t0 = System.currentTimeMillis();
-                GeneratedAudio a = tts.generate(p, 0, speed);
+                GeneratedAudio a = gen(p, speed);
                 lastSynthMs = System.currentTimeMillis() - t0;
+                if (a == null) { lastChunk = lastChunk + " (no tokens, skipped)"; continue; }
                 float[] s = a.getSamples();
-                if (s == null || s.length == 0 || a.getSampleRate() <= 0) {
+                int rate0 = a.getSampleRate();
+                if (rate0 < 8000 || rate0 > 96000) { try { rate0 = tts.getSampleRate(); } catch (Throwable e0) { rate0 = 0; } }
+                if (rate0 < 8000 || rate0 > 96000) { rate0 = 22050; }
+                if (s == null || s.length == 0) {
                     err = "speak: engine returned empty audio for: " + (p.length() > 40 ? p.substring(0, 40) : p);
                     break;
                 }
-                lastAudioMs = (long) (s.length * 1000.0 / a.getSampleRate());
+                lastAudioMs = (long) (s.length * 1000.0 / rate0);
                 if (stopFlag) { break; }
                 if (at == null) {
-                    int rate = a.getSampleRate();
+                    int rate = rate0;
                     if (rate < 4000 || rate > 48000) {
                         throw new IllegalStateException("bad sample rate from engine: " + rate);
                     }

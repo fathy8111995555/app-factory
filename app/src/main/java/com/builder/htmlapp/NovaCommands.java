@@ -33,7 +33,7 @@ public class NovaCommands {
 
     public static final String[] VERBS = {
             "help", "ping", "status", "battery", "time",
-            "open", "web", "say", "apps", "note", "agent", "profile", "subagent", "ocr", "skill", "memory", "model"
+            "open", "web", "say", "apps", "note", "agent", "profile", "subagent", "ocr", "skill", "memory", "model", "log", "tool"
     };
 
     private static TextToSpeech tts;
@@ -99,6 +99,10 @@ public class NovaCommands {
                 result = runSubAgent(ctx, arg);
             } else if (verb.equals("memory")) {
                 result = NovaMemory.handle(ctx, arg);
+            } else if (verb.equals("log")) {
+                result = com.builder.htmlapp.engine.ActionLog.Companion.handle(arg, actionLog(ctx));
+            } else if (verb.equals("tool")) {
+                result = runToolLoop(ctx, arg);
             } else if (verb.equals("model")) {
                 result = NovaModel.handle(ctx, arg);
             } else if (verb.equals("skill")) {
@@ -228,6 +232,61 @@ public class NovaCommands {
         }
     }
 
+    private static com.builder.htmlapp.engine.ActionLog actionLogInstance;
+
+    private static synchronized com.builder.htmlapp.engine.ActionLog actionLog(Context ctx) {
+        if (actionLogInstance == null) {
+            actionLogInstance = new com.builder.htmlapp.engine.ActionLog(new File(ctx.getFilesDir(), "nova-actions.jsonl"), 200);
+        }
+        return actionLogInstance;
+    }
+
+    /**
+     * /tool مهمة: approval-gated tool loop (read-only tools only: time, https page reader).
+     * In-app confirmation does not exist yet, so approve always answers no: anything that
+     * needs approval is denied and logged. Money is refused. See /log.
+     */
+    private static String runToolLoop(final Context ctx, final String task) {
+        if (task.isEmpty()) return "اكتب المهمة بعد /tool";
+        android.content.SharedPreferences mp = ctx.getSharedPreferences("nova_model", Context.MODE_PRIVATE);
+        com.builder.htmlapp.engine.ModelSettings ms = com.builder.htmlapp.engine.ModelSettings.fromValues(
+                mp.getString("provider", null), mp.getString("baseUrl", null),
+                mp.getString("profileModel", null) != null ? mp.getString("profileModel", null) : mp.getString("model", null),
+                mp.getString("apiKey", null));
+        com.builder.htmlapp.engine.ModelClient client = com.builder.htmlapp.engine.ModelRouter.clientFor(task, ms,
+                mp.getBoolean("allowGemini", true) ? mp.getString("geminiKey", null) : null, mp.getString("geminiModel", null),
+                new kotlin.jvm.functions.Function0<String>() {
+                    public String invoke() { return null; }
+                });
+        java.util.List<com.builder.htmlapp.engine.ToolSkill> skills = new ArrayList<>();
+        skills.add(new com.builder.htmlapp.engine.ClockTool(new kotlin.jvm.functions.Function0<String>() {
+            public String invoke() { return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()); }
+        }));
+        skills.add(new com.builder.htmlapp.engine.WebFetchTool(new kotlin.jvm.functions.Function1<String, String>() {
+            public String invoke(String u) {
+                try {
+                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(20000);
+                    java.io.InputStream in = c.getInputStream();
+                    java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0 && bo.size() < 200000) bo.write(buf, 0, n);
+                    in.close();
+                    return bo.toString("UTF-8");
+                } catch (Exception e) {
+                    return "خطأ في الجلب: " + e.getClass().getSimpleName();
+                }
+            }
+        }));
+        com.builder.htmlapp.engine.ToolLoop loop = new com.builder.htmlapp.engine.ToolLoop(client, skills,
+                new kotlin.jvm.functions.Function1<String, Boolean>() {
+                    public Boolean invoke(String s) { return Boolean.FALSE; }
+                }, actionLog(ctx), 8);
+        return loop.run(task);
+    }
+
     public static boolean allowed(String verb) {
         for (String v : VERBS) if (v.equals(verb)) return true;
         return false;
@@ -249,6 +308,8 @@ public class NovaCommands {
                 + "/skill [list | search كلمة | اسم] — المهارات المراجعة (قراءة فقط، النص مش بيتنفذ)\n"
                 + "/ocr — يقرأ نص الشاشة بالـ OCR (أوفلاين، في التطبيقات المسموحة فقط)\n"
                 + "/profile [اسم] — بيئة العمل (يومي، شغل، برمجة، ميديا، سفر، خصوصي)\n"
+                + "/tool مهمة — أدوات بموافقة (قراءة فقط دلوقتي)، والفلوس مرفوضة\n"
+                + "/log [عدد] | clear yes — سجل خطوات الأدوات\n"
                 + "/ping — اختبار";
     }
 
